@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\TransportType;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class TransportTariff extends Model
+class TransportTariff extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $fillable = [
         'transporter_id',
         'transport_type',
@@ -50,5 +54,13 @@ class TransportTariff extends Model
         }
 
         return number_format((float) $this->rate + (float) $this->margin, 2, '.', '');
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            $this->transporter?->company_name,
+            $this->transportArea?->name,
+        ])) ?: 'Tarif Angkut #' . $this->getKey();
     }
 }

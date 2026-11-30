@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\ProductPriceCogsBasis;
 use App\Enums\QuotationBrand;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class ProductPrice extends Model
+class ProductPrice extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $fillable = [
         'price_period_id',
         'branch_id',
@@ -219,5 +223,13 @@ class ProductPrice extends Model
     public function produk(): BelongsTo
     {
         return $this->belongsTo(Produk::class, 'product_id', 'id_produk');
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            $this->produk?->nama_produk,
+            $this->cabang?->nama_cabang,
+        ])) ?: 'Harga Produk #' . $this->getKey();
     }
 }

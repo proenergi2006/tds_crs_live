@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -9,9 +11,9 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements ActivitySubject
 {
-    use HasApiTokens, HasFactory, Notifiable, HasRoles;
+    use HasApiTokens, HasFactory, Notifiable, HasRoles, RecordsCrudActivity;
 
     protected $fillable = [
         'name',
@@ -49,4 +51,9 @@ class User extends Authenticatable
         'face_descriptor'   => 'array',
         'liveness_passed'   => 'boolean',
     ];
+
+    public function activityLabel(): string
+    {
+        return $this->name ?: 'Pengguna #' . $this->getKey();
+    }
 }

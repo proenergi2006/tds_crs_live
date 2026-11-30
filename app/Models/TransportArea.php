@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class TransportArea extends Model
+class TransportArea extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $fillable = [
         'name',
         'is_active',
@@ -46,5 +50,10 @@ class TransportArea extends Model
     public function transportTariffs(): HasMany
     {
         return $this->hasMany(TransportTariff::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->name ?: 'Wilayah Angkut #' . $this->getKey();
     }
 }

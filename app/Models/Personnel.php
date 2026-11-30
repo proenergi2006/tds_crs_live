@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Models\Traits\HasLogisticDocuments;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Personnel extends Model
+class Personnel extends Model implements ActivitySubject
 {
-    use HasLogisticDocuments;
+    use HasLogisticDocuments, RecordsCrudActivity;
 
     protected $fillable = [
         'transporter_id',
@@ -26,5 +28,10 @@ class Personnel extends Model
     public function transporter(): BelongsTo
     {
         return $this->belongsTo(Transporter::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->name ?: 'Personel #' . $this->getKey();
     }
 }
