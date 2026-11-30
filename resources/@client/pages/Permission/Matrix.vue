@@ -1,13 +1,14 @@
 <template>
-  <CardSection title="Matrix Permission" description="Setiap baris permission, setiap kolom role." icon="LayoutGrid"
-    content-class="!px-0 !pb-0" class="my-4">
-    <!-- Loading -->
+  <CardSection title="Matrix Permission" flush class="my-4">
+    <template #meta>
+      <span class="text-caption">Setiap baris permission, setiap kolom role.</span>
+    </template>
+
     <div v-if="isLoading" class="flex items-center justify-center py-24 text-slate-500">
       <Lucide icon="Loader" class="mr-2 h-5 w-5 animate-spin" />
       Memuat permission matrix...
     </div>
 
-    <!-- Matrix Table -->
     <template v-else>
       <div class="overflow-hidden border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
@@ -29,7 +30,6 @@
 
             <tbody>
               <template v-for="group in filteredPermissionGroups" :key="group.module">
-                <!-- Module header row -->
                 <tr class="bg-slate-100">
                   <td class="border border-slate-200 px-3 py-2">
                     <span class="text-xs font-bold uppercase tracking-widest text-slate-600">
@@ -39,7 +39,6 @@
                   <td class="border border-slate-200" :colspan="roles.length"></td>
                 </tr>
 
-                <!-- Permission rows -->
                 <tr v-for="perm in group.permissions" :key="perm.id" class="transition hover:bg-slate-50">
                   <td class="border border-slate-200 px-3 py-3">
                     <div class="text-sm font-medium text-slate-800">{{ perm.name }}</div>
@@ -58,7 +57,6 @@
     </template>
   </CardSection>
 
-  <!-- Sticky save bar -->
   <div v-if="!isLoading"
     class="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4"
     style="box-shadow: 0 -2px 8px rgba(0,0,0,0.06)">
@@ -72,12 +70,24 @@
       </template>
     </span>
 
-    <Button variant="primary" :disabled="!isDirty || isSaving" class="inline-flex items-center gap-2"
-      @click="saveChanges">
-      <Lucide v-if="isSaving" icon="Loader" class="h-4 w-4 animate-spin" />
-      Save Changes
-    </Button>
+    <div class="flex items-center gap-2">
+      <Button variant="outline-secondary" :disabled="isSaving" class="inline-flex items-center gap-2"
+        @click="requestRefresh">
+        <Lucide icon="RefreshCw" class="h-4 w-4" />
+        Muat ulang
+      </Button>
+
+      <Button variant="primary" :disabled="!isDirty || isSaving" class="inline-flex items-center gap-2"
+        @click="saveChanges">
+        <Lucide v-if="isSaving" icon="Loader" class="h-4 w-4 animate-spin" />
+        Save Changes
+      </Button>
+    </div>
   </div>
+
+  <ConfirmDialog :open="confirmRefreshOpen" title="Buang perubahan?"
+    description="Ada perubahan yang belum disimpan. Memuat ulang akan membuang perubahan tersebut." confirm-text="Buang dan muat ulang"
+    variant="warning" @close="confirmRefreshOpen = false" @confirm="confirmRefresh" />
 </template>
 
 <script setup lang="ts">
@@ -85,6 +95,7 @@ import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import axios from 'axios'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
+import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import Button from '@/components/Base/Button'
 import { FormInput } from '@/components/Base/Form'
@@ -94,7 +105,6 @@ import { useNotification } from '@/components/SystemDesign/Notification/useNotif
 
 const roleApi = createResourceApi('/roles')
 
-/* Section: Types */
 interface Permission {
   id: number
   name: string
@@ -113,21 +123,19 @@ interface RoleItem {
   is_active: boolean
 }
 
-/* Section: State */
 const { success, error } = useNotification()
 
 const isLoading = ref(true)
 const isSaving = ref(false)
+const confirmRefreshOpen = ref(false)
 
 const permissionGroups = ref<PermissionGroup[]>([])
 const roles = ref<RoleItem[]>([])
 const searchQuery = ref('')
 
-// matrix[permId][roleId] = boolean
 const matrix = ref<Record<number, Record<number, boolean>>>({})
 const originalMatrix = ref<Record<number, Record<number, boolean>>>({})
 
-/* Section: Computed */
 const filteredPermissionGroups = computed((): PermissionGroup[] => {
   const query = searchQuery.value.trim().toLowerCase()
   if (!query) return permissionGroups.value
@@ -159,7 +167,6 @@ const changedRoleCount = computed(() =>
   }).length
 )
 
-/* Section: Helpers */
 function toggle(permId: number, roleId: number, checked: boolean) {
   if (!matrix.value[permId]) matrix.value[permId] = {}
   matrix.value[permId][roleId] = checked
@@ -176,7 +183,6 @@ function snapshotMatrix(): Record<number, Record<number, boolean>> {
   return JSON.parse(JSON.stringify(matrix.value))
 }
 
-/* Section: Data fetching */
 async function loadData() {
   isLoading.value = true
   try {
@@ -188,7 +194,6 @@ async function loadData() {
     permissionGroups.value = permRes.data.data as PermissionGroup[]
     roles.value = (roleRes.data as RoleItem[]).filter(r => r.id !== 1)
 
-    // set matrix awal semua false dulu per (permId, roleId)
     permissionGroups.value.forEach(group => {
       group.permissions.forEach(perm => {
         matrix.value[perm.id] = {}
@@ -198,7 +203,6 @@ async function loadData() {
       })
     })
 
-    // Fetch permissions tiap role secara paralel
     await Promise.all(
       roles.value.map(async role => {
         const { data } = await axios.get(`/api/roles/${role.id}/permissions`)
@@ -218,7 +222,20 @@ async function loadData() {
   }
 }
 
-/* Section: Save */
+function requestRefresh() {
+  if (isDirty.value) {
+    confirmRefreshOpen.value = true
+    return
+  }
+
+  loadData()
+}
+
+function confirmRefresh() {
+  confirmRefreshOpen.value = false
+  loadData()
+}
+
 async function saveChanges() {
   if (!isDirty.value || isSaving.value) return
 
@@ -250,6 +267,5 @@ async function saveChanges() {
   }
 }
 
-/* Section: Lifecycle */
 onMounted(loadData)
 </script>

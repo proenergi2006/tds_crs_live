@@ -2,7 +2,7 @@
     <teleport to="body">
       <transition name="fade">
         <div
-          v-if="isLoading"
+          v-if="isLoading && !loginTransition.isActive"
           class="fixed inset-0 z-[99999] bg-black/20 backdrop-blur-[2px] flex items-center justify-center"
           aria-live="polite"
           aria-busy="true"
@@ -17,8 +17,11 @@
   
   <script setup lang="ts">
   import { computed } from 'vue'
-  import { routeLoading } from '@/utils/routeLoading'
   import Lucide from '@/components/Base/Lucide'
+  import { useLoginTransitionStore } from '@/stores/loginTransition'
+  import { routeLoading } from '@/utils/routeLoading'
+
+  const loginTransition = useLoginTransitionStore()
   const isLoading = computed(() => routeLoading.value)
   </script>
   

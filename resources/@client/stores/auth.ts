@@ -20,7 +20,7 @@ export const useAuthStore = defineStore('auth', {
     sessionExpiredDialog: {
       open: false,
       message: 'Session expired. Please login again.',
-    } as { open: boolean; message: string },
+    } as { open: boolean; message: string; reason?: string | null },
   }),
 
   getters: {
@@ -75,14 +75,32 @@ export const useAuthStore = defineStore('auth', {
       this.isLoggingOut = true
       this.sessionExpiredDialog = {
         open: true,
-        message: reason === 'session_expired'
-          ? 'Session expired. Please login again.'
-          : 'Your session is invalid. Please login again.',
+        reason: reason ?? null,
+        message: reason === 'impersonation_expired'
+          ? 'Sesi impersonasi telah berakhir. Anda akan dikembalikan ke akun admin.'
+          : reason === 'session_expired'
+            ? 'Session expired. Please login again.'
+            : 'Your session is invalid. Please login again.',
       }
     },
 
-    confirmSessionExpired() {
+    async confirmSessionExpired() {
+      const isImpersonationExpired = this.sessionExpiredDialog.reason === 'impersonation_expired'
       this.sessionExpiredDialog.open = false
+
+      // token impersonasi yang habis masih boleh dipakai ke /impersonate/leave (grace di backend), jadi jangan dibuang dulu
+      if (isImpersonationExpired) {
+        try {
+          const { data } = await axios.post('/api/impersonate/leave')
+          this.setToken(data.access_token)
+          this.isLoggingOut = false
+          window.location.href = router.resolve({ name: 'dashboard-overview-1' }).href
+          return
+        } catch {
+          // grace habis / admin nonaktif: jatuh ke logout biasa
+        }
+      }
+
       this.clear()
       router.push({ name: 'login' })
       this.isLoggingOut = false

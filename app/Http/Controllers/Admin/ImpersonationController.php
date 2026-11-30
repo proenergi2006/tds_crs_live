@@ -23,8 +23,7 @@ class ImpersonationController extends Controller
         $result = $this->startAction->execute(
             $request->user(),
             $request->user()->currentAccessToken(),
-            $user,
-            $request->ip(),
+            $user
         );
 
         return response()->json([
@@ -43,8 +42,7 @@ class ImpersonationController extends Controller
     {
         $result = $this->leaveAction->execute(
             $request->user(),
-            $request->user()->currentAccessToken(),
-            $request->ip(),
+            $request->user()->currentAccessToken()
         );
 
         return response()->json([

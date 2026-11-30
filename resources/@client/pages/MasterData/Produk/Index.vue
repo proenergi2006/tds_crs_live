@@ -1,4 +1,109 @@
-﻿<script setup lang="ts">
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Master Produk" description="Kelola data produk">
+        <template v-if="canManage" #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Data Baru
+          </Button>
+        </template>
+      </PageHeader>
+
+      <DataList min-width="1080px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="produks.length === 0"
+        :colspan="canManage ? 7 : 6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+        :total-pages="totalPages" :active-filter-count="activeFilterCount" search-placeholder="Cari produk..."
+        loading-text="Memuat data produk..." empty-description="Belum ada produk untuk ditampilkan."
+        @page-change="goToPage">
+        <template #filters>
+          <div class="space-y-4 p-1">
+            <div>
+              <div class="px-3 pt-1 pb-2 text-overline">
+                Jenis
+              </div>
+
+              <FormSelect v-model="filterJenis">
+                <option value="">Semua Jenis</option>
+                <option v-for="jenis in jenisOptions" :key="jenis.id" :value="jenis.id">
+                  {{ jenis.name }}
+                </option>
+              </FormSelect>
+            </div>
+
+            <div>
+              <div class="px-3 pb-2 text-overline">
+                Ukuran
+              </div>
+
+              <FormSelect v-model="filterUkuran">
+                <option value="">Semua Ukuran</option>
+                <option v-for="ukuran in ukuranOptions" :key="ukuran.id" :value="ukuran.id">
+                  {{ ukuran.name }}
+                </option>
+              </FormSelect>
+            </div>
+
+            <div class="pt-3 border-slate-100 border-t">
+              <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
+                @click="resetFilters">
+                Clear Filter
+              </Button>
+            </div>
+          </div>
+        </template>
+
+        <template #head>
+          <Table.Th class="w-16 text-center">No</Table.Th>
+          <Table.Th class="w-56">Nama Produk</Table.Th>
+          <Table.Th class="w-40">Merk Dagang</Table.Th>
+          <Table.Th>Ukuran</Table.Th>
+          <Table.Th class="w-36">Jenis</Table.Th>
+          <Table.Th class="w-32 text-center">Status</Table.Th>
+          <Table.Th v-if="canManage" class="w-36 text-center">Aksi</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="(item, idx) in produks" :key="item.id_produk" class="hover:bg-slate-50 transition">
+            <Table.Td class="text-center">
+              {{ (currentPage - 1) * perPage + idx + 1 }}.
+            </Table.Td>
+            <Table.Td>
+              <span class="block text-body-strong line-clamp-2" :title="item.nama_produk">{{ item.nama_produk }}</span>
+              <p v-if="item.deskripsi" class="text-body line-clamp-2" :title="item.deskripsi">{{ item.deskripsi }}</p>
+            </Table.Td>
+            <Table.Td>
+              <span class="line-clamp-2" :title="item.merk_dagang || '-'">{{ item.merk_dagang || '-' }}</span>
+            </Table.Td>
+            <Table.Td>
+              {{ item.ukuran?.nama_ukuran || '-' }}
+            </Table.Td>
+            <Table.Td>
+              <span class="line-clamp-2" :title="item.jenis?.nama || '-'">{{ item.jenis?.nama || '-' }}</span>
+            </Table.Td>
+            <Table.Td class="text-center">
+              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
+                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </Table.Td>
+            <Table.Td v-if="canManage" class="text-center">
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_produk) }]" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+
+      <FormModal :open="formModal" :mode="formMode" :item="selectedProduk" @close="formModal = false"
+        @success="handleFormSuccess" />
+
+      <DeleteRecordDialog :open="deleteModal" title="Hapus Produk" :loading="deleteLoading" @close="deleteModal = false"
+        @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 
@@ -7,14 +112,17 @@ import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import FormModal from './Form.vue'
 
 import { createResourceApi } from '@/utils/resourceApi.js'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useAuthStore } from '@/stores/auth'
 
 const produkApi = createResourceApi('/produks')
+const auth = useAuthStore()
 const { success, error } = useNotification()
 
 const allProduks = ref<any[]>([])
@@ -33,6 +141,8 @@ const selectedProduk = ref<any | null>(null)
 const deleteModal = ref(false)
 const deleteLoading = ref(false)
 const deleteTarget = ref<number | null>(null)
+
+const canManage = computed(() => auth.can('master-data.manage'))
 
 onMounted(() => {
   fetchData()
@@ -219,116 +329,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Master Produk" description="Kelola data produk">
-        <template #action>
-          <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Data Baru
-          </Button>
-        </template>
-      </PageHeader>
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="produks.length === 0"
-        :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
-        :total-pages="totalPages" :active-filter-count="activeFilterCount" search-placeholder="Cari produk..."
-        loading-text="Memuat data produk..." empty-description="Belum ada produk untuk ditampilkan."
-        @page-change="goToPage">
-        <template #filters>
-          <div class="space-y-4 p-1">
-            <div>
-              <div class="px-3 pt-1 pb-2 text-overline">
-                Jenis
-              </div>
-
-              <FormSelect v-model="filterJenis">
-                <option value="">Semua Jenis</option>
-                <option v-for="jenis in jenisOptions" :key="jenis.id" :value="jenis.id">
-                  {{ jenis.name }}
-                </option>
-              </FormSelect>
-            </div>
-
-            <div>
-              <div class="px-3 pb-2 text-overline">
-                Ukuran
-              </div>
-
-              <FormSelect v-model="filterUkuran">
-                <option value="">Semua Ukuran</option>
-                <option v-for="ukuran in ukuranOptions" :key="ukuran.id" :value="ukuran.id">
-                  {{ ukuran.name }}
-                </option>
-              </FormSelect>
-            </div>
-
-            <div class="pt-3 border-slate-100 border-t">
-              <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-                @click="resetFilters">
-                Clear Filter
-              </Button>
-            </div>
-          </div>
-        </template>
-
-        <template #head>
-          <Table.Th class="w-12">No</Table.Th>
-          <Table.Th>Nama Produk</Table.Th>
-          <Table.Th>Merk Dagang</Table.Th>
-          <Table.Th>Ukuran</Table.Th>
-          <Table.Th>Jenis</Table.Th>
-          <Table.Th class="text-center">Status</Table.Th>
-          <Table.Th class="text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="(item, idx) in produks" :key="item.id_produk" class="hover:bg-slate-50 transition">
-            <Table.Td class="num-sm text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
-            <Table.Td>
-              <span class="text-body-strong">{{ item.nama_produk }}</span>
-              <p v-if="item.deskripsi" class="text-body">{{ item.deskripsi }}</p>
-            </Table.Td>
-            <Table.Td>
-              {{ item.merk_dagang || '-' }}
-            </Table.Td>
-            <Table.Td>
-              {{ item.ukuran?.nama_ukuran || '-' }}
-            </Table.Td>
-            <Table.Td>
-              {{ item.jenis?.nama || '-' }}
-            </Table.Td>
-            <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </Table.Td>
-            <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-2">
-                <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click.prevent="openEdit(item)" title="Edit">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click="confirmDelete(item.id_produk)" title="Hapus">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-              </div>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-
-      <FormModal :open="formModal" :mode="formMode" :item="selectedProduk" @close="formModal = false"
-        @success="handleFormSuccess" />
-
-      <DeleteRecordDialog :open="deleteModal" title="Hapus Produk" :loading="deleteLoading" @close="deleteModal = false"
-        @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

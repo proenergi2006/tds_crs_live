@@ -1,4 +1,62 @@
-﻿<script setup lang="ts">
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Master Satuan" description="Kelola data satuan produk">
+        <template v-if="canManage" #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Data Baru
+          </Button>
+        </template>
+      </PageHeader>
+
+      <DataList min-width="760px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="satuans.length === 0"
+        :colspan="canManage ? 5 : 4" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+        :total-pages="totalPages" search-placeholder="Cari satuan..." loading-text="Memuat data satuan..."
+        empty-description="Belum ada satuan untuk ditampilkan." @page-change="goToPage">
+        <template #head>
+          <Table.Th class="w-16 text-center">No</Table.Th>
+          <Table.Th class="w-60">Nama Satuan</Table.Th>
+          <Table.Th>Deskripsi</Table.Th>
+          <Table.Th class="w-28 text-center">Status</Table.Th>
+          <Table.Th v-if="canManage" class="w-36 text-center">Aksi</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="(item, idx) in satuans" :key="item.id_satuan" class="hover:bg-slate-50 transition">
+            <Table.Td class="text-center">
+              {{ (currentPage - 1) * perPage + idx + 1 }}.
+            </Table.Td>
+            <Table.Td>
+              <span class="line-clamp-2" :title="item.nama_satuan">{{ item.nama_satuan }}</span>
+            </Table.Td>
+            <Table.Td class="text-slate-600">
+              <span class="line-clamp-2" :title="item.deskripsi || '-'">{{ item.deskripsi || '-' }}</span>
+            </Table.Td>
+            <Table.Td class="text-center">
+              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
+                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </Table.Td>
+            <Table.Td v-if="canManage" class="text-center">
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_satuan) }]" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+
+      <SatuanFormModal :open="formModal" :mode="formMode" :item="selectedSatuan" @close="formModal = false"
+        @success="handleFormSuccess" />
+
+      <DeleteRecordDialog :open="deleteModal" title="Hapus Satuan" :loading="deleteLoading" @close="deleteModal = false"
+        @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 
@@ -6,14 +64,17 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SatuanFormModal from './Form.vue'
 
 import { createResourceApi } from '@/utils/resourceApi.js'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useAuthStore } from '@/stores/auth'
 
 const satuanApi = createResourceApi('/satuans')
+const auth = useAuthStore()
 const { success, error } = useNotification()
 
 const allSatuans = ref<any[]>([])
@@ -30,6 +91,8 @@ const selectedSatuan = ref<any | null>(null)
 const deleteModal = ref(false)
 const deleteLoading = ref(false)
 const deleteTarget = ref<number | null>(null)
+
+const canManage = computed(() => auth.can('master-data.manage'))
 
 onMounted(() => {
   fetchData()
@@ -156,69 +219,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Master Satuan" description="Kelola data satuan produk">
-        <template #action>
-          <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Data Baru
-          </Button>
-        </template>
-      </PageHeader>
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="satuans.length === 0"
-        :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
-        :total-pages="totalPages" search-placeholder="Cari satuan..." loading-text="Memuat data satuan..."
-        empty-description="Belum ada satuan untuk ditampilkan." @page-change="goToPage">
-        <template #head>
-          <Table.Th class="w-12">No</Table.Th>
-          <Table.Th>Nama Satuan</Table.Th>
-          <Table.Th>Deskripsi</Table.Th>
-          <Table.Th class="text-center">Status</Table.Th>
-          <Table.Th class="text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="(item, idx) in satuans" :key="item.id_satuan" class="hover:bg-slate-50 transition">
-            <Table.Td class="num-sm text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
-            <Table.Td>
-              {{ item.nama_satuan }}
-            </Table.Td>
-            <Table.Td class="text-slate-600">
-              {{ item.deskripsi || '-' }}
-            </Table.Td>
-            <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </Table.Td>
-            <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-2">
-                <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click.prevent="openEdit(item)" title="Edit">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click="confirmDelete(item.id_satuan)" title="Hapus">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-              </div>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-
-      <SatuanFormModal :open="formModal" :mode="formMode" :item="selectedSatuan" @close="formModal = false"
-        @success="handleFormSuccess" />
-
-      <DeleteRecordDialog :open="deleteModal" title="Hapus Satuan" :loading="deleteLoading" @close="deleteModal = false"
-        @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

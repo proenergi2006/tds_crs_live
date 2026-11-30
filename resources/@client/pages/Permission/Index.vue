@@ -1,37 +1,39 @@
 <template>
   <div class="p-6">
-    <PageHeader title="Permission"
-      description="Lihat daftar master permission dan kelola assignment permission per role.">
-      <template #action>
-        <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-          <Lucide icon="Plus" class="w-4 h-4" />
-          Tambah Permission
-        </Button>
-      </template>
-    </PageHeader>
+    <Tab.Group :selected-index="activeTab" @change="activeTab = $event">
+      <PageHeader variant="index" title="Permission"
+        description="Lihat daftar master permission dan kelola assignment permission per role.">
+        <template #action>
+          <Tab.List variant="pills" class="gap-1 bg-white shadow-sm p-1 border border-slate-200 rounded-lg w-fit">
+            <Tab>
+              <Tab.Button class="px-4">Master Data</Tab.Button>
+            </Tab>
+            <Tab>
+              <Tab.Button class="px-4 whitespace-nowrap">Permission Matrix</Tab.Button>
+            </Tab>
+          </Tab.List>
+        </template>
+      </PageHeader>
 
-    <Tab.Group class="mt-4">
-      <Tab.List variant="link-tabs">
-        <Tab>
-          <Tab.Button>Master Permission</Tab.Button>
-        </Tab>
-        <Tab>
-          <Tab.Button>Permission Matrix</Tab.Button>
-        </Tab>
-      </Tab.List>
-
-      <Tab.Panels class="mt-4">
-        <Tab.Panel>
-          <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading"
+      <div class="mt-4">
+        <div v-show="activeTab === 0">
+          <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading" min-width="880px"
             :empty="paginatedPermissions.length === 0" :colspan="4" :show-footer="true" :show-toolbar="true"
             :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
             search-placeholder="Cari permission..." loading-text="Memuat data permission..."
             empty-description="Belum ada data permission." @page-change="goToPage">
+            <template #actions>
+              <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+                <Lucide icon="Plus" class="w-4 h-4" />
+                Tambah Permission
+              </Button>
+            </template>
+
             <template #head>
-              <Table.Th>Module</Table.Th>
-              <Table.Th>Name</Table.Th>
+              <Table.Th class="w-52">Module</Table.Th>
+              <Table.Th class="w-80">Name</Table.Th>
               <Table.Th>Description</Table.Th>
-              <Table.Th class="text-center">Aksi</Table.Th>
+              <Table.Th class="w-36 text-center">Aksi</Table.Th>
             </template>
 
             <template #body>
@@ -43,7 +45,7 @@
                 </Table.Td>
                 <Table.Td class="font-medium text-slate-800">
                   <div class="flex items-center gap-2">
-                    <span>{{ perm.name }}</span>
+                    <span class="min-w-0 line-clamp-2" :title="perm.name">{{ perm.name }}</span>
                     <span class="inline-flex bg-slate-100 px-2 py-0.5 rounded-full text-caption text-slate-600"
                       :title="`Digunakan oleh ${perm.roles_count ?? 0} role`">
                       {{ perm.roles_count ?? 0 }} role
@@ -51,29 +53,21 @@
                   </div>
                 </Table.Td>
                 <Table.Td class="text-slate-600">
-                  {{ perm.description || '-' }}
+                  <span class="line-clamp-2" :title="perm.description || '-'">{{ perm.description || '-' }}</span>
                 </Table.Td>
                 <Table.Td class="text-center">
-                  <div class="inline-flex justify-center items-center gap-2">
-                    <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Edit"
-                      @click="openEdit(perm)">
-                      <Lucide icon="Edit" class="w-4 h-4" />
-                    </Button>
-                    <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                      @click="confirmDelete(perm)">
-                      <Lucide icon="Trash2" class="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(perm) }"
+                    :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(perm) }]" />
                 </Table.Td>
               </Table.Tr>
             </template>
           </DataList>
-        </Tab.Panel>
+        </div>
 
-        <Tab.Panel>
+        <div v-if="matrixOpened" v-show="activeTab === 1">
           <PermissionMatrix />
-        </Tab.Panel>
-      </Tab.Panels>
+        </div>
+      </div>
     </Tab.Group>
 
     <PermissionFormModal :open="formModal" :item="selectedPermission" :module-options="moduleOptions"
@@ -92,6 +86,7 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import PermissionMatrix from './Matrix.vue'
@@ -118,6 +113,12 @@ interface PermissionGroup {
 
 const isLoading = ref(true)
 const permissionGroups = ref<PermissionGroup[]>([])
+
+const activeTab = ref(0)
+const matrixOpened = ref(false)
+watch(activeTab, (index) => {
+  if (index === 1) matrixOpened.value = true
+})
 
 const searchQuery = ref('')
 const perPage = ref(10)

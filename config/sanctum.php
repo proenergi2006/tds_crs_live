@@ -46,7 +46,7 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 7),
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 3),
 
     /*
     |--------------------------------------------------------------------------
@@ -59,7 +59,7 @@ return [
     |
     */
 
-    'unremembered_expiration' => env('SANCTUM_UNREMEMBERED_EXPIRATION', 60 * 8),
+    'unremembered_expiration' => env('SANCTUM_UNREMEMBERED_EXPIRATION', 60 * 4),
 
     /*
     |--------------------------------------------------------------------------

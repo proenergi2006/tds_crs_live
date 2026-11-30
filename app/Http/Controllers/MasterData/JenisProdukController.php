@@ -4,6 +4,7 @@ namespace App\Http\Controllers\MasterData;
 
 use App\Http\Controllers\Controller;
 use App\Models\JenisProduk;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -26,8 +27,10 @@ class JenisProdukController extends Controller
         return response()->json($query->orderBy('nama')->paginate($perPage));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
+        $this->authorize('create', JenisProduk::class);
+
         $validator = Validator::make($request->all(), [
             'nama'      => 'required|string|max:255|unique:jenis_produks,nama',
             'deskripsi' => 'nullable|string',
@@ -50,8 +53,10 @@ class JenisProdukController extends Controller
         return response()->json($jenisProduk);
     }
 
-    public function update(Request $request, JenisProduk $jenisProduk)
+    public function update(Request $request, JenisProduk $jenisProduk): JsonResponse
     {
+        $this->authorize('update', $jenisProduk);
+
         $validator = Validator::make($request->all(), [
             'nama'      => 'required|string|max:255|unique:jenis_produks,nama,' . $jenisProduk->id_jenis . ',id_jenis',
             'deskripsi' => 'nullable|string',
@@ -68,8 +73,10 @@ class JenisProdukController extends Controller
         return response()->json($jenisProduk);
     }
 
-    public function destroy(JenisProduk $jenisProduk)
+    public function destroy(JenisProduk $jenisProduk): JsonResponse
     {
+        $this->authorize('delete', JenisProduk::class);
+
         $jenisProduk->delete();
         return response()->json(null, 204);
     }

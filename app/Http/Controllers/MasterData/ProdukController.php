@@ -4,6 +4,7 @@ namespace App\Http\Controllers\MasterData;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produk;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProdukController extends Controller
@@ -33,8 +34,10 @@ class ProdukController extends Controller
         return response()->json($q->paginate($perPage));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
+        $this->authorize('create', Produk::class);
+
         $data = $request->validate([
             'nama_produk'  => 'required|string|max:255',
             'merk_dagang'  => 'nullable|string|max:255',
@@ -58,8 +61,10 @@ class ProdukController extends Controller
         return response()->json($produk);
     }
 
-    public function update(Request $request, Produk $produk)
+    public function update(Request $request, Produk $produk): JsonResponse
     {
+        $this->authorize('update', $produk);
+
         $data = $request->validate([
             'nama_produk'  => 'required|string|max:255',
             'merk_dagang'  => 'nullable|string|max:255',
@@ -77,9 +82,11 @@ class ProdukController extends Controller
         return response()->json($produk->load('ukuran.satuan', 'jenis'));
     }
 
-    // destroy($id) sengaja, Model::destroy no-op kalau id gak ada jadi tetap 204 (bukan 404)
-    public function destroy($id)
+    // NOTE: kategori 6, Model::destroy idempotent, id yang sudah tidak ada tetap 204 (bukan 404)
+    public function destroy($id): JsonResponse
     {
+        $this->authorize('delete', Produk::class);
+
         Produk::destroy($id);
         return response()->json(null, 204);
     }

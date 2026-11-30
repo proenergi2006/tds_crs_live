@@ -1,4 +1,84 @@
-﻿<script setup lang="ts">
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Master Ukuran" description="Kelola data ukuran produk">
+        <template v-if="canManage" #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Data Baru
+          </Button>
+        </template>
+      </PageHeader>
+
+      <div>
+        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+          :empty="ukurans.length === 0" :colspan="canManage ? 4 : 3" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+          :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
+          search-placeholder="Cari ukuran..." loading-text="Memuat data ukuran..."
+          empty-description="Belum ada ukuran untuk ditampilkan." @page-change="goToPage">
+          <template #filters="{ close }">
+            <div>
+              <div class="px-3 pt-1 pb-2 text-overline">
+                Satuan
+              </div>
+
+              <div class="space-y-1">
+                <button type="button"
+                  class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
+                  :class="filterSatuan === '' ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
+                  @click="setFilterSatuan(''); close()">
+                  Semua Satuan
+                  <Lucide v-if="filterSatuan === ''" icon="Check" class="w-4 h-4" />
+                </button>
+
+                <button v-for="satuan in satuanOptions" :key="satuan.id" type="button"
+                  class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
+                  :class="filterSatuan === satuan.id ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
+                  @click="setFilterSatuan(satuan.id); close()">
+                  {{ satuan.name }}
+                  <Lucide v-if="filterSatuan === satuan.id" icon="Check" class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <template #head>
+            <Table.Th class="w-16 text-center">No</Table.Th>
+            <Table.Th>Nama Ukuran</Table.Th>
+            <Table.Th class="w-36">Satuan</Table.Th>
+            <Table.Th v-if="canManage" class="w-36 text-center">Aksi</Table.Th>
+          </template>
+
+          <template #body>
+            <Table.Tr v-for="(item, idx) in ukurans" :key="item.id_ukuran" class="hover:bg-slate-50 transition">
+              <Table.Td class="text-center">
+                {{ (currentPage - 1) * perPage + idx + 1 }}.
+              </Table.Td>
+              <Table.Td>
+                <span class="line-clamp-2" :title="item.nama_ukuran">{{ item.nama_ukuran }}</span>
+              </Table.Td>
+              <Table.Td class="text-slate-600">
+                <span class="line-clamp-2" :title="item.satuan?.nama_satuan || '-'">{{ item.satuan?.nama_satuan || '-' }}</span>
+              </Table.Td>
+              <Table.Td v-if="canManage" class="text-center">
+                <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_ukuran) }]" />
+              </Table.Td>
+            </Table.Tr>
+          </template>
+        </DataList>
+      </div>
+
+      <UkuranFormModal :open="formModal" :mode="formMode" :item="selectedUkuran" @close="formModal = false"
+        @success="handleFormSuccess" />
+
+      <DeleteRecordDialog :open="deleteModal" title="Hapus Ukuran" :loading="deleteLoading" @close="deleteModal = false"
+        @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 
@@ -6,14 +86,17 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import UkuranFormModal from './Form.vue'
 
 import { createResourceApi } from '@/utils/resourceApi.js'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useAuthStore } from '@/stores/auth'
 
 const ukuranApi = createResourceApi('/ukurans')
+const auth = useAuthStore()
 const { success, error } = useNotification()
 
 const allUkurans = ref<any[]>([])
@@ -31,6 +114,8 @@ const selectedUkuran = ref<any | null>(null)
 const deleteModal = ref(false)
 const deleteLoading = ref(false)
 const deleteTarget = ref<number | null>(null)
+
+const canManage = computed(() => auth.can('master-data.manage'))
 
 onMounted(() => {
   fetchData()
@@ -188,91 +273,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Master Ukuran" description="Kelola data ukuran produk">
-        <template #action>
-          <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Data Baru
-          </Button>
-        </template>
-      </PageHeader>
-
-      <div>
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-          :empty="ukurans.length === 0" :colspan="4" :show-footer="true" :show-toolbar="true" :total="totalRecords"
-          :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
-          search-placeholder="Cari ukuran..." loading-text="Memuat data ukuran..."
-          empty-description="Belum ada ukuran untuk ditampilkan." @page-change="goToPage">
-          <template #filters="{ close }">
-            <div>
-              <div class="px-3 pt-1 pb-2 text-overline">
-                Satuan
-              </div>
-
-              <div class="space-y-1">
-                <button type="button"
-                  class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
-                  :class="filterSatuan === '' ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
-                  @click="setFilterSatuan(''); close()">
-                  Semua Satuan
-                  <Lucide v-if="filterSatuan === ''" icon="Check" class="w-4 h-4" />
-                </button>
-
-                <button v-for="satuan in satuanOptions" :key="satuan.id" type="button"
-                  class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
-                  :class="filterSatuan === satuan.id ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
-                  @click="setFilterSatuan(satuan.id); close()">
-                  {{ satuan.name }}
-                  <Lucide v-if="filterSatuan === satuan.id" icon="Check" class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <template #head>
-            <Table.Th class="w-12">No</Table.Th>
-            <Table.Th>Nama Ukuran</Table.Th>
-            <Table.Th>Satuan</Table.Th>
-            <Table.Th class="text-center">Aksi</Table.Th>
-          </template>
-
-          <template #body>
-            <Table.Tr v-for="(item, idx) in ukurans" :key="item.id_ukuran" class="hover:bg-slate-50 transition">
-              <Table.Td class="num-sm text-center">
-                {{ (currentPage - 1) * perPage + idx + 1 }}.
-              </Table.Td>
-              <Table.Td>
-                {{ item.nama_ukuran }}
-              </Table.Td>
-              <Table.Td class="text-slate-600">
-                {{ item.satuan?.nama_satuan || '-' }}
-              </Table.Td>
-              <Table.Td class="text-center">
-                <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                    @click.prevent="openEdit(item)" title="Edit">
-                    <Lucide icon="Edit" class="w-4 h-4" />
-                  </Button>
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="confirmDelete(item.id_ukuran)">
-                    <Lucide icon="Trash2" class="w-4 h-4" />
-                  </Button>
-                </div>
-              </Table.Td>
-            </Table.Tr>
-          </template>
-        </DataList>
-      </div>
-
-      <UkuranFormModal :open="formModal" :mode="formMode" :item="selectedUkuran" @close="formModal = false"
-        @success="handleFormSuccess" />
-
-      <DeleteRecordDialog :open="deleteModal" title="Hapus Ukuran" :loading="deleteLoading" @close="deleteModal = false"
-        @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

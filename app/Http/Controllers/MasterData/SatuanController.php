@@ -4,6 +4,7 @@ namespace App\Http\Controllers\MasterData;
 
 use App\Http\Controllers\Controller;
 use App\Models\Satuan;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SatuanController extends Controller
@@ -25,8 +26,10 @@ class SatuanController extends Controller
         return response()->json($query->paginate($perPage));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
+        $this->authorize('create', Satuan::class);
+
         $data = $request->validate([
             'nama_satuan'     => ['required','string','max:100','unique:satuans,nama_satuan'],
             'deskripsi'       => ['nullable','string'],
@@ -46,8 +49,10 @@ class SatuanController extends Controller
         return response()->json($satuan);
     }
 
-    public function update(Request $request, Satuan $satuan)
+    public function update(Request $request, Satuan $satuan): JsonResponse
     {
+        $this->authorize('update', $satuan);
+
         $data = $request->validate([
             'nama_satuan'     => ['required','string','max:100',"unique:satuans,nama_satuan,{$satuan->id_satuan},id_satuan"],
             'deskripsi'       => ['nullable','string'],
@@ -62,8 +67,10 @@ class SatuanController extends Controller
         return response()->json($satuan);
     }
 
-    public function destroy(Satuan $satuan)
+    public function destroy(Satuan $satuan): JsonResponse
     {
+        $this->authorize('delete', Satuan::class);
+
     if ($satuan->ukurans()->exists()) {
         return response()->json([
             'message' => 'Tidak bisa menghapus: masih ada data Ukuran yang menggunakan Satuan ini.'

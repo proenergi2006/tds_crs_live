@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Activity\RecordAccessActivityAction;
+use App\Actions\Admin\SetUserActiveAction;
+use App\Enums\ActivityEvent;
+use App\Http\Responses\ApiResponse;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -28,7 +34,7 @@ class UserController extends Controller
         return response()->json($query->paginate($perPage));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, RecordAccessActivityAction $activity): JsonResponse
     {
         $data = $request->validate([
             'name'             => ['required', 'string', 'max:255'],
@@ -56,8 +62,19 @@ class UserController extends Controller
         $data['created_by'] = $request->user()->name;
         $data['created_at'] = now();
 
-        $user = User::create($data);
-        $user->syncRoles($roleIds);
+        $user = DB::transaction(function () use ($data, $roleIds, $activity): User {
+            $user = User::create($data);
+            $user->syncRoles($roleIds);
+
+            $activity->execute(
+                ActivityEvent::AccessUserRolesChanged,
+                $user,
+                [],
+                $user->roles()->pluck('name')->all()
+            );
+
+            return $user;
+        });
 
         return response()->json($user, 201);
     }
@@ -72,7 +89,12 @@ class UserController extends Controller
         return response()->json($user);
     }
 
-    public function update(Request $request, User $user)
+    public function update(
+        Request $request,
+        User $user,
+        SetUserActiveAction $setUserActive,
+        RecordAccessActivityAction $activity
+    ): JsonResponse
     {
         $data = $request->validate([
             'name'             => ['required', 'string', 'max:255'],
@@ -104,19 +126,46 @@ class UserController extends Controller
         $data['lastupdate_by'] = $request->user()->name;
         $data['updated_at']    = now();
 
-        $user->update($data);
-        $user->syncRoles($roleIds);
+        $deactivating = array_key_exists('is_active', $data) && ! $data['is_active'] && $user->is_active;
+
+        DB::transaction(function () use ($request, $user, $data, $roleIds, $deactivating, $setUserActive, $activity): void {
+            // sengaja bukan lockForUpdate, FOR UPDATE bentrok sama FOR KEY SHARE dari FK pas insert activity_log
+            User::whereKey($user->getKey())->lock('for no key update')->firstOrFail();
+
+            if ($deactivating) {
+                $setUserActive->execute($request->user(), $user, false);
+            }
+
+            $user->update($data);
+
+            $rolesBefore = $user->roles()->pluck('name')->all();
+            $user->syncRoles($roleIds);
+
+            $activity->execute(
+                ActivityEvent::AccessUserRolesChanged,
+                $user,
+                $rolesBefore,
+                $user->roles()->pluck('name')->all()
+            );
+        });
 
         return response()->json($user);
     }
 
-    public function destroy(User $user)
+    public function setActive(Request $request, User $user, SetUserActiveAction $setUserActive): JsonResponse
     {
-        $user->delete();
-        return response()->json(null, 204);
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $user = $setUserActive->execute($request->user(), $user, (bool) $data['is_active']);
+
+        return ApiResponse::success(
+            ['id' => $user->id, 'is_active' => $user->is_active],
+            $user->is_active ? 'User berhasil diaktifkan.' : 'User berhasil dinonaktifkan.'
+        );
     }
 
-    // param harus $id, route pakai segmen literal {id}
     public function resetPassword(Request $request, User $id)
     {
         $validator = Validator::make($request->all(), [
@@ -132,11 +181,11 @@ class UserController extends Controller
         $user = $id;
         $user->password = Hash::make($request->password);
         $user->save();
-    
+
         return response()->json([
             'message' => 'Password berhasil direset'
         ]);
     }
 
-    
+
 }
