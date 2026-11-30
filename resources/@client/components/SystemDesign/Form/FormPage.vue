@@ -1,103 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import { Icon } from '@/components/Base/Lucide/Lucide.vue'
-
-type PageSize = 'md' | 'lg' | 'xl' | 'full'
-type PageSurface = 'boxed' | 'plain'
-type PageLayout = 'default' | 'sidebar'
-type FooterPlacement = 'bottom' | 'sidebar'
-
-const props = withDefaults(
-  defineProps<{
-    title: string;
-    description?: string;
-    loading?: boolean;
-    error?: string | null;
-    size?: PageSize;
-    submitText?: string;
-    cancelText?: string;
-    submitIcon?: Icon;
-    cancelIcon?: Icon;
-    disableSubmit?: boolean;
-    disableCancel?: boolean;
-    disableEnterSubmit?: boolean;
-    showFooter?: boolean;
-    surface?: PageSurface;
-    layout?: PageLayout;
-    footerPlacement?: FooterPlacement;
-  }>(),
-  {
-    loading: false,
-    error: null,
-    size: 'lg',
-    submitText: 'Simpan',
-    cancelText: 'Batal',
-    submitIcon: 'Save',
-    cancelIcon: 'X',
-    disableSubmit: false,
-    disableCancel: false,
-    disableEnterSubmit: true,
-    showFooter: true,
-    surface: 'boxed',
-    layout: 'default',
-    footerPlacement: 'bottom',
-  },
-)
-
-const emit = defineEmits<{
-  (e: 'cancel'): void;
-  (e: 'submit'): void;
-}>()
-
-const sizeClass = computed(() => {
-  return {
-    md: 'max-w-2xl',
-    lg: 'max-w-4xl',
-    xl: 'max-w-6xl',
-    full: 'max-w-none',
-  }[props.size]
-})
-
-const useBoxedSurface = computed(() => props.surface === 'boxed')
-const useSidebarLayout = computed(() => props.layout === 'sidebar')
-const useBottomFooter = computed(() => props.footerPlacement === 'bottom')
-const useSidebarFooter = computed(() => props.footerPlacement === 'sidebar')
-
-function handleCancel() {
-  if (props.loading || props.disableCancel) return
-
-  emit('cancel')
-}
-
-function handleSubmit() {
-  if (props.loading || props.disableSubmit) return
-
-  emit('submit')
-}
-
-// Cegah Enter di input men-trigger submit form secara implisit. Textarea
-// (perlu newline) dan tombol (Enter = klik) dibiarkan jalan normal aja.
-// contenteditable (CKEditor dkk) juga wajib dikecualikan: preventDefault()
-// di sini nyetop keydown sebelum browser sempat munculin event `beforeinput`
-// yang dipakai editor semacam itu buat deteksi "insert paragraph" -- kalau
-// gak dikecualikan, Enter di dalam editor jadi mati total.
-function handleKeydown(event: KeyboardEvent) {
-  if (!props.disableEnterSubmit) return
-  if (event.key !== 'Enter') return
-
-  const target = event.target as HTMLElement | null
-  const tag = target?.tagName
-
-  if (tag === 'TEXTAREA' || tag === 'BUTTON') return
-  if (target?.isContentEditable) return
-
-  event.preventDefault()
-}
-</script>
-
 <template>
   <div class="page-content-wrapper">
     <form class="intro-x flex flex-col gap-4" @submit.prevent="handleSubmit" @keydown="handleKeydown">
@@ -183,8 +83,8 @@ function handleKeydown(event: KeyboardEvent) {
         </template>
       </div>
 
-      <div v-else :class="['grid grid-cols-1 gap-6 xl:grid-cols-3', sizeClass]">
-        <div class="space-y-6 xl:col-span-2">
+      <SidebarLayout v-else :class="sizeClass" :width="sidebarWidth" :show-sidebar="showSidebar">
+        <template #default>
           <template v-if="useBoxedSurface">
             <div class="box overflow-hidden p-0">
               <div v-if="$slots.header" class="border-b border-slate-200 px-6 py-5">
@@ -251,31 +151,135 @@ function handleKeydown(event: KeyboardEvent) {
               </slot>
             </div>
           </template>
-        </div>
+        </template>
 
-        <div class="xl:col-span-1">
-          <div class="sticky top-6 space-y-6">
-            <slot name="sidebar" />
+        <template #sidebar>
+          <slot name="sidebar" />
 
-            <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm">
-              <slot name="footer">
-                <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
-                  :disabled="loading || disableSubmit">
-                  <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
-                  <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
-                  {{ submitText }}
-                </Button>
+          <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm">
+            <slot name="footer">
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+                :disabled="loading || disableSubmit">
+                <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
+                <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
+                {{ submitText }}
+              </Button>
 
-                <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
-                  :disabled="loading || disableCancel" @click="handleCancel">
-                  <Lucide :icon="cancelIcon" class="h-4 w-4" />
-                  {{ cancelText }}
-                </Button>
-              </slot>
-            </div>
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+                :disabled="loading || disableCancel" @click="handleCancel">
+                <Lucide :icon="cancelIcon" class="h-4 w-4" />
+                {{ cancelText }}
+              </Button>
+            </slot>
           </div>
-        </div>
-      </div>
+        </template>
+      </SidebarLayout>
     </form>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import Button from '@/components/Base/Button'
+import Lucide from '@/components/Base/Lucide'
+import { Icon } from '@/components/Base/Lucide/Lucide.vue'
+import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
+
+type PageSize = 'md' | 'lg' | 'xl' | 'full'
+type PageSurface = 'boxed' | 'plain'
+type PageLayout = 'default' | 'sidebar'
+type FooterPlacement = 'bottom' | 'sidebar'
+type SidebarWidth = 'narrow' | 'default' | 'wide'
+
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    description?: string;
+    loading?: boolean;
+    error?: string | null;
+    size?: PageSize;
+    submitText?: string;
+    cancelText?: string;
+    submitIcon?: Icon;
+    cancelIcon?: Icon;
+    disableSubmit?: boolean;
+    disableCancel?: boolean;
+    disableEnterSubmit?: boolean;
+    showFooter?: boolean;
+    surface?: PageSurface;
+    layout?: PageLayout;
+    footerPlacement?: FooterPlacement;
+    sidebarWidth?: SidebarWidth;
+    showSidebar?: boolean;
+  }>(),
+  {
+    loading: false,
+    error: null,
+    size: 'lg',
+    submitText: 'Simpan',
+    cancelText: 'Batal',
+    submitIcon: 'Save',
+    cancelIcon: 'X',
+    disableSubmit: false,
+    disableCancel: false,
+    disableEnterSubmit: true,
+    showFooter: true,
+    surface: 'boxed',
+    layout: 'default',
+    footerPlacement: 'bottom',
+    sidebarWidth: 'default',
+    showSidebar: true,
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'cancel'): void;
+  (e: 'submit'): void;
+}>()
+
+const sizeClass = computed(() => {
+  return {
+    md: 'max-w-2xl',
+    lg: 'max-w-4xl',
+    xl: 'max-w-6xl',
+    full: 'max-w-none',
+  }[props.size]
+})
+
+const useBoxedSurface = computed(() => props.surface === 'boxed')
+const useSidebarLayout = computed(() => props.layout === 'sidebar')
+const useBottomFooter = computed(() => props.footerPlacement === 'bottom')
+const useSidebarFooter = computed(() => props.footerPlacement === 'sidebar')
+
+function handleCancel() {
+  if (props.loading || props.disableCancel) return
+
+  emit('cancel')
+}
+
+function handleSubmit() {
+  if (props.loading || props.disableSubmit) return
+
+  emit('submit')
+}
+
+// Cegah Enter di input men-trigger submit form secara implisit. Textarea
+// (perlu newline) dan tombol (Enter = klik) dibiarkan jalan normal aja.
+// contenteditable (CKEditor dkk) juga wajib dikecualikan: preventDefault()
+// di sini nyetop keydown sebelum browser sempat munculin event `beforeinput`
+// yang dipakai editor semacam itu buat deteksi "insert paragraph" -- kalau
+// gak dikecualikan, Enter di dalam editor jadi mati total.
+function handleKeydown(event: KeyboardEvent) {
+  if (!props.disableEnterSubmit) return
+  if (event.key !== 'Enter') return
+
+  const target = event.target as HTMLElement | null
+  const tag = target?.tagName
+
+  if (tag === 'TEXTAREA' || tag === 'BUTTON') return
+  if (target?.isContentEditable) return
+
+  event.preventDefault()
+}
+</script>

@@ -20,10 +20,9 @@
 </template>
 
 <script setup lang="ts">
-import { formatCurrency, formatPercentRate } from '@/utils/format'
+import { formatCurrency, formatPercentRate, formatVolume } from '@/utils/format'
 
 import type { ScTotals } from '../comparison'
-import { formatVolume } from '../format'
 
 defineProps<{
   totals: ScTotals

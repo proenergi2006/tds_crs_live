@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 
-class Produk extends Model
+class Produk extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $primaryKey = 'id_produk';
     public $timestamps = false;
 
@@ -22,7 +26,6 @@ class Produk extends Model
         'lastupdate_by',
     ];
 
-    // relasi ke Ukuran
     public function ukuran()
     {
         return $this->belongsTo(Ukuran::class, 'id_ukuran', 'id_ukuran');
@@ -31,4 +34,9 @@ class Produk extends Model
 {
     return $this->belongsTo(JenisProduk::class, 'id_jenis');
 }
+
+    public function activityLabel(): string
+    {
+        return $this->nama_produk ?: 'Produk #' . $this->getKey();
+    }
 }

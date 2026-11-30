@@ -16,7 +16,14 @@ class DecideSalesConfirmationRequest extends FormRequest
     {
         return [
             'decision' => 'required|in:approve,reject',
-            'note'     => 'nullable|string',
+            'note'     => ['required_if:decision,reject', 'nullable', 'string'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'note.required_if' => 'Catatan wajib diisi saat menolak.',
         ];
     }
 }

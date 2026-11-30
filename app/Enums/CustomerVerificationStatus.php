@@ -11,7 +11,7 @@ enum CustomerVerificationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::InReview => 'Menunggu Review Admin Finance',
+            self::InReview => 'Menunggu Review',
             self::Approved => 'Disetujui',
             self::Rejected => 'Ditolak',
         };

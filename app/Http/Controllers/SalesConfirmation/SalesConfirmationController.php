@@ -12,6 +12,7 @@ use App\Enums\PoCustomerScProcessState;
 use App\Enums\SalesConfirmationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SalesConfirmation\DecideSalesConfirmationRequest as DecideRequest;
+use App\Http\Requests\SalesConfirmation\ReturnPoCustomerToMarketingRequest as ReturnToMarketingRequest;
 use App\Http\Requests\SalesConfirmation\SaveSalesConfirmationRequest as SubmitRequest;
 use App\Http\Resources\SalesConfirmationDetailResource;
 use App\Http\Resources\SalesConfirmationIndexResource;
@@ -44,9 +45,9 @@ class SalesConfirmationController extends Controller
             ->with([
                 'customer:id_customer,customer_code,company_name',
                 'quotation',
+                'creator:id,name',
                 'salesConfirmation:id,po_customer_id,disposisi,lastupdate_time,created_time',
                 'salesConfirmation.latestDocumentApproval.steps',
-                'activeUnblockRequestRelation.latestDocumentApproval',
             ])
             ->whereIn('sc_process_state', [
                 PoCustomerScProcessState::Cleared->value,
@@ -58,7 +59,7 @@ class SalesConfirmationController extends Controller
         if ($search !== '') {
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
-                $q->where('nomor_poc', 'ILIKE', $like)
+                $q->where('customer_po_number', 'ILIKE', $like)
                   ->orWhereHas('customer', fn($qc) => $qc
                         ->where('company_name', 'ILIKE', $like)
                         ->orWhere('customer_code', 'ILIKE', $like))
@@ -73,8 +74,8 @@ class SalesConfirmationController extends Controller
             });
         }
 
-        $data = $query->orderByDesc('tanggal_poc')
-                      ->orderByDesc('created_time')
+        $data = $query->orderByDesc('customer_po_date')
+                      ->orderByDesc('created_at')
                       ->paginate($perPage);
 
         return ApiResponse::success(
@@ -83,22 +84,22 @@ class SalesConfirmationController extends Controller
         );
     }
 
-    public function show(PoCustomer $poc, BuildSalesConfirmationDetailAction $detailAction): JsonResponse
+    public function show(PoCustomer $poCustomer, BuildSalesConfirmationDetailAction $detailAction): JsonResponse
     {
-        $this->authorize('viewSalesConfirmation', $poc);
+        $this->authorize('viewSalesConfirmation', $poCustomer);
 
-        $po = $poc->load(['customer.latestApprovedVerification', 'quotation']);
+        $poCustomer->load(['customer.latestApprovedVerification', 'quotation']);
 
-        if ($po->sc_process_state !== PoCustomerScProcessState::Cleared) {
+        if ($poCustomer->sc_process_state !== PoCustomerScProcessState::Cleared) {
             return ApiResponse::error(
                 'PO Customer belum lolos gerbang Sales Confirmation.',
                 409
             );
         }
 
-        $arnya = CustomerAdminArnya::where('id_customer', $po->id_customer)->first();
+        $arnya = CustomerAdminArnya::where('id_customer', $poCustomer->customer_id)->first();
 
-        $sc = SalesConfirmation::where('po_customer_id', $po->id_poc)
+        $sc = SalesConfirmation::where('po_customer_id', $poCustomer->id)
             ->with([
                 'latestDocumentApproval.steps.templateStep',
                 'latestDocumentApproval.steps.actor',
@@ -107,27 +108,27 @@ class SalesConfirmationController extends Controller
             ->first();
         $approval = $sc ? SalesConfirmationApproval::where('id_sales', $sc->id)->first() : null;
 
-        $detail = $detailAction->execute($po, (float) ($arnya?->total_ar ?? 0));
+        $detail = $detailAction->execute($poCustomer);
 
         return ApiResponse::success(
-            new SalesConfirmationDetailResource($po, $detail, $arnya, $sc, $approval),
+            new SalesConfirmationDetailResource($poCustomer, $detail, $arnya, $sc, $approval),
             'Detail Sales Confirmation berhasil dimuat.'
         );
     }
 
     public function submit(
         SubmitRequest $request,
-        PoCustomer $poc,
+        PoCustomer $poCustomer,
         SaveSalesConfirmationAction $action
     ): JsonResponse {
-        $this->authorize('submitSalesConfirmation', $poc);
+        $this->authorize('submitSalesConfirmation', $poCustomer);
 
         $sc = $action->execute(
-            $poc->load('customer.latestApprovedVerification'),
+            $poCustomer->load('customer.latestApprovedVerification'),
             $request->validated(),
             $request->user()->name ?? 'system',
             $request->file('attachments', []),
-            $request->input('removed_attachments', [])
+            $request->validated('removed_attachments', [])
         );
 
         return ApiResponse::success(
@@ -138,10 +139,10 @@ class SalesConfirmationController extends Controller
 
     public function decide(
         DecideRequest $request,
-        PoCustomer $poc,
+        PoCustomer $poCustomer,
         DecideSalesConfirmationAction $action
     ): JsonResponse {
-        $sc = $poc->salesConfirmation;
+        $sc = $poCustomer->salesConfirmation;
 
         if (! $sc || ! $sc->isAwaitingDecision()) {
             return ApiResponse::error(
@@ -150,7 +151,7 @@ class SalesConfirmationController extends Controller
             );
         }
 
-        $this->authorize('decideSalesConfirmation', $poc);
+        $this->authorize('decideSalesConfirmation', $poCustomer);
 
         $user   = $request->user();
         $status = $request->validated()['decision'] === 'approve'
@@ -175,18 +176,20 @@ class SalesConfirmationController extends Controller
     }
 
     public function returnToMarketing(
-        Request $request,
-        PoCustomer $poc,
+        ReturnToMarketingRequest $request,
+        PoCustomer $poCustomer,
         ReturnPoCustomerToMarketingAction $action
     ): JsonResponse {
-        $this->authorize('submitSalesConfirmation', $poc);
-
-        $po = $action->execute($poc, $request->user()->name ?? 'system', $request->ip());
+        $returned = $action->execute(
+            $poCustomer,
+            $request->user(),
+            $request->validated('note')
+        );
 
         return ApiResponse::success(
             [
-                'status_key'   => $po->status_key,
-                'status_label' => $po->status_label
+                'status_key'   => $returned->status_key,
+                'status_label' => $returned->status_label
             ],
             'PO Customer berhasil dikembalikan ke Marketing.'
         );
@@ -194,23 +197,26 @@ class SalesConfirmationController extends Controller
 
     public function process(
         Request $request,
-        PoCustomer $poc,
+        PoCustomer $poCustomer,
         ProcessSalesConfirmationGateAction $action
     ): JsonResponse {
-        $this->authorize('update', $poc);
+        $this->authorize('update', $poCustomer);
 
-        $po = $poc->load(['customer.latestApprovedVerification', 'salesConfirmation', 'quotation']);
+        $poCustomer->load(['customer.latestApprovedVerification', 'salesConfirmation', 'quotation']);
 
-        $gate = $action->execute($po, $request->user()->name ?? 'system', $request->ip());
+        $gate = $action->execute(
+            $poCustomer,
+            $request->user()
+        );
 
-        $po->refresh();
+        $poCustomer->refresh();
 
         return ApiResponse::success(
             [
-                'sc_process_state' => $po->sc_process_state?->value,
-                'status_key'       => $po->status_key,
-                'status_label'     => $po->status_label,
-                'is_locked'        => $po->is_locked,
+                'sc_process_state' => $poCustomer->sc_process_state?->value,
+                'status_key'       => $poCustomer->status_key,
+                'status_label'     => $poCustomer->status_label,
+                'is_locked'        => $poCustomer->is_locked,
                 'gate'             => [
                     'nilai_order'          => $gate['nilai_order'],
                     'current_credit_limit' => $gate['current_credit_limit'],
@@ -218,7 +224,7 @@ class SalesConfirmationController extends Controller
                     'headroom'             => $gate['headroom'],
                 ],
             ],
-            "Proses gerbang Sales Confirmation selesai: {$po->status_label}."
+            "Pengajuan SC selesai: {$poCustomer->status_label}."
         );
     }
 
@@ -227,7 +233,7 @@ class SalesConfirmationController extends Controller
         return match ($sc->disposisi) {
             SalesConfirmationStatus::InApproval => 'Sales Confirmation diteruskan ke '
                 . ($sc->activeApproverRole()?->shortLabel() ?? 'approver berikutnya') . '.',
-            SalesConfirmationStatus::Confirmed => 'Sales Confirmation berhasil dikonfirmasi.',
+            SalesConfirmationStatus::Confirmed => 'Sales Confirmation berhasil disetujui.',
             default => 'Sales Confirmation ditolak dan dikembalikan ke Admin Finance.',
         };
     }

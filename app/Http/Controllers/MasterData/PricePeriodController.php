@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\MasterData;
 
+use App\Actions\Activity\RecordPriceConfirmationActivityAction;
 use App\Actions\PricePeriod\CreatePricePeriodFromLatestAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MasterData\PricePeriodResource;
@@ -9,6 +10,7 @@ use App\Http\Resources\MasterData\ProductPriceResource;
 use App\Models\PricePeriod;
 use App\Models\ProductPrice;
 use App\Support\ProductPrice\PricePeriodCompletenessQuery;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -316,8 +318,8 @@ class PricePeriodController extends Controller
         ]);
     }
 
-    // Parameter harus bernama $id agar cocok dengan segmen {id} di route eksplisit.
-    public function confirmPrices(Request $request, PricePeriod $id)
+    // NOTE: Parameter harus bernama $id agar cocok dengan segmen {id} di route eksplisit.
+    public function confirmPrices(Request $request, PricePeriod $id, RecordPriceConfirmationActivityAction $activity): JsonResponse
     {
         if ($request->user()->cant('product-price.verify')) {
             return response()->json(['message' => 'Forbidden'], 403);
@@ -351,11 +353,17 @@ class PricePeriodController extends Controller
             ], 422);
         }
 
-        $confirmedCount = $confirmable->update([
-            'needs_reverification' => false,
-            'updated_by'           => $request->user()?->name ?? 'system',
-            'updated_at'           => now(),
-        ]);
+        $confirmedCount = DB::transaction(function () use ($confirmable, $request, $period, $activity): int {
+            $confirmedCount = $confirmable->update([
+                'needs_reverification' => false,
+                'updated_by'           => $request->user()?->name ?? 'system',
+                'updated_at'           => now(),
+            ]);
+
+            $activity->execute($period, $confirmedCount);
+
+            return $confirmedCount;
+        });
 
         return response()->json([
             'confirmed_count' => $confirmedCount,

@@ -1,3 +1,118 @@
+<template>
+  <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[220px] text-slate-500">
+    <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
+    <span class="text-body">Memuat Sales Review...</span>
+  </div>
+
+  <div v-else class="space-y-4">
+    <Alert v-if="props.isUnderReview" variant="soft-warning">
+      Tab ini terkunci, verifikasi sedang berjalan.
+    </Alert>
+
+    <div v-if="loadFailed" class="bg-rose-50 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+      Gagal memuat Sales Review.
+    </div>
+
+    <template v-else-if="locked">
+      <div class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+        <CardSection class="lg:col-span-2" title="Notes">
+          <p v-if="notes?.trim()" class="text-body whitespace-pre-line break-words">{{ notes }}</p>
+          <p v-else class="text-body text-slate-500">Belum ada notes</p>
+        </CardSection>
+
+        <CardSection title="Lampiran">
+          <template #meta>
+            <span class="text-caption">{{ attachmentCountLabel }}</span>
+          </template>
+
+          <ul class="space-y-2">
+            <li v-for="file in existingAttachmentFiles" :key="file.id"
+              class="flex items-center gap-3 bg-slate-50 px-3 py-2 border border-slate-200 rounded-lg">
+              <Lucide icon="FileText" class="w-5 h-5 text-slate-500 shrink-0" />
+              <a :href="file.url" target="_blank"
+                class="block flex-1 min-w-0 text-body !text-primary underline truncate">
+                {{ file.name }}
+              </a>
+            </li>
+            <li v-if="!existingAttachmentFiles.length" class="text-body text-slate-500">
+              Belum ada lampiran
+            </li>
+          </ul>
+        </CardSection>
+      </div>
+
+      <CardSection title="Sales Review">
+        <template #meta>
+          <span class="text-caption">{{ listDescription }}</span>
+        </template>
+
+        <ol class="lg:columns-2 lg:gap-x-7">
+          <li v-for="item in reviewAnswers" :key="item.question_code"
+            class="flex gap-3 py-3 border-slate-100 border-b break-inside-avoid">
+            <span class="w-6 text-caption text-right shrink-0">{{ item.order }}</span>
+            <div class="flex-1 min-w-0">
+              <p class="text-caption break-words">{{ item.question }}</p>
+              <p class="text-body-strong whitespace-pre-line break-words">{{ item.answer || '-' }}</p>
+            </div>
+          </li>
+        </ol>
+      </CardSection>
+    </template>
+
+    <template v-else>
+      <div class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+        <CardSection class="lg:col-span-2" title="Notes">
+          <FormTextarea v-model="notes" rows="4" :auto-resize="true" :disabled="saving" aria-label="Notes"
+            placeholder="Narasi hubungan customer, riwayat bisnis, dsb." />
+        </CardSection>
+
+        <CardSection title="Lampiran">
+          <template #meta>
+            <span class="text-caption">{{ attachmentCountLabel }}</span>
+          </template>
+
+          <FileUploadField :model-value="pendingFiles" multiple :existing-files="existingAttachmentFiles"
+            accept=".jpg,.jpeg,.png,.pdf,.zip,.rar" :max-size-mb="10" choose-text="Pilih lampiran"
+            empty-text="Belum ada lampiran diunggah" @update:model-value="handleFilesSelected"
+            @remove-existing="handleRemoveExisting" @error="(msg: string) => notifyError('Gagal', msg)" />
+        </CardSection>
+      </div>
+
+      <CardSection title="Sales Review">
+        <template #meta>
+          <span class="text-caption">{{ listDescription }}</span>
+        </template>
+
+        <ol class="lg:columns-2 lg:gap-x-6">
+          <li v-for="item in reviewAnswers" :key="item.question_code" class="flex gap-3 pb-3 break-inside-avoid">
+            <span class="w-6 pt-0.5 text-caption text-right shrink-0">{{ item.order }}</span>
+            <div class="flex-1 min-w-0 space-y-1">
+              <label :for="`sales-review-${item.question_code}`" class="block text-caption !text-slate-700 break-words">{{ item.question }}</label>
+              <FormTextarea v-if="item.field_type === 'shorttext'" :id="`sales-review-${item.question_code}`"
+                v-model="item.answer" rows="1" :auto-resize="true" :disabled="saving" @keydown.enter="blockEnter" />
+              <FormTextarea v-else :id="`sales-review-${item.question_code}`" v-model="item.answer" rows="2"
+                :auto-resize="true" :disabled="saving" />
+            </div>
+          </li>
+        </ol>
+      </CardSection>
+
+      <div
+        class="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_8px_-4px_rgba(15,23,42,0.12)]">
+        <div class="flex flex-wrap items-center gap-x-2">
+          <span v-if="reviewedAt" class="text-caption">Terakhir disimpan {{ formatReviewedAt(reviewedAt) }}</span>
+          <span v-if="dirty" class="text-caption !text-amber-700">{{ reviewedAt ? '· ' : '' }}ada perubahan belum disimpan</span>
+        </div>
+        <Button variant="primary" class="inline-flex items-center gap-2" :disabled="!dirty || saving"
+          @click="saveReview">
+          <Lucide v-if="saving" icon="Loader2" class="w-4 h-4 animate-spin" />
+          Simpan Review
+        </Button>
+      </div>
+    </template>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
@@ -5,8 +120,7 @@ import axios from 'axios'
 import Alert from '@/components/Base/Alert'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
-import Table from '@/components/Base/Table'
-import { FormInput, FormTextarea } from '@/components/Base/Form'
+import { FormTextarea } from '@/components/Base/Form'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import FileUploadField from '@/components/SystemDesign/Form/FileUploadField.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -42,14 +156,25 @@ const attachments = ref<ReviewAttachment[]>([])
 const notes = ref<string | null>(null)
 const reviewedAt = ref<string | null>(null)
 const loading = ref(true)
+const loadFailed = ref<boolean>(false)
 const saving = ref(false)
 const pendingFiles = ref<File | File[] | null>(null)
+const snapshot = ref<string>('')
 
 const locked = computed<boolean>(() => props.isUnderReview || props.readonly)
 
 const existingAttachmentFiles = computed(() =>
   attachments.value.map((a, index) => ({ id: index, name: a.original_name, url: a.url })),
 )
+
+const dirty = computed<boolean>(() => !locked.value && serializeEditable() !== snapshot.value)
+
+const attachmentCountLabel = computed<string>(() => `${attachments.value.length} file`)
+
+const listDescription = computed<string>(() => {
+  const base = locked.value ? '14 pertanyaan review KYC' : 'Jawaban Marketing untuk 14 pertanyaan review KYC'
+  return reviewedAt.value ? `${base} · terakhir disimpan ${formatReviewedAt(reviewedAt.value)}` : base
+})
 
 function formatReviewedAt(value: string | null) {
   if (!value) return null
@@ -60,15 +185,33 @@ function formatReviewedAt(value: string | null) {
   }
 }
 
+function blockEnter(event: KeyboardEvent): void {
+  if (!event.isComposing) event.preventDefault()
+}
+
+function serializeEditable(): string {
+  return JSON.stringify({
+    answers: reviewAnswers.value.map(({ question_code, answer }) => ({ question_code, answer: answer ?? '' })),
+    notes: notes.value ?? '',
+  })
+}
+
+function takeSnapshot(): void {
+  snapshot.value = serializeEditable()
+}
+
 async function fetchReview() {
   loading.value = true
+  loadFailed.value = false
   try {
     const { data } = await axios.get(`/api/customers/${props.idCustomer}/review`)
     reviewAnswers.value = data?.review_answers ?? []
     attachments.value = data?.review_attachments ?? []
     notes.value = data?.notes ?? null
     reviewedAt.value = data?.reviewed_at ?? null
+    takeSnapshot()
   } catch (e: any) {
+    loadFailed.value = true
     notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat Sales Review.')
   } finally {
     loading.value = false
@@ -88,6 +231,7 @@ async function saveReview() {
     reviewAnswers.value = data?.review_answers ?? reviewAnswers.value
     notes.value = data?.notes ?? notes.value
     reviewedAt.value = data?.reviewed_at ?? reviewedAt.value
+    takeSnapshot()
     success('Berhasil', 'Sales Review tersimpan.')
     emit('saved')
   } catch (e: any) {
@@ -145,84 +289,3 @@ function handleRemoveExisting(file: { id?: string | number; name: string; url?: 
 
 onMounted(fetchReview)
 </script>
-
-<template>
-  <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[220px] text-slate-500">
-    <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
-    <span class="text-body">Memuat Sales Review...</span>
-  </div>
-
-  <div v-else class="space-y-4">
-    <Alert v-if="props.isUnderReview" variant="soft-warning">
-      Tab ini terkunci, verifikasi sedang berjalan.
-    </Alert>
-
-    <div class="items-start gap-4 grid grid-cols-1 lg:grid-cols-3">
-      <CardSection class="lg:col-span-2" title="Pertanyaan"
-        description="Jawaban Marketing untuk 14 pertanyaan review KYC." icon="ClipboardEdit"
-        icon-class="bg-primary/10 text-primary">
-        <div class="overflow-x-auto">
-          <Table bordered>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>#</Table.Th>
-                <Table.Th class="w-2/5">Pertanyaan</Table.Th>
-                <Table.Th class="w-3/5">Jawaban</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              <Table.Tr v-for="item in reviewAnswers" :key="item.question_code">
-                <Table.Td class="py-4 align-top">{{ item.order }}.</Table.Td>
-                <Table.Td class="py-4 align-top">{{ item.question }}</Table.Td>
-                <Table.Td class="py-4 align-top">
-                  <FormInput v-if="item.field_type === 'shorttext'" v-model="item.answer" :disabled="locked" />
-                  <FormTextarea v-else v-model="item.answer" :disabled="locked" rows="2" :auto-resize="true" />
-                </Table.Td>
-              </Table.Tr>
-            </Table.Tbody>
-          </Table>
-        </div>
-      </CardSection>
-
-      <div class="space-y-4">
-        <CardSection title="Notes" description="Detail informasi tambahan tentang customer." icon="FileText"
-          icon-class="bg-primary/10 text-primary">
-          <FormTextarea v-model="notes" :disabled="locked" rows="6" :auto-resize="true"
-            placeholder="Narasi hubungan customer, riwayat bisnis, dsb." />
-        </CardSection>
-
-        <CardSection title="Lampiran" description="Dokumen pendukung Sales Review." icon="Paperclip"
-          icon-class="bg-primary/10 text-primary">
-          <ul v-if="props.readonly" class="space-y-2">
-            <li v-for="file in existingAttachmentFiles" :key="file.id"
-              class="flex items-center gap-3 bg-slate-50 px-3 py-2 border border-slate-200 rounded-lg">
-              <Lucide icon="FileText" class="w-5 h-5 text-slate-500 shrink-0" />
-              <a :href="file.url" target="_blank"
-                class="block flex-1 min-w-0 text-body !text-primary underline truncate">
-                {{ file.name }}
-              </a>
-            </li>
-            <li v-if="!existingAttachmentFiles.length"
-              class="bg-slate-50 px-3 py-3 border border-slate-200 border-dashed rounded-lg text-body">
-              Belum ada lampiran diunggah
-            </li>
-          </ul>
-          <FileUploadField v-else :model-value="pendingFiles" multiple :existing-files="existingAttachmentFiles"
-            :disabled="locked" accept=".jpg,.jpeg,.png,.pdf,.zip,.rar" :max-size-mb="10" choose-text="Pilih lampiran"
-            empty-text="Belum ada lampiran diunggah" @update:model-value="handleFilesSelected"
-            @remove-existing="handleRemoveExisting" @error="(msg: string) => notifyError('Gagal', msg)" />
-        </CardSection>
-
-        <div class="flex justify-between items-center gap-3 bg-white px-5 py-4 border border-slate-200 rounded-xl">
-          <span v-if="reviewedAt" class="text-caption">Terakhir disimpan {{ formatReviewedAt(reviewedAt) }}</span>
-          <span v-else />
-          <Button v-if="!props.readonly" variant="primary" class="inline-flex items-center gap-2"
-            :disabled="locked || saving" @click="saveReview">
-            <Lucide v-if="saving" icon="Loader2" class="w-4 h-4 animate-spin" />
-            Simpan Review
-          </Button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>

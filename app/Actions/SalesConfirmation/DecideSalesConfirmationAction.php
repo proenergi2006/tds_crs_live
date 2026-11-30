@@ -5,9 +5,12 @@ namespace App\Actions\SalesConfirmation;
 use App\Enums\DocumentApprovalStepStatus;
 use App\Enums\SalesConfirmationStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Models\PoCustomer;
 use App\Models\SalesConfirmation;
+use App\Models\User;
 use App\Services\Approval\DocumentApprovalService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class DecideSalesConfirmationAction
 {
@@ -35,6 +38,12 @@ class DecideSalesConfirmationAction
 
             if ($cycle === null || (int) $cycle->current_step_order !== $expected || $step === null) {
                 throw new BusinessRuleException('Step approval aktif tidak sesuai dengan status Sales Confirmation.');
+            }
+
+            $order = PoCustomer::findOrFail($locked->po_customer_id)->setRelation('salesConfirmation', $locked);
+
+            if (! Gate::forUser(User::findOrFail($actorId))->allows('decideSalesConfirmation', $order)) {
+                throw new BusinessRuleException('Anda tidak berwenang memutuskan Sales Confirmation pada langkah ini.', 403);
             }
 
             $isFinalStep = $expected === (int) $cycle->steps->max('step_order');

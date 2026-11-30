@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\PoCustomerItem;
 use App\Models\QuotationItem;
+use App\Models\PoCustomerItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class PoCustomerItemFactory extends Factory

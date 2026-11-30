@@ -1,3 +1,61 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Approval Template"
+        description="Kelola urutan step & role approval yang dipakai alur verifikasi customer.">
+        <template v-if="canManage" #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Template
+          </Button>
+        </template>
+      </PageHeader>
+
+      <DataList min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+        :empty="templates.length === 0" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari kode / nama template..."
+        loading-text="Memuat data approval template..."
+        empty-description="Belum ada approval template untuk ditampilkan." @page-change="goToPage">
+        <template #head>
+          <Table.Th class="w-52">Kode</Table.Th>
+          <Table.Th>Nama Template</Table.Th>
+          <Table.Th class="w-36 text-center">Jumlah Step</Table.Th>
+          <Table.Th class="w-36 text-center">Status</Table.Th>
+          <Table.Th class="w-36 text-center">Aksi</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="item in templates" :key="item.id_template" class="hover:bg-slate-50 transition">
+            <Table.Td class="text-body-strong">
+              {{ item.code }}
+            </Table.Td>
+            <Table.Td>
+              <span class="line-clamp-2" :title="item.name">{{ item.name }}</span>
+            </Table.Td>
+            <Table.Td class="num-sm text-center">
+              {{ item.steps_count }}
+            </Table.Td>
+            <Table.Td class="text-center">
+              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
+                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </Table.Td>
+            <Table.Td class="text-center">
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                :actions="canManage ? [{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_template) }] : []" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+
+      <DeleteRecordDialog :open="deleteModal" title="Hapus Approval Template"
+        description="Template yang masih punya riwayat siklus persetujuan tidak akan bisa dihapus."
+        :loading="deleteLoading" @close="deleteModal = false" @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -7,6 +65,7 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 
@@ -136,69 +195,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Approval Template"
-        description="Kelola urutan step & role approval yang dipakai alur verifikasi customer.">
-        <template #action>
-          <Button v-if="canManage" variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Template
-          </Button>
-        </template>
-      </PageHeader>
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-        :empty="templates.length === 0" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords"
-        :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari kode / nama template..."
-        loading-text="Memuat data approval template..."
-        empty-description="Belum ada approval template untuk ditampilkan." @page-change="goToPage">
-        <template #head>
-          <Table.Th>Kode</Table.Th>
-          <Table.Th>Nama Template</Table.Th>
-          <Table.Th class="text-center">Jumlah Step</Table.Th>
-          <Table.Th class="text-center">Status</Table.Th>
-          <Table.Th class="text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="item in templates" :key="item.id_template" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-body-strong">
-              {{ item.code }}
-            </Table.Td>
-            <Table.Td>
-              {{ item.name }}
-            </Table.Td>
-            <Table.Td class="num-sm text-center">
-              {{ item.steps_count }}
-            </Table.Td>
-            <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </Table.Td>
-            <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-2">
-                <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8" @click="openEdit(item)"
-                  title="Edit">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-                <Button v-if="canManage" variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click="confirmDelete(item.id_template)" title="Hapus">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-              </div>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-
-      <DeleteRecordDialog :open="deleteModal" title="Hapus Approval Template"
-        description="Template yang masih punya riwayat siklus persetujuan tidak akan bisa dihapus."
-        :loading="deleteLoading" @close="deleteModal = false" @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 
-class Terminal extends Model
+class Terminal extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $primaryKey = 'id_terminal';
     public $timestamps = false;
 
@@ -28,5 +32,10 @@ class Terminal extends Model
     public function cabang()
     {
         return $this->belongsTo(Cabang::class, 'id_cabang', 'id_cabang');
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->nama_terminal ?: 'Terminal #' . $this->getKey();
     }
 }

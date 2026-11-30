@@ -1,93 +1,3 @@
-<script setup lang="ts">
-import axios from 'axios'
-import { ref, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useVuelidate } from '@vuelidate/core'
-import { required, email as emailRule } from '@vuelidate/validators'
-import ThemeSwitcher from '@/components/ThemeSwitcher'
-import { FormInput, FormCheck } from '@/components/Base/Form'
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import logoUrl from '@/assets/images/tds-crs-new.png'
-import logoUrll from '@/assets/images/putih-tulisan-atas.png'
-import bgLogin from '@/assets/images/bg-quary.png'
-import { useAuthStore } from '@/stores/auth'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-
-const email = ref('')
-const password = ref('')
-const remember = ref(false)
-const errorMsg = ref('')
-const showPassword = ref(false)
-const isLoading = ref(false)
-
-const router = useRouter()
-const route = useRoute()
-const auth = useAuthStore()
-const notification = useNotification()
-
-const rules = {
-  email: { required, email: emailRule },
-  password: { required },
-}
-const v$ = useVuelidate(rules, { email, password })
-
-onMounted(() => {
-  if (route.name === 'login' && route.query.logged_out === '1') {
-    // toast pindah dari Swal ke useNotification(), host-nya sekarang AppNotification di App.vue
-    notification.success('You have been logged out')
-    router.replace({ name: 'login', query: {} })
-  }
-
-  const savedEmail = localStorage.getItem('remember_email')
-  if (savedEmail) {
-    email.value = savedEmail
-    remember.value = true
-  }
-})
-
-async function onSubmit() {
-  errorMsg.value = ''
-
-  // validasi client-side dulu biar gak request percuma buat input kosong/salah format
-  const valid = await v$.value.$validate()
-  if (!valid) return
-
-  isLoading.value = true
-
-  try {
-    const { data } = await axios.post('/api/login', {
-      email: email.value,
-      password: password.value,
-      remember: remember.value,
-    })
-
-    if (data.two_factor_required) {
-      isLoading.value = false
-      return router.push({
-        name: 'two-factor',
-        query: { user_id: String(data.user_id) }
-      })
-    }
-
-    if (remember.value) {
-      localStorage.setItem('remember_email', email.value)
-    } else {
-      localStorage.removeItem('remember_email')
-    }
-
-    auth.setToken(data.access_token)
-
-    await auth.fetchUser()
-    router.push({ name: 'dashboard-overview-1' })
-  } catch (e: any) {
-    errorMsg.value = e.response?.data?.message || 'Login gagal, silakan cek email dan password Anda.'
-  } finally {
-    isLoading.value = false
-  }
-}
-</script>
-
 <template>
   <div :class="[
     'relative min-h-screen overflow-hidden bg-primary xl:bg-white dark:bg-darkmode-800 xl:dark:bg-darkmode-600',
@@ -96,16 +6,12 @@ async function onSubmit() {
   ]">
     <ThemeSwitcher />
 
-    <!-- Background quarry full -->
     <div class="absolute inset-0 hidden xl:block bg-center bg-cover bg-no-repeat"
       :style="{ backgroundImage: `url(${bgLogin})` }"></div>
 
-    <!-- Overlay putih global -->
     <div class="absolute inset-0 hidden xl:block bg-white/80"></div>
 
-    <!-- Content -->
     <div class="relative z-30 grid min-h-screen xl:grid-cols-2">
-      <!-- Left Branding -->
       <div class="hidden xl:flex flex-col min-h-screen px-16 relative">
         <a href="#" class="flex items-center pt-10 -intro-x">
           <img class="w-28" :src="logoUrl" alt="Logo" />
@@ -125,7 +31,6 @@ async function onSubmit() {
         </div>
       </div>
 
-      <!-- Right Form -->
       <div class="relative flex min-h-screen items-center justify-center px-6 py-10 xl:px-16">
         <div class="relative z-10 w-full max-w-[460px] rounded-2xl bg-white/70 px-8 py-10 shadow-xl backdrop-blur-md
                  dark:bg-darkmode-600/80">
@@ -173,7 +78,10 @@ async function onSubmit() {
 
             <div class="mt-5 text-center xl:mt-8 xl:text-left">
               <Button type="submit" variant="primary" :disabled="isLoading" class="w-full px-4 py-3 xl:w-32">
-                <span v-if="isLoading">Logging in...</span>
+                <span v-if="isLoading" class="inline-flex items-center justify-center gap-2">
+                  <Lucide icon="Loader2" class="h-4 w-4 animate-spin" />
+                  Masuk…
+                </span>
                 <span v-else>Login</span>
               </Button>
             </div>
@@ -188,3 +96,92 @@ async function onSubmit() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useVuelidate } from '@vuelidate/core'
+import { required, email as emailRule } from '@vuelidate/validators'
+import axios from 'axios'
+import { FormInput, FormCheck } from '@/components/Base/Form'
+import Button from '@/components/Base/Button'
+import Lucide from '@/components/Base/Lucide'
+import ThemeSwitcher from '@/components/ThemeSwitcher'
+import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useAuthStore } from '@/stores/auth'
+import { useLoginTransitionStore } from '@/stores/loginTransition'
+import logoUrl from '@/assets/images/tds-crs-new.png'
+import logoUrll from '@/assets/images/putih-tulisan-atas.png'
+import bgLogin from '@/assets/images/bg-quary.png'
+
+const email = ref('')
+const password = ref('')
+const remember = ref(false)
+const errorMsg = ref('')
+const showPassword = ref(false)
+const isLoading = ref(false)
+
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
+const loginTransition = useLoginTransitionStore()
+const notification = useNotification()
+
+const rules = {
+  email: { required, email: emailRule },
+  password: { required },
+}
+const v$ = useVuelidate(rules, { email, password })
+
+onMounted(() => {
+  if (route.name === 'login' && route.query.logged_out === '1') {
+    notification.success('You have been logged out')
+    router.replace({ name: 'login', query: {} })
+  }
+
+  const savedEmail = localStorage.getItem('remember_email')
+  if (savedEmail) {
+    email.value = savedEmail
+    remember.value = true
+  }
+})
+
+async function onSubmit() {
+  errorMsg.value = ''
+
+  const valid = await v$.value.$validate()
+  if (!valid) return
+
+  isLoading.value = true
+
+  try {
+    const { data } = await axios.post('/api/login', {
+      email: email.value,
+      password: password.value,
+      remember: remember.value,
+    })
+
+    if (data.two_factor_required) {
+      isLoading.value = false
+      return router.push({
+        name: 'two-factor',
+        query: { user_id: String(data.user_id) }
+      })
+    }
+
+    if (remember.value) {
+      localStorage.setItem('remember_email', email.value)
+    } else {
+      localStorage.removeItem('remember_email')
+    }
+
+    auth.setToken(data.access_token)
+
+    await loginTransition.run()
+  } catch (e: any) {
+    errorMsg.value = e.response?.data?.message || 'Login gagal, silakan cek email dan password Anda.'
+  } finally {
+    isLoading.value = false
+  }
+}
+</script>

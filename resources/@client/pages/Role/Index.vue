@@ -1,12 +1,77 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Role Management" description="Kelola data role dan akses pengguna dalam sistem.">
+        <template #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Role
+          </Button>
+        </template>
+      </PageHeader>
+
+      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
+        min-width="760px" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+        :total-pages="totalPages" search-placeholder="Cari role..." loading-text="Memuat data role..."
+        empty-description="Belum ada role untuk ditampilkan." @page-change="goToPage">
+        <template #action>
+          <ActionMenu variant="labeled" hide-when-empty :actions="toolbarActions" />
+        </template>
+
+        <template #head>
+          <Table.Th class="w-16 text-center">No</Table.Th>
+          <Table.Th class="w-60">Nama Role</Table.Th>
+          <Table.Th>Deskripsi</Table.Th>
+          <Table.Th class="w-28 text-center">Status</Table.Th>
+          <Table.Th class="w-36 text-center">Aksi</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="(item, idx) in roles" :key="item.id" class="hover:bg-slate-50 transition">
+            <Table.Td class="text-center">
+              {{ (currentPage - 1) * perPage + idx + 1 }}.
+            </Table.Td>
+            <Table.Td>
+              <span class="line-clamp-2" :title="item.name">{{ item.name }}</span>
+            </Table.Td>
+            <Table.Td class="text-slate-600">
+              <span class="line-clamp-2" :title="item.role_desc || '-'">{{ item.role_desc || '-' }}</span>
+            </Table.Td>
+            <Table.Td class="text-center">
+              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
+                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </Table.Td>
+            <Table.Td class="text-center">
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                :actions="[{ key: 'deactivate', label: 'Nonaktifkan', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+
+      <RoleFormModal :open="formModal" :mode="formMode" :item="selectedRole" @close="formModal = false"
+        @success="handleFormSuccess" />
+
+      <DeleteRecordDialog :open="deleteModal" title="Nonaktifkan Role?"
+        description="Role ini akan dinonaktifkan (bukan dihapus permanen) dan tidak dapat digunakan untuk login."
+        confirm-text="Nonaktifkan" :loading="deleteLoading" @close="deleteModal = false" @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { debounce } from 'lodash'
 
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import ActionMenu from "@/components/SystemDesign/Data/ActionMenu.vue";
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
+import type { RowAction } from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import RoleFormModal from './Form.vue'
@@ -16,6 +81,10 @@ import { useNotification } from '@/components/SystemDesign/Notification/useNotif
 
 const roleApi = createResourceApi('/roles')
 const { success, error } = useNotification()
+
+const toolbarActions: RowAction[] = [
+  { key: "manage-permission", label: "Kelola Permission", icon: "ShieldCheck", to: { name: "permissions.index" } },
+];
 
 const allRoles = ref<any[]>([])
 
@@ -157,78 +226,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Role Management" description="Kelola data role dan akses pengguna dalam sistem.">
-        <template #action>
-          <div class="flex items-center gap-2">
-            <RouterLink :to="{ name: 'permission-overview' }">
-              <Button variant="white" class="inline-flex items-center gap-2">
-                <Lucide icon="ShieldCheck" class="w-4 h-4" />
-                Kelola Permission
-              </Button>
-            </RouterLink>
-            <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-              <Lucide icon="Plus" class="w-4 h-4" />
-              Tambah Role
-            </Button>
-          </div>
-        </template>
-      </PageHeader>
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
-        :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
-        :total-pages="totalPages" search-placeholder="Cari role..." loading-text="Memuat data role..."
-        empty-description="Belum ada role untuk ditampilkan." @page-change="goToPage">
-        <template #head>
-          <Table.Th class="w-12">No</Table.Th>
-          <Table.Th>Nama Role</Table.Th>
-          <Table.Th>Deskripsi</Table.Th>
-          <Table.Th class="text-center">Status</Table.Th>
-          <Table.Th class="text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="(item, idx) in roles" :key="item.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="num-sm text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
-            <Table.Td>
-              {{ item.name }}
-            </Table.Td>
-            <Table.Td class="text-slate-600">
-              {{ item.role_desc || '-' }}
-            </Table.Td>
-            <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
-            </Table.Td>
-            <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-2">
-                <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click.prevent="openEdit(item)" title="Edit">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  @click="confirmDelete(item.id)" title="Nonaktifkan">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-              </div>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-
-      <RoleFormModal :open="formModal" :mode="formMode" :item="selectedRole" @close="formModal = false"
-        @success="handleFormSuccess" />
-
-      <DeleteRecordDialog :open="deleteModal" title="Nonaktifkan Role?"
-        description="Role ini akan dinonaktifkan (bukan dihapus permanen) dan tidak dapat digunakan untuk login."
-        confirm-text="Nonaktifkan" :loading="deleteLoading" @close="deleteModal = false" @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

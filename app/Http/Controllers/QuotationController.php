@@ -9,6 +9,7 @@ use App\Actions\Quotation\SubmitQuotationAction;
 use App\Actions\Quotation\UpdateQuotationAction;
 use App\Actions\Quotation\UpdateQuotationNonCommercialDetailsAction;
 use App\Enums\QuotationBrand;
+use App\Enums\QuotationDisplayStatus;
 use App\Enums\QuotationStatus;
 use App\Http\Controllers\Traits\BuildsQuotationUrls;
 use App\Http\Requests\Quotation\ReopenQuotationRequest as ReopenRequest;
@@ -19,15 +20,24 @@ use App\Http\Resources\QuotationDetailResource;
 use App\Http\Resources\QuotationIndexResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Quotation;
+use App\Models\QuotationItem;
+use App\Models\User;
 use App\Support\Approval\QuotationApprovalStepsBuilder;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class QuotationController extends Controller
 {
     use BuildsQuotationUrls;
+
+    private const EXPIRING_SOON_DAYS = 7;
+
+    private const SORTABLE_COLUMNS = ['nomor_penawaran', 'created_at', 'sampai_dengan', 'customer', 'display_status'];
 
     private const DETAIL_RELATIONS = [
         'customer',
@@ -61,14 +71,18 @@ class QuotationController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'brand'       => ['nullable', Rule::enum(QuotationBrand::class)],
-            'status'      => ['nullable', Rule::enum(QuotationStatus::class)],
-            'customer_id' => ['nullable', 'integer', 'min:1'],
-            'per_page'    => ['nullable', 'integer', 'min:1', 'max:200'],
-            'search'      => ['nullable', 'string', 'max:150'],
-            'valid_today' => ['nullable', 'boolean'],
+            'brand'               => ['nullable', Rule::enum(QuotationBrand::class)],
+            'status'              => ['nullable', Rule::enum(QuotationStatus::class)],
+            'display_status'      => ['nullable', Rule::enum(QuotationDisplayStatus::class)],
+            'customer_id'         => ['nullable', 'integer', 'min:1'],
+            'per_page'            => ['nullable', 'integer', 'min:1', 'max:200'],
+            'search'              => ['nullable', 'string', 'max:150'],
+            'valid_today'         => ['nullable', 'boolean'],
+            'sort'                => ['nullable', Rule::in(self::SORTABLE_COLUMNS)],
+            'direction'           => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
 
+        $today   = Carbon::today();
         $perPage = (int) ($validated['per_page'] ?? 10);
         $search  = $validated['search'] ?? null;
 
@@ -93,6 +107,10 @@ class QuotationController extends Controller
             $query->where('status', $validated['status']);
         }
 
+        if (isset($validated['display_status'])) {
+            $query->whereDisplayStatus(QuotationDisplayStatus::from($validated['display_status']), $today);
+        }
+
         if (isset($validated['customer_id'])) {
             $query->where('customer_id', (int) $validated['customer_id']);
         }
@@ -101,11 +119,16 @@ class QuotationController extends Controller
             $query->validOn(now());
         }
 
-        $paginator = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        $paginator = $query
+            ->orderForIndex($today,$validated['sort'] ?? null, $validated['direction'] ?? 'asc')
+            ->paginate($perPage);
+
+        $meta = ['summary' => $this->summary($user, $today)];
 
         return ApiResponse::success(
             QuotationIndexResource::collection($paginator),
-            'Daftar penawaran berhasil dimuat.'
+            'Daftar penawaran berhasil dimuat.',
+            meta: $meta
         );
     }
 
@@ -225,6 +248,52 @@ class QuotationController extends Controller
             $priceDetail,
             $version
         );
+    }
+
+    private function summary(User $user, Carbon $today): array
+    {
+        $ready = Quotation::visibleTo($user)->readyForPoCustomer($today);
+
+        return [
+            'ready_for_po_customer' => (clone $ready)->count(),
+            'ready_value'           => $this->readyValue($ready),
+            'active_period_approved' => Quotation::visibleTo($user)
+                ->where('status', QuotationStatus::Approved)
+                ->validOn($today)
+                ->count(),
+            'active_period_pending' => Quotation::visibleTo($user)
+                ->whereIn('status', [QuotationStatus::Draft, QuotationStatus::WaitingVerification])
+                ->validOn($today)
+                ->count(),
+            'converted_to_po_customer' => Quotation::visibleTo($user)
+                ->where('status', QuotationStatus::Approved)
+                ->whereHas('poCustomers')
+                ->count(),
+            'expiring_soon'         => (clone $ready)
+                ->whereDate('sampai_dengan', '<=', $today->copy()->addDays(self::EXPIRING_SOON_DAYS)->toDateString())
+                ->count(),
+            'expiring_soon_days'    => self::EXPIRING_SOON_DAYS,
+            ...$this->needsActionSummary($user, $today),
+        ];
+    }
+
+    private function readyValue(Builder $ready): float
+    {
+        $total = QuotationItem::query()
+            ->whereIn('quotation_id', (clone $ready)->select('quotations.id'))
+            ->sum(DB::raw('ROUND(quantity * (unit_price + transport_price), 2)'));
+
+        return round((float) $total, 2);
+    }
+
+    private function needsActionSummary(User $user, Carbon $today): array
+    {
+        $own = fn () => Quotation::query()->where('user_id', $user->id);
+
+        return [
+            'my_draft_active' => $own()->where('status', QuotationStatus::Draft)->validOn($today)->count(),
+            'my_rejected'     => $own()->where('status', QuotationStatus::Rejected)->validOn($today)->count(),
+        ];
     }
 
     private function detailResource(Quotation $quotation): QuotationDetailResource

@@ -6,8 +6,13 @@ use App\Enums\TransportType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MasterLogistik\StoreTransportTariffRequest;
 use App\Http\Requests\MasterLogistik\UpdateTransportTariffRequest;
+use App\Http\Resources\MasterLogistik\TransportTariffOptionResource;
 use App\Http\Resources\MasterLogistik\TransportTariffResource;
+use App\Http\Responses\ApiResponse;
+use App\Models\TransportArea;
 use App\Models\TransportTariff;
+use App\Queries\QuotationTransportTariffOptionsQuery;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,8 +28,9 @@ class TransportTariffController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'transport_type' => ['nullable', Rule::enum(TransportType::class)],
+            'with_summary' => ['nullable', 'boolean'],
         ]);
 
         $query = TransportTariff::with(self::EAGER_RELATIONS);
@@ -44,12 +50,17 @@ class TransportTariffController extends Controller
         $query->latest();
 
         if ($request->boolean('as_list')) {
-            return TransportTariffResource::collection($query->get());
+            $collection = TransportTariffResource::collection($query->get());
+        } else {
+            $perPage = min((int) $request->query('per_page', 10), 100);
+            $collection = TransportTariffResource::collection($query->paginate($perPage));
         }
 
-        $perPage = min((int) $request->query('per_page', 10), 100);
+        if ($validated['with_summary'] ?? false) {
+            $collection->additional(['meta' => ['summary' => $this->areaTariffSummary()]]);
+        }
 
-        return TransportTariffResource::collection($query->paginate($perPage));
+        return $collection;
     }
 
     public function show(Request $request, TransportTariff $transportTariff): JsonResponse|TransportTariffResource
@@ -152,6 +163,30 @@ class TransportTariffController extends Controller
                 'price' => $price,
             ],
         ]);
+    }
+
+    public function options(Request $request, QuotationTransportTariffOptionsQuery $query): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->cant('logistik.master.manage') && $user->cant('logistik.master.consume')) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        return ApiResponse::success(
+            TransportTariffOptionResource::collection($query->get()),
+            'Opsi tarif transport berhasil dimuat.'
+        );
+    }
+
+    private function areaTariffSummary(): array
+    {
+        return [
+            'areas_without_active_tariff' => TransportArea::where('is_active', true)
+                ->whereDoesntHave('transportTariffs', fn (Builder $tariffs) => $tariffs->where('is_active', true))
+                ->count(),
+            'areas_total' => TransportArea::where('is_active', true)->count(),
+        ];
     }
 
     private function hasActiveDuplicate(array $data, ?int $ignoreId): bool

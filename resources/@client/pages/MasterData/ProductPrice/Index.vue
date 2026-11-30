@@ -1,3 +1,297 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+
+      <PageHeader variant="plain" :title="activeCategoryMeta.title" :description="activeCategoryMeta.description">
+        <template #action>
+          <Button v-if="isSinglePeriodTab && ((focusPeriode && canCreatePrice) || (!focusPeriode && canManagePeriode))"
+            variant="primary" class="inline-flex items-center gap-2" @click="handleAddClick">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            {{ addButtonLabel }}
+          </Button>
+        </template>
+
+        <template #body>
+          <div class="inline-flex gap-1 bg-white p-1 border border-slate-200 rounded-lg w-fit">
+            <button v-for="tab in TABS" :key="tab.value" type="button"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition"
+              :class="activeTab === tab.value ? 'bg-theme-1 text-white' : 'text-slate-600 hover:bg-slate-100'"
+              @click="activeTab = tab.value">
+              {{ tab.label }}
+              <Lucide v-if="tabNeedsAction[tab.value]" icon="AlertTriangle" class="w-3.5 h-3.5 text-amber-400"
+                title="Ada periode yang belum lengkap, perlu tindakan" />
+            </button>
+          </div>
+        </template>
+      </PageHeader>
+      <template v-if="isSinglePeriodTab">
+        <div v-if="!focusPeriode" class="flex flex-col items-center gap-2 px-6 py-12 text-center box">
+          <span class="inline-flex justify-center items-center bg-slate-100 rounded-full w-12 h-12 text-slate-400">
+            <Lucide icon="CalendarDays" class="w-6 h-6" />
+          </span>
+          <p class="text-body-strong">{{ emptyStateText.title }}</p>
+          <p class="text-body text-slate-500">
+            {{ emptyStateText.desc }}
+            <template v-if="canManagePeriode"> Buat periode baru untuk mulai mengisi harga.</template>
+          </p>
+        </div>
+
+        <template v-else>
+          <div class="flex flex-col gap-3 p-4 box">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-section-title">{{ focusPeriode.label }}</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap"
+                :class="focusPeriode.category === 'active' ? 'bg-success/10 text-success' : 'bg-blue-50 text-blue-600'">
+                {{ TAB_META[focusPeriode.category].label }}
+              </span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="focusPeriode.status === 'lengkap'
+                ? 'bg-success/10 text-success'
+                : 'bg-amber-100 text-amber-600'">
+                {{ focusPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
+              </span>
+              <button v-if="canEditPeriodeNow" type="button" title="Edit Periode"
+                class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
+                @click="openEditPeriodModal">
+                <Lucide icon="Pencil" class="w-4 h-4" />
+              </button>
+            </div>
+
+            <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
+              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+                  <Lucide icon="StickyNote" class="w-4 h-4" />
+                  Catatan
+                </div>
+                <p class="text-body text-slate-700">
+                  {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
+                </p>
+              </div>
+              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+                  <Lucide icon="Paperclip" class="w-4 h-4" />
+                  Lampiran
+                </div>
+                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
+                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
+                  Belum ada lampiran
+                </div>
+                <ul v-else class="space-y-1">
+                  <li v-for="(att, idx) in periodeAttachments" :key="idx">
+                    <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
+                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
+                      <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
+                      <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="incompleteNotice"
+            class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
+            <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
+            <div class="flex-1 space-y-1">
+              <p v-if="incompleteNotice.unfilled > 0">
+                <span class="text-body-strong">{{ incompleteNotice.unfilled }} harga belum diisi</span>
+                — nilai yang ditandai merah (Margin, Price List, Approval BM/OM/CEO) masih perlu diisi agar periode
+                siap dipakai.
+              </p>
+              <p v-if="incompleteNotice.pending > 0">
+                <span class="text-body-strong">{{ incompleteNotice.pending }} harga menunggu konfirmasi</span>
+              </p>
+            </div>
+            <Button v-if="incompleteNotice.pending > 0" type="button" variant="soft-success"
+              class="inline-flex flex-shrink-0 items-center gap-1.5" @click="confirmAllOpen = true">
+              <Lucide icon="CheckCircle2" class="w-4 h-4" />
+              Konfirmasi semua ({{ incompleteNotice.pending }})
+            </Button>
+          </div>
+
+          <PeriodPricesPanel :rows="pricesRows" :loading="pricesLoading" :cabangs="filterCabangs" :produks="produks"
+            :view="tableView" :can-edit="canEditRowNow" :can-delete="canDeleteRowNow" :can-confirm="canConfirmNow"
+            :confirming-id="confirmingRowId" @edit="handleEditRow" @delete="confirmDelete"
+            @confirm="handleConfirmRow" />
+        </template>
+      </template>
+      <DataList v-else min-width="960px" v-model:search="periodeSearch" v-model:per-page="periodePerPage" :loading="periodeLoading"
+        :empty="filteredPeriode.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true"
+        :total="filteredPeriode.length" :current-page="periodeCurrentPage" :total-pages="periodeTotalPages"
+        search-placeholder="Cari periode..." loading-text="Memuat data periode..."
+        :empty-description="`Tidak ada periode pada kategori ${activeCategoryMeta.label}.`"
+        @page-change="(p) => { periodeCurrentPage = p }">
+        <template #head>
+          <Table.Th>Periode</Table.Th>
+          <Table.Th class="w-44">Status</Table.Th>
+          <Table.Th class="w-40 text-right">Jumlah Cabang</Table.Th>
+          <Table.Th class="w-40 text-right">Jumlah Data</Table.Th>
+          <Table.Th class="w-40">Diupdate</Table.Th>
+          <Table.Th class="w-36 text-center">Aksi</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="row in paginatedPeriode" :key="row.id" class="hover:bg-slate-50 transition cursor-pointer"
+            @click="openSlideover(row)">
+            <Table.Td>
+              <div class="flex items-center gap-2">
+                <span
+                  class="inline-flex flex-shrink-0 justify-center items-center bg-slate-100 rounded-lg w-8 h-8 text-slate-500">
+                  <Lucide icon="CalendarDays" class="w-4 h-4" />
+                </span>
+                <span class="text-body-strong line-clamp-2" :title="row.label">{{ row.label }}</span>
+              </div>
+            </Table.Td>
+
+            <Table.Td>
+              <div class="flex justify-between items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="row.status === 'lengkap'
+                  ? 'bg-success/10 text-success'
+                  : 'bg-amber-100 text-amber-600'">
+                  {{ row.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
+                </span>
+                <span v-if="row.status === 'belum_lengkap'" class="text-caption whitespace-nowrap">
+                  ({{ row.jumlah_belum_lengkap }}/{{ row.jumlah_data }})
+                </span>
+              </div>
+            </Table.Td>
+
+            <Table.Td class="num-sm text-right">
+              {{ row.jumlah_cabang }}
+            </Table.Td>
+
+            <Table.Td class="num-sm text-right">
+              {{ row.jumlah_data }}
+            </Table.Td>
+
+            <Table.Td class="text-body">
+              {{ formatDateTime(row.terakhir_diupdate) }}
+            </Table.Td>
+
+            <Table.Td class="text-center" @click.stop>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openSlideover(row) }" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+      <Slideover size="xl" :open="slideoverOpen" @close="closeSlideover">
+        <Slideover.Panel>
+          <a href="#" class="top-0 right-auto left-0 absolute mt-4 -ml-12" @click.prevent="closeSlideover">
+            <Lucide icon="X" class="w-8 h-8 text-slate-400" />
+          </a>
+
+          <Slideover.Title class="p-5">
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-section-title truncate">
+                  {{ selectedPeriode?.label ?? '' }}
+                </h2>
+                <span v-if="selectedPeriode"
+                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
+                  :class="selectedPeriode.category === 'active'
+                    ? 'bg-success/10 text-success'
+                    : selectedPeriode.category === 'upcoming'
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'bg-slate-100 text-slate-500'">
+                  {{ TAB_META[selectedPeriode.category].label }}
+                </span>
+                <span v-if="selectedPeriode"
+                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
+                  :class="selectedPeriode.status === 'lengkap'
+                    ? 'bg-success/10 text-success'
+                    : 'bg-amber-100 text-amber-600'">
+                  {{ selectedPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
+                </span>
+                <button v-if="canEditPeriodeNow && selectedPeriode" type="button" title="Edit Periode"
+                  class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
+                  @click="openEditPeriodModal">
+                  <Lucide icon="Pencil" class="w-4 h-4" />
+                </button>
+              </div>
+              <p class="text-caption">
+                {{ selectedPeriode?.jumlah_data }} data · {{ selectedPeriode?.jumlah_cabang }} cabang
+              </p>
+            </div>
+          </Slideover.Title>
+
+          <Slideover.Description class="p-5">
+            <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 mb-4">
+              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+                  <Lucide icon="StickyNote" class="w-4 h-4" />
+                  Catatan
+                </div>
+                <p class="text-body text-slate-700">
+                  {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
+                </p>
+              </div>
+              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+                  <Lucide icon="Paperclip" class="w-4 h-4" />
+                  Lampiran
+                </div>
+                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
+                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
+                  Belum ada lampiran
+                </div>
+                <ul v-else class="space-y-1">
+                  <li v-for="(att, idx) in periodeAttachments" :key="idx">
+                    <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
+                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
+                      <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
+                      <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div v-if="incompleteNotice"
+              class="flex items-start gap-2 bg-amber-50 mb-4 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
+              <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
+              <div class="flex-1 space-y-1">
+                <p v-if="incompleteNotice.unfilled > 0">
+                  <span class="text-body-strong">{{ incompleteNotice.unfilled }} harga belum diisi</span>
+                  — nilai yang ditandai merah masih perlu diisi.
+                </p>
+                <p v-if="incompleteNotice.pending > 0">
+                  <span class="text-body-strong">{{ incompleteNotice.pending }} harga menunggu konfirmasi</span>
+                </p>
+              </div>
+              <Button v-if="incompleteNotice.pending > 0" type="button" variant="soft-success"
+                class="inline-flex flex-shrink-0 items-center gap-1.5" @click="confirmAllOpen = true">
+                <Lucide icon="CheckCircle2" class="w-4 h-4" />
+                Konfirmasi semua ({{ incompleteNotice.pending }})
+              </Button>
+            </div>
+
+            <PeriodPricesPanel :rows="pricesRows" :loading="pricesLoading" :cabangs="filterCabangs" :produks="produks"
+              :view="tableView" :can-edit="canEditRowNow" :can-delete="canDeleteRowNow" :can-confirm="canConfirmNow"
+              :confirming-id="confirmingRowId" @edit="handleEditRow" @delete="confirmDelete"
+              @confirm="handleConfirmRow" />
+          </Slideover.Description>
+        </Slideover.Panel>
+      </Slideover>
+
+      <DeleteRecordDialog :open="deleteModal" title="Hapus Harga Produk" :loading="deleteLoading"
+        @close="deleteModal = false" @confirm="submitDelete" />
+
+      <ConfirmDialog :open="confirmAllOpen" variant="success" icon="CheckCircle2"
+        icon-class="bg-success/10 text-success" title="Konfirmasi semua harga?" confirm-text="Konfirmasi"
+        :description="`${selectedPeriode?.jumlah_perlu_konfirmasi ?? 0} harga di periode ${selectedPeriode?.label ?? ''} akan ditandai sudah dikonfirmasi. Pastikan harga jual sudah Anda tinjau.`"
+        :loading="confirmAllLoading" @close="confirmAllOpen = false" @confirm="submitConfirmAll" />
+
+      <PeriodFormModal :open="periodModalOpen" :mode="periodModalMode" :period-id="selectedPeriode?.id ?? null"
+        :latest-period="latestPeriod" @close="closePeriodModal" @saved="handlePeriodSaved" />
+
+      <ProductPriceRowModal :open="rowModalOpen" :mode="rowModalMode" :product-price="editingRow"
+        :price-period-id="selectedPeriode?.id ?? focusPeriode?.id ?? null"
+        :period-label="selectedPeriode?.label ?? focusPeriode?.label" :cabangs="rowModalCabangs" :produks="produks"
+        @close="rowModalOpen = false" @saved="handleRowSaved" />
+
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import axios from 'axios'
@@ -7,12 +301,14 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useAuthStore } from '@/stores/auth'
 import { createResourceApi } from '@/utils/resourceApi'
+import type { BranchListOption } from '@/types'
 import PeriodPricesPanel from './PeriodPricesPanel.vue'
 import PeriodFormModal from './PeriodFormModal.vue'
 import ProductPriceRowModal from './ProductPriceRowModal.vue'
@@ -112,7 +408,7 @@ const periodeDetailLoading = ref(false)
 const pricesRows = ref<ProductPriceRow[]>([])
 const pricesLoading = ref(false)
 
-const cabangs = ref<any[]>([])
+const cabangs = ref<BranchListOption[]>([])
 const produks = ref<any[]>([])
 
 const deleteModal = ref(false)
@@ -135,7 +431,7 @@ const canVerifyPrice = computed(() => auth.can('product-price.verify'))
 const canEditRow = computed(() => canCreatePrice.value || canVerifyPrice.value)
 
 const tableView = computed<'procurement' | 'ceo'>(() =>
-  canVerifyPrice.value && !canCreatePrice.value ? 'ceo' : 'procurement',
+  canVerifyPrice.value ? 'ceo' : 'procurement',
 )
 
 const notInactive = computed(() => selectedPeriode.value?.category !== 'inactive')
@@ -156,6 +452,14 @@ const incompleteNotice = computed(() => {
 const canEditRowNow = computed(() => canEditRow.value && notInactive.value)
 const canDeleteRowNow = computed(() => canCreatePrice.value && notInactive.value)
 const canEditPeriodeNow = computed(() => canManagePeriode.value && notInactive.value)
+
+const filterCabangs = computed<BranchListOption[]>(() =>
+  cabangs.value.map(cabang => (cabang.is_active ? cabang : { ...cabang, nama_cabang: `${cabang.nama_cabang} (nonaktif)` })),
+)
+
+const rowModalCabangs = computed<BranchListOption[]>(() =>
+  filterCabangs.value.filter(cabang => cabang.is_active || cabang.id_cabang === editingRow.value?.branch_id),
+)
 
 const latestPeriod = computed(() => {
   const latest = periodeList.value[0]
@@ -255,7 +559,7 @@ watch([activeTab, focusPeriode], () => {
 async function fetchDropdowns() {
   try {
     const [cabangRes, produkRes] = await Promise.all([
-      cabangApi.getAll({ as_list: true }),
+      cabangApi.getAll({ as_list: 1, include_inactive: 1 }),
       produkApi.getAll({ as_list: true }),
     ])
     cabangs.value = cabangRes.data.data ?? cabangRes.data ?? []
@@ -424,7 +728,6 @@ async function handlePeriodSaved(savedId: number) {
 
   activeTab.value = updated.category
 
-  // watcher bakal skip refresh (id sama), jadi panggil manual di sini
   if (selectedPeriode.value?.id === savedId) {
     selectedPeriode.value = updated
     fetchProductPrices()
@@ -479,300 +782,3 @@ function formatDateTime(dateStr: string | null) {
   })
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-
-      <PageHeader :title="activeCategoryMeta.title" :description="activeCategoryMeta.description">
-        <template #action>
-          <Button v-if="isSinglePeriodTab && ((focusPeriode && canCreatePrice) || (!focusPeriode && canManagePeriode))"
-            variant="white" class="inline-flex items-center gap-2" @click="handleAddClick">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            {{ addButtonLabel }}
-          </Button>
-        </template>
-
-        <template #body>
-          <div class="inline-flex gap-1 bg-white/10 backdrop-blur-sm p-1 border border-white/20 rounded-lg w-fit">
-            <button v-for="tab in TABS" :key="tab.value" type="button"
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition"
-              :class="activeTab === tab.value ? 'bg-white text-theme-1 shadow-sm' : 'text-white/80 hover:bg-white/10'"
-              @click="activeTab = tab.value">
-              {{ tab.label }}
-              <Lucide v-if="tabNeedsAction[tab.value]" icon="AlertTriangle" class="w-3.5 h-3.5 text-amber-400"
-                title="Ada periode yang belum lengkap, perlu tindakan" />
-            </button>
-          </div>
-        </template>
-      </PageHeader>
-      <template v-if="isSinglePeriodTab">
-        <div v-if="!focusPeriode" class="flex flex-col items-center gap-2 px-6 py-12 text-center box">
-          <span class="inline-flex justify-center items-center bg-slate-100 rounded-full w-12 h-12 text-slate-400">
-            <Lucide icon="CalendarDays" class="w-6 h-6" />
-          </span>
-          <p class="text-body-strong">{{ emptyStateText.title }}</p>
-          <p class="text-body text-slate-500">
-            {{ emptyStateText.desc }}
-            <template v-if="canManagePeriode"> Buat periode baru untuk mulai mengisi harga.</template>
-          </p>
-        </div>
-
-        <template v-else>
-          <div class="flex flex-col gap-3 p-4 box">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-section-title">{{ focusPeriode.label }}</span>
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap"
-                :class="focusPeriode.category === 'active' ? 'bg-success/10 text-success' : 'bg-blue-50 text-blue-600'">
-                {{ TAB_META[focusPeriode.category].label }}
-              </span>
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="focusPeriode.status === 'lengkap'
-                ? 'bg-success/10 text-success'
-                : 'bg-amber-100 text-amber-600'">
-                {{ focusPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-              </span>
-              <button v-if="canEditPeriodeNow" type="button" title="Edit Periode"
-                class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
-                @click="openEditPeriodModal">
-                <Lucide icon="Pencil" class="w-4 h-4" />
-              </button>
-            </div>
-
-            <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
-                  <Lucide icon="StickyNote" class="w-4 h-4" />
-                  Catatan
-                </div>
-                <p class="text-body text-slate-700">
-                  {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
-                </p>
-              </div>
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
-                  <Lucide icon="Paperclip" class="w-4 h-4" />
-                  Lampiran
-                </div>
-                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
-                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
-                  Belum ada lampiran
-                </div>
-                <ul v-else class="space-y-1">
-                  <li v-for="(att, idx) in periodeAttachments" :key="idx">
-                    <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
-                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
-                      <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
-                      <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="incompleteNotice"
-            class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
-            <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
-            <div class="flex-1 space-y-1">
-              <p v-if="incompleteNotice.unfilled > 0">
-                <span class="text-body-strong">{{ incompleteNotice.unfilled }} harga belum diisi</span>
-                — nilai yang ditandai merah (Margin, Price List, Approval BM/OM/CEO) masih perlu diisi agar periode
-                siap dipakai.
-              </p>
-              <p v-if="incompleteNotice.pending > 0">
-                <span class="text-body-strong">{{ incompleteNotice.pending }} harga menunggu konfirmasi</span>
-              </p>
-            </div>
-            <Button v-if="incompleteNotice.pending > 0" type="button" variant="soft-success"
-              class="inline-flex flex-shrink-0 items-center gap-1.5" @click="confirmAllOpen = true">
-              <Lucide icon="CheckCircle2" class="w-4 h-4" />
-              Konfirmasi semua ({{ incompleteNotice.pending }})
-            </Button>
-          </div>
-
-          <PeriodPricesPanel :rows="pricesRows" :loading="pricesLoading" :cabangs="cabangs" :produks="produks"
-            :view="tableView" :can-edit="canEditRowNow" :can-delete="canDeleteRowNow" :can-confirm="canConfirmNow"
-            :confirming-id="confirmingRowId" @edit="handleEditRow" @delete="confirmDelete"
-            @confirm="handleConfirmRow" />
-        </template>
-      </template>
-      <DataList v-else v-model:search="periodeSearch" v-model:per-page="periodePerPage" :loading="periodeLoading"
-        :empty="filteredPeriode.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true"
-        :total="filteredPeriode.length" :current-page="periodeCurrentPage" :total-pages="periodeTotalPages"
-        search-placeholder="Cari periode..." loading-text="Memuat data periode..."
-        :empty-description="`Tidak ada periode pada kategori ${activeCategoryMeta.label}.`"
-        @page-change="(p) => { periodeCurrentPage = p }">
-        <template #head>
-          <Table.Th>Periode</Table.Th>
-          <Table.Th class="w-44">Status</Table.Th>
-          <Table.Th class="w-24 text-right">Jumlah Cabang</Table.Th>
-          <Table.Th class="w-24 text-right">Jumlah Data</Table.Th>
-          <Table.Th class="w-40">Diupdate</Table.Th>
-          <Table.Th class="w-24 text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="row in paginatedPeriode" :key="row.id" class="hover:bg-slate-50 transition cursor-pointer"
-            @click="openSlideover(row)">
-            <Table.Td>
-              <div class="flex items-center gap-2">
-                <span
-                  class="inline-flex flex-shrink-0 justify-center items-center bg-slate-100 rounded-lg w-8 h-8 text-slate-500">
-                  <Lucide icon="CalendarDays" class="w-4 h-4" />
-                </span>
-                <span class="text-body-strong">{{ row.label }}</span>
-              </div>
-            </Table.Td>
-
-            <Table.Td>
-              <div class="flex justify-between items-center gap-2">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="row.status === 'lengkap'
-                  ? 'bg-success/10 text-success'
-                  : 'bg-amber-100 text-amber-600'">
-                  {{ row.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-                </span>
-                <span v-if="row.status === 'belum_lengkap'" class="text-caption whitespace-nowrap">
-                  ({{ row.jumlah_belum_lengkap }}/{{ row.jumlah_data }})
-                </span>
-              </div>
-            </Table.Td>
-
-            <Table.Td class="num-sm text-right">
-              {{ row.jumlah_cabang }}
-            </Table.Td>
-
-            <Table.Td class="num-sm text-right">
-              {{ row.jumlah_data }}
-            </Table.Td>
-
-            <Table.Td class="text-body">
-              {{ formatDateTime(row.terakhir_diupdate) }}
-            </Table.Td>
-
-            <Table.Td class="text-center" @click.stop>
-              <Button variant="soft-dark" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Lihat Detail"
-                @click="openSlideover(row)">
-                <Lucide icon="Eye" class="w-4 h-4" />
-              </Button>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-      <Slideover size="xl" :open="slideoverOpen" @close="closeSlideover">
-        <Slideover.Panel>
-          <a href="#" class="top-0 right-auto left-0 absolute mt-4 -ml-12" @click.prevent="closeSlideover">
-            <Lucide icon="X" class="w-8 h-8 text-slate-400" />
-          </a>
-
-          <Slideover.Title class="p-5">
-            <div class="flex flex-col gap-1 min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="text-section-title truncate">
-                  {{ selectedPeriode?.label ?? '' }}
-                </h2>
-                <span v-if="selectedPeriode"
-                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
-                  :class="selectedPeriode.category === 'active'
-                    ? 'bg-success/10 text-success'
-                    : selectedPeriode.category === 'upcoming'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'bg-slate-100 text-slate-500'">
-                  {{ TAB_META[selectedPeriode.category].label }}
-                </span>
-                <span v-if="selectedPeriode"
-                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
-                  :class="selectedPeriode.status === 'lengkap'
-                    ? 'bg-success/10 text-success'
-                    : 'bg-amber-100 text-amber-600'">
-                  {{ selectedPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-                </span>
-                <button v-if="canEditPeriodeNow && selectedPeriode" type="button" title="Edit Periode"
-                  class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
-                  @click="openEditPeriodModal">
-                  <Lucide icon="Pencil" class="w-4 h-4" />
-                </button>
-              </div>
-              <p class="text-caption">
-                {{ selectedPeriode?.jumlah_data }} data · {{ selectedPeriode?.jumlah_cabang }} cabang
-              </p>
-            </div>
-          </Slideover.Title>
-
-          <Slideover.Description class="p-5">
-            <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 mb-4">
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
-                  <Lucide icon="StickyNote" class="w-4 h-4" />
-                  Catatan
-                </div>
-                <p class="text-body text-slate-700">
-                  {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
-                </p>
-              </div>
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
-                  <Lucide icon="Paperclip" class="w-4 h-4" />
-                  Lampiran
-                </div>
-                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
-                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
-                  Belum ada lampiran
-                </div>
-                <ul v-else class="space-y-1">
-                  <li v-for="(att, idx) in periodeAttachments" :key="idx">
-                    <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
-                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
-                      <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
-                      <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div v-if="incompleteNotice"
-              class="flex items-start gap-2 bg-amber-50 mb-4 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
-              <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
-              <div class="flex-1 space-y-1">
-                <p v-if="incompleteNotice.unfilled > 0">
-                  <span class="text-body-strong">{{ incompleteNotice.unfilled }} harga belum diisi</span>
-                  — nilai yang ditandai merah masih perlu diisi.
-                </p>
-                <p v-if="incompleteNotice.pending > 0">
-                  <span class="text-body-strong">{{ incompleteNotice.pending }} harga menunggu konfirmasi</span>
-                </p>
-              </div>
-              <Button v-if="incompleteNotice.pending > 0" type="button" variant="soft-success"
-                class="inline-flex flex-shrink-0 items-center gap-1.5" @click="confirmAllOpen = true">
-                <Lucide icon="CheckCircle2" class="w-4 h-4" />
-                Konfirmasi semua ({{ incompleteNotice.pending }})
-              </Button>
-            </div>
-
-            <PeriodPricesPanel :rows="pricesRows" :loading="pricesLoading" :cabangs="cabangs" :produks="produks"
-              :view="tableView" :can-edit="canEditRowNow" :can-delete="canDeleteRowNow" :can-confirm="canConfirmNow"
-              :confirming-id="confirmingRowId" @edit="handleEditRow" @delete="confirmDelete"
-              @confirm="handleConfirmRow" />
-          </Slideover.Description>
-        </Slideover.Panel>
-      </Slideover>
-
-      <DeleteRecordDialog :open="deleteModal" title="Hapus Harga Produk" :loading="deleteLoading"
-        @close="deleteModal = false" @confirm="submitDelete" />
-
-      <ConfirmDialog :open="confirmAllOpen" variant="success" icon="CheckCircle2"
-        icon-class="bg-success/10 text-success" title="Konfirmasi semua harga?" confirm-text="Konfirmasi"
-        :description="`${selectedPeriode?.jumlah_perlu_konfirmasi ?? 0} harga di periode ${selectedPeriode?.label ?? ''} akan ditandai sudah dikonfirmasi. Pastikan harga jual sudah Anda tinjau.`"
-        :loading="confirmAllLoading" @close="confirmAllOpen = false" @confirm="submitConfirmAll" />
-
-      <PeriodFormModal :open="periodModalOpen" :mode="periodModalMode" :period-id="selectedPeriode?.id ?? null"
-        :latest-period="latestPeriod" @close="closePeriodModal" @saved="handlePeriodSaved" />
-
-      <ProductPriceRowModal :open="rowModalOpen" :mode="rowModalMode" :product-price="editingRow"
-        :price-period-id="selectedPeriode?.id ?? focusPeriode?.id ?? null"
-        :period-label="selectedPeriode?.label ?? focusPeriode?.label" :cabangs="cabangs" :produks="produks"
-        @close="rowModalOpen = false" @saved="handleRowSaved" />
-
-    </div>
-  </div>
-</template>

@@ -11,6 +11,35 @@ class RichText
         return (string) Purifier::clean($html, 'ckeditor');
     }
 
+    public static function looksLikeHtml(string $value): bool
+    {
+        return preg_match('/<\/?[a-z][a-z0-9]*\b[^<>]*>/i', $value) === 1;
+    }
+
+    public static function purifyIfHtml(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return self::looksLikeHtml($value) ? self::purify($value) : $value;
+    }
+
+    public static function normalizeForStorage(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (self::looksLikeHtml($value)) {
+            return self::purifyOrNull($value);
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
+    }
+
     public static function purifyOrNull(?string $html): ?string
     {
         if ($html === null || self::isBlank($html)) {

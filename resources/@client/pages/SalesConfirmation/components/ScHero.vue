@@ -9,7 +9,7 @@
     <div class="flex flex-wrap justify-between items-start gap-x-6 gap-y-3 px-5 py-4">
       <div class="flex flex-col flex-1 gap-1 basis-[320px] min-w-0">
         <span class="text-overline">Sales Confirmation</span>
-        <h1 class="text-screen-title !text-slate-800 break-words">{{ detail.poc.nomor_poc ?? '-' }}</h1>
+        <h1 class="text-screen-title !text-slate-800 break-words">{{ detail.po_customer.customer_po_number ?? '-' }}</h1>
         <div class="text-body-lg !text-slate-700">
           {{ detail.customer.company_name || '-' }}
           <span v-if="detail.customer.customer_code" class="text-caption">· {{ detail.customer.customer_code }}</span>
@@ -18,9 +18,9 @@
 
       <div class="flex flex-col items-end gap-0.5 text-right">
         <span class="text-caption">Nilai PO Customer (termasuk PPN)</span>
-        <span class="num-display !text-primary">{{ formatCurrency(detail.poc.totals.grand_total) }}</span>
+        <span class="num-display !text-primary">{{ formatCurrency(detail.po_customer.totals.grand_total) }}</span>
         <span class="text-caption">
-          {{ formatVolume(detail.poc.totals.volume) }} · {{ takenCount }} dari {{ quotationCount }} produk Quotation
+          {{ formatVolume(detail.po_customer.totals.volume) }} · {{ takenCount }} dari {{ quotationCount }} produk Quotation
         </span>
       </div>
     </div>
@@ -49,10 +49,9 @@
 import { computed } from 'vue'
 
 import Lucide from '@/components/Base/Lucide'
-import { formatCurrency, formatDateTime } from '@/utils/format'
+import { formatCurrency, formatDateTime, formatVolume } from '@/utils/format'
 import type { SalesConfirmationApprovalStep, SalesConfirmationDetail } from '@/types'
 
-import { formatVolume } from '../format'
 import type { Stage } from '../workflow'
 
 const props = defineProps<{
@@ -65,7 +64,7 @@ const props = defineProps<{
 const quotationCount = computed<number>(() => props.detail.quotation?.items?.length ?? 0)
 
 const takenCount = computed<number>(
-  () => props.detail.poc.items.filter(item => Number(item.volume) > 0).length,
+  () => props.detail.po_customer.items.filter(item => Number(item.volume) > 0).length,
 )
 </script>
 

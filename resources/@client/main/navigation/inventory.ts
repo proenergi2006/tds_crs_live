@@ -7,7 +7,7 @@ export const inventorySection: NavSection = {
   items: [
     {
       icon: "Warehouse",
-      pageName: "StockInventory",
+      pageName: "inventory.index",
       title: "Inventory",
       permission: "inventory.view",
     },

@@ -2,7 +2,9 @@
 
 namespace App\Actions\PoCustomer;
 
-use App\Actions\PoCustomer\Traits\ManagesPoCustomerItems;
+use App\Actions\PoCustomer\Traits\StoresPoCustomerAttachment;
+use App\Actions\PoCustomer\Traits\SyncsPoCustomerItems;
+use App\Enums\PoCustomerPaymentType;
 use App\Enums\QuotationStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\PoCustomer;
@@ -12,17 +14,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class CreatePoCustomerAction
 {
-    use ManagesPoCustomerItems;
+    use StoresPoCustomerAttachment;
+    use SyncsPoCustomerItems;
 
-    public function execute(array $validated, ?UploadedFile $lampiran, User $user, string $ip): PoCustomer
+    public function execute(array $validated, ?UploadedFile $customerPoFile, User $user): PoCustomer
     {
-        $attachment = $lampiran ? $this->storeAttachment($lampiran) : ['lampiran_poc' => '', 'lampiran_poc_ori' => ''];
+        $attachment = $customerPoFile
+            ? $this->storeAttachment($customerPoFile)
+            : ['customer_po_file_path' => '', 'customer_po_file_name' => ''];
 
         try {
-            return DB::transaction(function () use ($validated, $attachment, $user, $ip) {
+            return DB::transaction(function () use ($validated, $attachment, $user) {
                 $quotation = Quotation::whereKey($validated['quotation_id'])->lockForUpdate()->firstOrFail();
 
                 if ($quotation->status !== QuotationStatus::Approved) {
@@ -30,33 +36,31 @@ class CreatePoCustomerAction
                 }
 
                 $quotationItems = $quotation->items()->orderBy('id')->get();
-                $this->assertItemInvariants($quotationItems, $validated['items']);
 
-                $po = PoCustomer::create([
+                $poCustomer = PoCustomer::create([
                     ...Arr::only($validated, [
-                        'id_customer',
+                        'customer_id',
                         'quotation_id',
-                        'nomor_poc',
-                        'tanggal_poc',
-                        'supply_date',
-                        'tipe_bayar'
+                        'customer_po_number',
+                        'customer_po_date',
+                        'estimated_delivery_date',
+                        'payment_type',
                     ]),
-                    'ppn_rate'     => $quotation->ppn_rate,
-                    'termin_hari'  => $validated['tipe_bayar'] === 'CREDIT' ? $validated['termin_hari'] : null,
-                    'created_time' => now(),
-                    'created_by'   => $user->name ?? 'system',
-                    'created_ip'   => $ip,
+                    'ppn_rate'          => $quotation->ppn_rate,
+                    'payment_term_days' => $validated['payment_type'] === PoCustomerPaymentType::Credit->value
+                        ? $validated['payment_term_days']
+                        : null,
+                    'created_by'        => $user->id,
                     ...$attachment,
                 ]);
 
-                $this->createItems($po, $quotationItems, $validated['items']);
-                $this->syncVolumePoc($po);
+                $this->syncItems($poCustomer, $quotationItems, $validated['items']);
 
-                return $po->refresh();
+                return $poCustomer->refresh();
             });
-        } catch (\Throwable $e) {
-            if ($lampiran) {
-                Storage::disk('public')->delete($attachment['lampiran_poc']);
+        } catch (Throwable $e) {
+            if ($customerPoFile) {
+                Storage::disk('public')->delete($attachment['customer_po_file_path']);
             }
 
             throw $e;

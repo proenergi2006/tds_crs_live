@@ -12,9 +12,9 @@ enum SalesConfirmationStatus: int
     public function label(): string
     {
         return match ($this) {
-            self::PendingAdmin => 'Menunggu Verifikasi Admin',
-            self::InApproval => 'Menunggu Verifikasi',
-            self::Confirmed => 'Confirmed',
+            self::PendingAdmin => 'In Review AF',
+            self::InApproval => 'In Review BM',
+            self::Confirmed => 'Disetujui',
             self::Rejected => 'Ditolak',
         };
     }

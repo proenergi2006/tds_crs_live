@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 
-import { quotationPermissionsForAllBrands } from "@/utils/quotation-brand";
+import { DELIVERY_SCHEDULE_PERMISSION_GROUPS, hasEveryPermissionGroup } from "@/utils/delivery-schedule-access";
+import { quotationPermissionsForAllBrands, poCustomerViewPermissions } from "@/utils/quotation-brand";
 import { startRouteLoading, stopRouteLoading } from "@/utils/routeLoading";
 
 declare module "vue-router" {
@@ -10,15 +11,16 @@ declare module "vue-router" {
     breadcrumbTitle?: string;
     permission?: string | string[];
     anyPermission?: string[];
+    permissionGroups?: string[][];
     guestOnly?: boolean;
   }
 }
 
-const poCustomerViewPermissions = [
-  ...quotationPermissionsForAllBrands("viewAny"),
-  ...quotationPermissionsForAllBrands("manage"),
-  "sales-confirmation.manage",
-];
+const poCustomerRoutePermissions = poCustomerViewPermissions();
+const deliveryPlanViewPermissions = ["logistik.delivery-plan.view"];
+
+const poSupplierViewPermissions = ["po-supplier.manage", "po-supplier.approve"];
+const masterDataViewPermissions = ["master-data.view", "master-data.manage"];
 
 const legacyQuotationRedirects: RouteRecordRaw[] = [
   { path: "/penawarans", redirect: { name: "quotations.index" } },
@@ -31,6 +33,35 @@ const legacyQuotationRedirects: RouteRecordRaw[] = [
   { path: "/penawarans/:id", redirect: { name: "quotations.show" } },
   { path: "/penawarans/:id/edit", redirect: { name: "quotations.edit" } },
   { path: "/verifikasi-penawaran/:token", redirect: { name: "quotations.public-verify" } },
+];
+
+const legacyCustomerVerificationRedirects: RouteRecordRaw[] = [
+  { path: "/admin/review-data-customer", redirect: { name: "verification.customers.index" } },
+  {
+    path: "/admin/review-data-customer/:id",
+    redirect: (to) => ({ name: "verification.customers.show", params: { id: to.params.id }, query: to.query }),
+  },
+];
+
+const legacyDeliveryPlanRedirects: RouteRecordRaw[] = [
+  { path: "/logistics/delivery-plans", redirect: { name: "delivery-plans.index" } },
+  { path: "/logistics/delivery-plans/:id", redirect: { name: "delivery-plans.show" } },
+];
+
+const legacyEnglishPathRedirects: RouteRecordRaw[] = [
+  { path: "/cabang", redirect: { name: "branches.index" } },
+  { path: "/satuan", redirect: { name: "units.index" } },
+  { path: "/ukuran", redirect: { name: "sizes.index" } },
+  { path: "/produks-list", redirect: { name: "products.index" } },
+  { path: "/jenis-produks", redirect: { name: "product-types.index" } },
+  { path: "/logistik/lcrs", redirect: { name: "verification.lcr.index" } },
+  {
+    path: "/logistik/lcrs/:id",
+    redirect: (to) => ({ name: "verification.lcr.show", params: { id: to.params.id }, query: to.query }),
+  },
+  { path: "/role-overview", redirect: { name: "roles.index" } },
+  { path: "/permission-overview", redirect: { name: "permissions.index" } },
+  { path: "/master-address", redirect: { name: "addresses.index" } },
 ];
 
 const routes = [
@@ -73,14 +104,14 @@ const routes = [
         component: () => import("@/pages/DashboardOverview1.vue"),
       },
       {
-        path: "role-overview",
-        name: "role-overview",
+        path: "roles",
+        name: "roles.index",
         component: () => import("@/pages/Role/Index.vue"),
         meta: { permission: "admin.users.manage" },
       },
       {
-        path: "/permission-overview",
-        name: "permission-overview",
+        path: "/permissions",
+        name: "permissions.index",
         component: () => import("@/pages/Permission/Index.vue"),
         meta: { permission: "admin.users.manage" },
       },
@@ -105,26 +136,26 @@ const routes = [
       { path: "crud-data-list", name: "crud-data-list", component: () => import("../pages/CrudDataList.vue") },
       { path: "crud-form", name: "crud-form", component: () => import("../pages/CrudForm.vue") },
       {
-        path: "cabang",
-        name: "cabang",
-        component: () => import("@/pages/Cabang.vue"),
+        path: "branches",
+        name: "branches.index",
+        component: () => import("@/pages/MasterData/Cabang/Index.vue"),
         meta: { permission: "master-data.cabang.manage" },
       },
       {
-        path: "satuan",
-        name: "satuan",
+        path: "units",
+        name: "units.index",
         component: () => import("@/pages/MasterData/Satuan/Index.vue"),
         meta: { permission: "master-data.view" },
       },
       {
-        path: "ukuran",
-        name: "ukuran",
+        path: "sizes",
+        name: "sizes.index",
         component: () => import("@/pages/MasterData/Ukuran/Index.vue"),
         meta: { permission: "master-data.view" },
       },
       {
-        path: "produks-list",
-        name: "produks-list",
+        path: "products",
+        name: "products.index",
         component: () => import("@/pages/MasterData/Produk/Index.vue"),
         meta: { permission: "master-data.view" },
       },
@@ -138,25 +169,25 @@ const routes = [
         path: "transport-margins",
         name: "transport-margins",
         component: () => import("@/pages/MasterData/TransportMargin/Index.vue"),
-        meta: { permission: "product-price.manage-transport-margin" },
+        meta: { title: "Transport Margin", permission: "product-price.manage-transport-margin" },
       },
       {
         path: "product-prices/create",
         name: "product-prices-create",
         component: () => import("@/pages/MasterData/ProductPrice/Form.vue"),
-        meta: { permission: "price-period.manage", breadcrumbTitle: "Tambah Harga Produk" },
+        meta: { permission: "price-period.manage" },
       },
       {
         path: "product-prices/:id/edit",
         name: "product-prices-edit",
         component: () => import("@/pages/MasterData/ProductPrice/Form.vue"),
-        meta: { permission: "price-period.manage", breadcrumbTitle: "Edit Harga Produk" },
+        meta: { permission: "price-period.manage" },
       },
       { path: "calendar", name: "calendar", component: () => import("@/pages/Calendar.vue") },
       { path: "validation", name: "validation", component: () => import("@/pages/Validation.vue") },
       {
-        path: "master-address",
-        name: "master-address",
+        path: "addresses",
+        name: "addresses.index",
         component: () => import("@/pages/MasterAddress/Index.vue"),
         meta: { permission: "master-data.address.view" },
       },
@@ -180,22 +211,10 @@ const routes = [
         meta: { permission: "customer.viewOwn" },
       },
       {
-        path: "vendors",
-        name: "vendors-list",
-        component: () => import("@/pages/MasterData/Vendor/Index.vue"),
-        meta: { permission: "master-data.view" },
-      },
-      {
-        path: "vendors/create",
-        name: "vendors-create",
-        component: () => import("@/pages/MasterData/Vendor/Form.vue"),
-        meta: { breadcrumbTitle: "Tambah Vendor" },
-      },
-      {
-        path: "vendors/:id/edit",
-        name: "vendors-edit",
-        component: () => import("@/pages/MasterData/Vendor/Form.vue"),
-        meta: { breadcrumbTitle: "Edit Vendor" },
+        path: "/suppliers",
+        name: "suppliers.index",
+        component: () => import("@/pages/MasterData/Supplier/Index.vue"),
+        meta: { anyPermission: masterDataViewPermissions },
       },
       {
         path: "terminals",
@@ -213,13 +232,13 @@ const routes = [
         path: "approval-templates/create",
         name: "approval-templates-create",
         component: () => import("@/pages/MasterData/ApprovalTemplate/Form.vue"),
-        meta: { permission: "approval-template.manage", breadcrumbTitle: "Tambah Approval Template" },
+        meta: { permission: "approval-template.manage" },
       },
       {
         path: "approval-templates/:id/edit",
         name: "approval-templates-edit",
         component: () => import("@/pages/MasterData/ApprovalTemplate/Form.vue"),
-        meta: { permission: "approval-template.manage", breadcrumbTitle: "Edit Approval Template" },
+        meta: { permission: "approval-template.manage" },
       },
       {
         path: "customer-document-types",
@@ -235,62 +254,50 @@ const routes = [
       },
 
       {
-        path: "vendor-pos",
-        name: "vendor-pos-list",
-        title: "Po Supplier",
-        component: () => import("@/pages/Transactions/PoSupplier/Index.vue"),
-        meta: { title: "Po Supplier", permission: "po-supplier.manage" },
+        path: "/po-suppliers",
+        name: "po-suppliers.index",
+        component: () => import("@/pages/PoSupplier/Index.vue"),
+        meta: { anyPermission: poSupplierViewPermissions },
       },
       {
-        path: "vendor-pos/create",
-        name: "vendor-pos-create",
-        component: () => import("@/pages/Transactions/PoSupplier/Form.vue"),
+        path: "/po-suppliers/create",
+        name: "po-suppliers.create",
+        component: () => import("@/pages/PoSupplier/Form.vue"),
         meta: { permission: "po-supplier.manage" },
       },
       {
-        path: "vendor-pos/:id/edit",
-        name: "vendor-pos-edit",
-        component: () => import("@/pages/Transactions/PoSupplier/Form.vue"),
+        path: "/po-suppliers/:id",
+        name: "po-suppliers.show",
+        component: () => import("@/pages/PoSupplier/Detail.vue"),
+        meta: { anyPermission: poSupplierViewPermissions },
+      },
+      {
+        path: "/po-suppliers/:id/edit",
+        name: "po-suppliers.edit",
+        component: () => import("@/pages/PoSupplier/Form.vue"),
         meta: { permission: "po-supplier.manage" },
       },
       {
-        path: "vendor-pos/:id",
-        name: "vendor-pos-detail",
-        component: () => import("@/pages/Transactions/PoSupplier/Detail.vue"),
-        meta: { permission: "po-supplier.manage" },
-      },
-      {
-        path: "vendor-pos/:id/receive",
-        name: "vendor-pos-receive",
-        component: () => import("@/pages/Transactions/PoSupplier/Receive.vue"),
-        meta: { permission: "po-supplier.manage" },
-      },
-
-      {
-        path: "good-receipt",
-        name: "good-receipt-list",
-        component: () => import("@/pages/Transactions/GoodReceipt/Index.vue"),
+        path: "/goods-receipts",
+        name: "goods-receipts.index",
+        component: () => import("@/pages/GoodsReceipt/Index.vue"),
         meta: { permission: "good-receipt.manage" },
       },
-
       {
-        path: "/po-verification",
-        name: "po-verification-list",
+        path: "/goods-receipts/:id",
+        name: "goods-receipts.show",
+        component: () => import("@/pages/GoodsReceipt/Detail.vue"),
+        meta: { permission: "good-receipt.manage" },
+      },
+      {
+        path: "/verification/po-suppliers",
+        name: "verification.po-suppliers.index",
         component: () => import("@/pages/Verification/PoSupplier/Index.vue"),
-        meta: { permission: "verification.po-supplier" },
+        meta: { permission: "po-supplier.approve" },
       },
-
       {
-        path: "/po-verification/:id",
-        name: "po-verification-detail",
-        component: () => import("@/pages/Verification/PoSupplier/Detail.vue"),
-        meta: { permission: "verification.po-supplier" },
-        props: true,
-      },
-
-      {
-        path: "/stock-inventory",
-        name: "StockInventory",
+        path: "/inventory",
+        name: "inventory.index",
         component: () => import("@/pages/Inventory/Index.vue"),
         meta: { permission: "inventory.view" },
       },
@@ -320,8 +327,8 @@ const routes = [
       },
 
       {
-        path: "/jenis-produks",
-        name: "jenis-produk-list",
+        path: "/product-types",
+        name: "product-types.index",
         component: () => import("@/pages/MasterData/JenisProduk/Index.vue"),
         meta: { permission: "master-data.view" },
       },
@@ -380,42 +387,101 @@ const routes = [
         component: () => import("@/pages/Verification/Quotation/Detail.vue"),
         meta: { anyPermission: quotationPermissionsForAllBrands("verify") },
       },
-
       {
-        path: "/po-customer/create",
-        name: "penawarans-po",
-        component: () => import("@/pages/PoCustomer/Form.vue"),
-        meta: { anyPermission: quotationPermissionsForAllBrands("manage") },
+        path: "/verification/po-customer-closures",
+        name: "verification.po-customer-closures.index",
+        component: () => import("@/pages/Verification/PoCustomerClosure/Index.vue"),
+        meta: { title: "PO Customer Closure", permission: "po-customer-closure.approve" },
       },
 
       {
         path: "/po-customers",
-        name: "po-customers-index",
+        name: "po-customers.index",
         component: () => import("@/pages/PoCustomer/Index.vue"),
-        meta: { anyPermission: poCustomerViewPermissions },
+        meta: { anyPermission: poCustomerRoutePermissions },
+      },
+      {
+        path: "/po-customers/create",
+        name: "po-customers.create",
+        component: () => import("@/pages/PoCustomer/Form.vue"),
+        meta: { anyPermission: quotationPermissionsForAllBrands("manage") },
       },
       {
         path: "/po-customers/:id",
-        name: "po-customers-detail",
+        name: "po-customers.show",
         component: () => import("@/pages/PoCustomer/Detail.vue"),
-        meta: { anyPermission: poCustomerViewPermissions, breadcrumbTitle: "Detail PO Customer" },
+        meta: { anyPermission: poCustomerRoutePermissions },
       },
       {
         path: "/po-customers/:id/edit",
-        name: "po-customers-edit",
+        name: "po-customers.edit",
         component: () => import("@/pages/PoCustomer/Form.vue"),
-        meta: { anyPermission: quotationPermissionsForAllBrands("manage"), breadcrumbTitle: "Edit PO Customer" },
+        meta: { anyPermission: quotationPermissionsForAllBrands("manage") },
+      },
+      {
+        path: "/delivery-plans",
+        name: "delivery-plans.index",
+        component: () => import("@/pages/DeliveryPlan/Index.vue"),
+        meta: { anyPermission: deliveryPlanViewPermissions },
+      },
+      {
+        path: "/delivery-plans/:id",
+        name: "delivery-plans.show",
+        component: () => import("@/pages/DeliveryPlan/Detail.vue"),
+        meta: { anyPermission: deliveryPlanViewPermissions },
+      },
+      {
+        path: "/stock-allocations",
+        name: "stock-allocations.index",
+        component: () => import("@/pages/StockAllocation/Index.vue"),
+        meta: { permission: "stock-allocation.view" },
+      },
+      {
+        path: "/stock-allocations/:id",
+        name: "stock-allocations.show",
+        component: () => import("@/pages/StockAllocation/Detail.vue"),
+        meta: { permission: "stock-allocation.view" },
+      },
+      {
+        path: "/po-transporters",
+        name: "po-transporters.index",
+        component: () => import("@/pages/PoTransporter/Index.vue"),
+        meta: { permission: "po-transporter.view" },
+      },
+      {
+        path: "/delivery-schedules",
+        name: "delivery-schedules.index",
+        component: () => import("@/pages/DeliverySchedule/Index.vue"),
+        meta: { permissionGroups: DELIVERY_SCHEDULE_PERMISSION_GROUPS },
+      },
+      {
+        path: "/delivery-plans/:id/po-transporters/create",
+        name: "po-transporters.create",
+        component: () => import("@/pages/PoTransporter/Form.vue"),
+        meta: { permission: "po-transporter.manage" },
+      },
+      {
+        path: "/po-transporters/:id",
+        name: "po-transporters.show",
+        component: () => import("@/pages/PoTransporter/Detail.vue"),
+        meta: { permission: "po-transporter.view" },
+      },
+      {
+        path: "/po-transporters/:id/edit",
+        name: "po-transporters.edit",
+        component: () => import("@/pages/PoTransporter/Form.vue"),
+        meta: { permission: "po-transporter.manage" },
       },
 
       {
-        path: "/logistik/lcrs",
-        name: "logistik-lcrs",
+        path: "/verification/lcr",
+        name: "verification.lcr.index",
         component: () => import("@/pages/Verification/Lcr/Index.vue"),
         meta: { permission: "logistik.lcr.verify" },
       },
       {
-        path: "/logistik/lcrs/:id",
-        name: "logistik-lcr-detail",
+        path: "/verification/lcr/:id",
+        name: "verification.lcr.show",
         component: () => import("@/pages/Verification/Lcr/Detail.vue"),
         props: true,
         meta: { permission: "logistik.lcr.verify" },
@@ -427,14 +493,14 @@ const routes = [
         meta: { permission: "customer.manage" },
       },
       {
-        path: "/admin/review-data-customer",
-        name: "review-data-customer-admin",
+        path: "/verification/customers",
+        name: "verification.customers.index",
         component: () => import("@/pages/Verification/Customer/Index.vue"),
         meta: { permission: "verification.customer" },
       },
       {
-        path: "/admin/review-data-customer/:id",
-        name: "review-data-customer-admin-detail",
+        path: "/verification/customers/:id",
+        name: "verification.customers.show",
         component: () => import("@/pages/Verification/Customer/Detail.vue"),
         props: true,
         meta: { permission: "verification.customer" },
@@ -452,17 +518,10 @@ const routes = [
         },
       },
       {
-        path: "/sales-confirmations/delivery-queue",
-        name: "sales-confirmations-delivery-queue",
-        component: () => import("@/pages/SalesConfirmationDeliveryQueue.vue"),
-        meta: { permission: "sales-confirmation.manage" },
-      },
-      {
         path: "/sales-confirmations/:id",
         name: "sales-confirmations-detail",
         component: () => import("@/pages/SalesConfirmation/Detail.vue"),
         meta: {
-          breadcrumbTitle: "Detail Sales Confirmation",
           anyPermission: [
             "sales-confirmation.manage",
             "sales-confirmation.view",
@@ -472,39 +531,23 @@ const routes = [
       },
       {
         path: "/ar-agings",
-        name: "ar-agings-index",
+        name: "ar-agings.index",
         component: () => import("@/pages/CustomerArAging/Index.vue"),
-        meta: { permission: "sales-confirmation.manage", breadcrumbTitle: "AR Aging Customer" },
+        meta: { permission: "ar-aging.manage", breadcrumbTitle: "AR Aging Customer" },
       },
 
       {
-        path: "/po-customer-plan/:id",
-        name: "po-customer-plan",
-        component: () => import("@/pages/PoCustomerPlan.vue"),
-        props: true,
-      },
-
-      {
-        path: "/logistics/delivery-plan",
-        name: "logistics-delivery-plan",
-        component: () => import("@/pages/DeliveryPlanList.vue"),
-        meta: { title: "Delivery Plan", permission: "logistik.master.manage" },
-      },
-
-      {
-        path: "/procurement/delivery-requests",
-        name: "procurement-delivery-requests",
-        component: () => import("@/pages/Delivery/Index.vue"),
-        meta: { title: "Delivery Request", permission: "delivery-request.manage" },
+        path: "/monitoring/activity-logs",
+        name: "monitoring-activity-logs",
+        component: () => import("@/pages/Monitoring/ActivityLog/Index.vue"),
+        meta: { title: "Activity Log", permission: "admin.activity-log.view" },
       },
       {
-        path: "/procurement/delivery-requests/:id",
-        name: "procurement-dr-detail",
-        component: () => import("@/pages/DeliveryRequestDetail.vue"),
-        meta: { breadcrumbTitle: "Detail Delivery Request", permission: "delivery-request.manage" },
-        props: true,
+        path: "/monitoring/document-sequences",
+        name: "monitoring-document-sequences",
+        component: () => import("@/pages/Monitoring/DocumentSequence/Index.vue"),
+        meta: { title: "Document Numbering", permission: "admin.document-sequence.view" },
       },
-
       {
         path: "/monitoring/app-logs",
         name: "monitoring-app-logs",
@@ -536,6 +579,9 @@ const routes = [
     ],
   },
   ...legacyQuotationRedirects,
+  ...legacyCustomerVerificationRedirects,
+  ...legacyDeliveryPlanRedirects,
+  ...legacyEnglishPathRedirects,
 ];
 
 const router = createRouter({ history: createWebHistory(), routes });
@@ -614,9 +660,11 @@ router.beforeEach(async (to, from, next) => {
   const requiredPermission = to.meta.permission;
   const required = Array.isArray(requiredPermission) ? requiredPermission : [requiredPermission];
   const anyPermission = to.meta.anyPermission;
+  const permissionGroups = to.meta.permissionGroups;
   if (
     (requiredPermission && !required.every((p) => auth.can(p))) ||
-    (anyPermission && !anyPermission.some((p) => auth.can(p)))
+    (anyPermission && !anyPermission.some((p) => auth.can(p))) ||
+    (permissionGroups && !hasEveryPermissionGroup(permissionGroups, auth.can))
   ) {
     stopRouteLoading(150);
     return auth.user ? next({ name: "forbidden" }) : next(false);

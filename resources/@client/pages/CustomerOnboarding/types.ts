@@ -97,6 +97,7 @@ export interface OnboardingExistingDocument {
   url?: string;
   document_number?: string;
   label?: string;
+  file_exists?: boolean;
 }
 
 export interface OnboardingExistingDocuments {

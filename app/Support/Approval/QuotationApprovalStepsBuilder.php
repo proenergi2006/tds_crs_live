@@ -2,175 +2,164 @@
 
 namespace App\Support\Approval;
 
-use App\Actions\Quotation\ResolveQuotationVerifierAction;
 use App\Enums\DocumentApprovalStatus;
 use App\Enums\DocumentApprovalStepStatus;
 use App\Enums\QuotationStatus;
+use App\Enums\QuotationVerifierRole;
 use App\Models\DocumentApproval;
 use App\Models\DocumentApprovalStep;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\ValidationException;
 
 class QuotationApprovalStepsBuilder
 {
-    public function __construct(private readonly ResolveQuotationVerifierAction $resolveVerifier)
-    {
-    }
-
     public function buildAttempts(Model $quotation): array
     {
-        $cycles = $quotation->documentApprovals->sortBy('id_approval')->values();
-
-        if ($cycles->isEmpty()) {
-            return [['label' => null, 'steps' => $this->fromLegacyStatus($quotation)]];
-        }
-
+        $cycles     = $quotation->documentApprovals->sortBy('id_approval')->values();
         $isDraftNow = $quotation->status === QuotationStatus::Draft;
 
-        $groups = $cycles->map(fn (DocumentApproval $cycle) => ['steps' => $this->fromCycle($cycle)])->values();
+        $steps = [$this->draftStep($quotation, $cycles->isEmpty() && $isDraftNow)];
 
-        if ($isDraftNow) {
-            $groups->push(['steps' => $this->fromVerifierPreview($quotation)]);
+        if ($cycles->isEmpty()) {
+            if (! $isDraftNow) {
+                array_push($steps, $this->submissionStep(null), $this->legacyVerificationStep($quotation));
+            }
+
+            return [['label' => null, 'steps' => $steps]];
         }
 
-        if ($groups->count() === 1) {
-            return [['label' => null, ...$groups->first()]];
+        $lastIndex = $cycles->count() - 1;
+
+        foreach ($cycles as $index => $cycle) {
+            $hasDecision = $cycle->steps->contains(
+                fn(DocumentApprovalStep $step) => $step->status !== DocumentApprovalStepStatus::Cancelled,
+            );
+
+            if ($hasDecision && $cycle->started_at !== null) {
+                $steps[] = $this->submissionStep($cycle->started_at);
+            }
+
+            $isCancelled = $cycle->status === DocumentApprovalStatus::Cancelled;
+
+            foreach ($cycle->steps as $step) {
+                if ($step->status === DocumentApprovalStepStatus::Cancelled) {
+                    continue;
+                }
+
+                if ($isCancelled && $step->status === DocumentApprovalStepStatus::Pending) {
+                    continue;
+                }
+
+                $steps[] = $this->decisionStep($step, $cycle);
+            }
+
+            if ($isCancelled) {
+                $steps[] = $this->returnStep($cycle, $index === $lastIndex && $isDraftNow);
+            }
         }
 
-        $total = $groups->count();
-
-        return $groups->map(fn (array $group, int $index) => [
-            'label' => ($isDraftNow && $index === $total - 1) ? 'Draft Saat Ini' : 'Pengajuan ke-' . ($index + 1),
-            'steps' => $group['steps'],
-        ])->all();
+        return [['label' => null, 'steps' => $steps]];
     }
 
-    private function fromCycle(DocumentApproval $cycle): array
+    private function draftStep(Model $quotation, bool $active): array
     {
-        return $cycle->steps
-            ->map(fn (DocumentApprovalStep $step) => $step->status === DocumentApprovalStepStatus::Cancelled
-                ? $this->cancellationStep($step)
-                : $this->decisionStep($step, $cycle))
-            ->all();
+        return [
+            'title'           => 'Draft',
+            'description'     => $active ? 'Penawaran dibuat dan masih dapat diubah.' : 'Penawaran dibuat.',
+            'note'            => null,
+            'status'          => $active ? 'active' : 'completed',
+            'approval_status' => null,
+            'timestamp'       => $quotation->created_at,
+        ];
+    }
+
+    private function submissionStep(?CarbonInterface $startedAt): array
+    {
+        return [
+            'title'           => 'Diajukan',
+            'description'     => 'Penawaran diajukan untuk diverifikasi.',
+            'note'            => null,
+            'status'          => 'completed',
+            'approval_status' => null,
+            'timestamp'       => $startedAt,
+        ];
     }
 
     private function decisionStep(DocumentApprovalStep $step, DocumentApproval $cycle): array
     {
-        $stepName = $step->displayName() ?? "Tahap {$step->step_order}";
-
-        if ($cycle->status === DocumentApprovalStatus::Cancelled && $step->status === DocumentApprovalStepStatus::Pending) {
-            return [
-                'title'       => $stepName,
-                'description' => 'Dibatalkan karena penawaran dikembalikan ke Draft.',
-                'status'      => 'pending',
-                'status_text' => 'DIBATALKAN',
-                'timestamp'   => null,
-            ];
-        }
-
-        $isCurrent = $cycle->status === DocumentApprovalStatus::InProgress
+        $name    = QuotationVerifierRole::tryFrom((int) $step->id_role)?->shortLabel()
+            ?? $step->displayName()
+            ?? "Tahap {$step->step_order}";
+        $actor   = $step->actor?->name;
+        $current = $cycle->status === DocumentApprovalStatus::InProgress
             && $step->step_order === $cycle->current_step_order;
 
         return [
-            'title'       => $stepName,
-            'description' => $this->describeStep($step, $stepName),
-            'status'      => match (true) {
+            'title'           => "Verifikasi {$name}",
+            'description'     => match ($step->status) {
+                DocumentApprovalStepStatus::Approved => $actor ? "Disetujui oleh {$actor}." : 'Disetujui.',
+                DocumentApprovalStepStatus::Rejected => $actor ? "Ditolak oleh {$actor}." : 'Ditolak.',
+                default                              => "Menunggu keputusan {$name}.",
+            },
+            'note'            => $this->cleanNote($step->decision_note),
+            'status'          => match (true) {
                 $step->status === DocumentApprovalStepStatus::Approved => 'completed',
                 $step->status === DocumentApprovalStepStatus::Rejected => 'rejected',
-                $isCurrent => 'active',
-                default => 'pending',
+                $current                                               => 'active',
+                default                                                => 'pending',
             },
-            'timestamp' => $step->acted_at,
+            'approval_status' => $step->status->value,
+            'timestamp'       => $step->acted_at,
         ];
     }
 
-    private function cancellationStep(DocumentApprovalStep $step): array
+    private function returnStep(DocumentApproval $cycle, bool $isActive): array
     {
-        $actor       = $step->actor?->name;
-        $description = $actor
-            ? "Oleh {$actor}. Catatan: {$step->decision_note}"
-            : "Catatan: {$step->decision_note}";
+        $cancelStep = $cycle->steps->first(
+            fn(DocumentApprovalStep $step) => $step->status === DocumentApprovalStepStatus::Cancelled,
+        );
+        $actor = $cancelStep?->actor?->name;
 
         return [
-            'title'       => 'Dikembalikan ke Draft',
-            'description' => $description,
-            'status'      => 'rejected',
-            'status_text' => 'DIKEMBALIKAN',
-            'timestamp'   => $step->acted_at,
+            'title'           => 'Dikembalikan ke Draft',
+            'description'     => $actor ? "Oleh {$actor}." : 'Penawaran dikembalikan ke Draft.',
+            'note'            => $this->cleanNote($cancelStep?->decision_note),
+            'status'          => $isActive ? 'active' : 'completed',
+            'approval_status' => 'cancelled',
+            'timestamp'       => $cancelStep?->acted_at ?? $cycle->completed_at,
         ];
     }
 
-    private function describeStep(DocumentApprovalStep $step, string $stepName): string
+    private function legacyVerificationStep(Model $quotation): array
     {
-        $actor = $step->actor?->name;
-
-        if ($step->status === DocumentApprovalStepStatus::Approved) {
-            return $actor ? "Disetujui oleh {$actor}." : 'Disetujui.';
-        }
-
-        if ($step->status === DocumentApprovalStepStatus::Rejected) {
-            $base = $actor ? "Ditolak oleh {$actor}." : 'Ditolak.';
-            return $step->decision_note ? "{$base} Catatan: {$step->decision_note}" : $base;
-        }
-
-        return "Menunggu keputusan {$stepName}.";
-    }
-
-    private function fromLegacyStatus(Model $quotation): array
-    {
-        if ($quotation->status === QuotationStatus::Draft) {
-            return $this->fromVerifierPreview($quotation);
-        }
-
-        $draft    = ['title' => 'Draft', 'description' => 'Penawaran dibuat dan masih dapat diubah.', 'timestamp' => $quotation->created_at];
-        $verified = ['title' => 'Verifikasi', 'description' => 'Menunggu keputusan verifikator.', 'timestamp' => null];
-
-        return match ($quotation->status) {
-            QuotationStatus::Approved => [
-                $this->step($draft, 'completed'),
-                $this->step($verified, 'completed', 'Disetujui. Penawaran final.'),
-            ],
-            QuotationStatus::Rejected => [
-                $this->step($draft, 'completed'),
-                $this->step($verified, 'rejected', 'Ditolak oleh verifikator.'),
-            ],
-            default => [
-                $this->step($draft, 'completed'),
-                $this->step($verified, 'active'),
-            ],
+        [$status, $approvalStatus, $description] = match ($quotation->status) {
+            QuotationStatus::Approved => ['completed', 'approved', 'Disetujui. Penawaran final.'],
+            QuotationStatus::Rejected => ['rejected', 'rejected', 'Ditolak oleh verifikator.'],
+            default                   => ['active', 'pending', 'Menunggu keputusan verifikator.'],
         };
+
+        return [
+            'title'           => 'Verifikasi',
+            'description'     => $description,
+            'note'            => null,
+            'status'          => $status,
+            'approval_status' => $approvalStatus,
+            'timestamp'       => null,
+        ];
     }
 
-    private function fromVerifierPreview(Model $quotation): array
+    private function cleanNote(?string $note): ?string
     {
-        $draft = [
-            'title'       => 'Draft',
-            'description' => 'Penawaran dibuat dan masih dapat diubah.',
-            'status'      => 'active',
-            'timestamp'   => $quotation->created_at,
-        ];
-
-        try {
-            $title = 'Verifikasi ' . $this->resolveVerifier->execute($quotation)['verifier']->label();
-        } catch (ValidationException) {
-            $title = 'Verifikasi';
+        if ($note === null) {
+            return null;
         }
 
-        return [$draft, [
-            'title'       => $title,
-            'description' => 'Akan diproses setelah penawaran diajukan.',
-            'status'      => 'pending',
-            'timestamp'   => null,
-        ]];
-    }
+        $text = trim(preg_replace('/^\s*\[migrasi\]\s*/i', '', $note));
 
-    private function step(array $base, string $status, ?string $descriptionOverride = null): array
-    {
-        return [
-            'title'       => $base['title'],
-            'description' => $descriptionOverride ?? $base['description'],
-            'status'      => $status,
-            'timestamp'   => $base['timestamp'],
-        ];
+        if ($text === '' || $text === '-' || strcasecmp($text, 'Tanpa catatan') === 0) {
+            return null;
+        }
+
+        return $text;
     }
 }

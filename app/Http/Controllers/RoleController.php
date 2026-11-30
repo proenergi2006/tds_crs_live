@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Activity\RecordAccessActivityAction;
+use App\Enums\ActivityEvent;
 use App\Models\Role;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleController extends Controller
 {
@@ -61,7 +66,6 @@ class RoleController extends Controller
 
     public function destroy(Role $role)
     {
-        // Soft-delete: tandai non-aktif
         $role->update([
             'is_active' => false,
         ]);
@@ -69,21 +73,34 @@ class RoleController extends Controller
         return response()->json(null, 204);
     }
 
-    // balikin cuma id permission yang udah nempel ke role ini, bukan objek lengkap
     public function permissions(Role $role)
     {
         return response()->json(['data' => $role->permissions->pluck('id')]);
     }
 
-    // replace strategy -- permission lama diganti total sama yang dikirim, bukan di-append
-    public function syncPermissions(Request $request, Role $role)
+    public function syncPermissions(Request $request, Role $role, RecordAccessActivityAction $activity): JsonResponse
     {
         $validated = $request->validate([
             'permission_ids'   => ['present', 'array'],
             'permission_ids.*' => ['integer', 'exists:permissions,id'],
         ]);
 
-        $role->syncPermissions($validated['permission_ids']);
+        DB::transaction(function () use ($role, $validated, $activity): void {
+            // sengaja bukan lockForUpdate, FOR UPDATE bentrok sama FOR KEY SHARE dari FK pas insert activity_log
+            Role::whereKey($role->getKey())->lock('for no key update')->firstOrFail();
+
+            $permissionsBefore = $role->permissions()->pluck('name')->all();
+            $role->syncPermissions($validated['permission_ids']);
+
+            $activity->execute(
+                ActivityEvent::AccessRolePermissionsChanged,
+                $role,
+                $permissionsBefore,
+                $role->permissions()->pluck('name')->all()
+            );
+        });
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return response()->json(['message' => 'Permissions updated']);
     }

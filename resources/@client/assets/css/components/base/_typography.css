@@ -1,5 +1,5 @@
 .text-screen-title {
-    font-family: theme("fontFamily.ubuntu");
+    font-family: theme("fontFamily.outfit");
     font-size: 2rem;
     font-weight: 700;
     line-height: 1.2;
@@ -7,7 +7,7 @@
 }
 
 .text-section-title {
-    font-family: theme("fontFamily.ubuntu");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.xl");
     font-weight: 600;
     line-height: 1.25;
@@ -15,7 +15,7 @@
 }
 
 .text-card-title {
-    font-family: theme("fontFamily.ubuntu");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.base");
     font-weight: 600;
     line-height: 1.3;
@@ -23,17 +23,17 @@
 }
 
 .text-overline {
-    font-family: theme("fontFamily.ubuntu");
+    font-family: theme("fontFamily.outfit");
     font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.4;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: theme("colors.slate.400");
+    color: theme("colors.slate.500");
 }
 
 .text-form-label {
-    font-family: theme("fontFamily.ubuntu");
+    font-family: theme("fontFamily.outfit");
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.4;
@@ -43,7 +43,7 @@
 }
 
 .text-body-lg {
-    font-family: theme("fontFamily.lexend");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.base");
     font-weight: 400;
     line-height: 1.6;
@@ -51,23 +51,38 @@
 }
 
 .text-body {
-    font-family: theme("fontFamily.lexend");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.sm");
     font-weight: 400;
     line-height: 1.5;
     color: theme("colors.slate.800");
 }
 
+.text-body-medium {
+    font-family: theme("fontFamily.outfit");
+    font-size: theme("fontSize.sm");
+    font-weight: 500;
+    line-height: 1.5;
+    color: theme("colors.slate.900");
+}
+
 .text-body-strong {
-    font-family: theme("fontFamily.lexend");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.sm");
     font-weight: 600;
     line-height: 1.5;
     color: theme("colors.slate.900");
 }
 
+.text-link {
+    font-family: theme("fontFamily.outfit");
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-underline-offset: 2px;
+}
+
 .text-caption {
-    font-family: theme("fontFamily.lexend");
+    font-family: theme("fontFamily.outfit");
     font-size: theme("fontSize.xs");
     font-weight: 400;
     line-height: 1.4;
@@ -78,14 +93,15 @@
 .num-sm,
 .num-md,
 .num-lg,
+.num-xl,
 .num-display {
-    font-family: theme("fontFamily.lexend");
+    font-family: theme("fontFamily.outfit");
     font-feature-settings: "tnum" 1;
     font-variant-numeric: tabular-nums;
 }
 
 .num-micro {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
     line-height: 1.3;
     letter-spacing: 0.02em;
@@ -93,7 +109,7 @@
 }
 
 .num-sm {
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: 0.01em;
@@ -101,7 +117,7 @@
 }
 
 .num-md {
-    font-size: theme("fontSize.base");
+    font-size: theme("fontSize.lg");
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: 0;
@@ -109,10 +125,18 @@
 }
 
 .num-lg {
-    font-size: theme("fontSize.2xl");
+    font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.01em;
+    color: theme("colors.slate.900");
+}
+
+.num-xl {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
     color: theme("colors.slate.900");
 }
 

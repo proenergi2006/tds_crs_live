@@ -5,6 +5,7 @@ import topMenu from "@/main/top-menu";
 import simpleMenu from "@/main/simple-menu";
 import navigation from "@/main/navigation";
 import { useAuthStore } from "@/stores/auth";
+import { hasEveryPermissionGroup } from "@/utils/delivery-schedule-access";
 
 export interface Menu {
   icon: Icon;
@@ -14,6 +15,7 @@ export interface Menu {
   subMenu?: Menu[];
   ignore?: boolean;
   permission?: string | string[];
+  permissionGroups?: string[][];
   badgeKey?: string;
   roles?: number[];
   excludeRoles?: number[];
@@ -25,6 +27,7 @@ export interface NavChild {
   pageName: string;
   activePageNames?: string[];
   permission?: string | string[];
+  permissionGroups?: string[][];
   roles?: number[];
   excludeRoles?: number[];
   badgeKey?: string;
@@ -64,6 +67,8 @@ const filterMenuItem = (
     (!item.excludeRoles || !item.excludeRoles.some(hasRoleFn));
 
   if (!roleAllowed) return null;
+
+  if (item.permissionGroups && !hasEveryPermissionGroup(item.permissionGroups, canFn)) return null;
 
   if (item.subMenu?.length) {
     const filteredSub = item.subMenu

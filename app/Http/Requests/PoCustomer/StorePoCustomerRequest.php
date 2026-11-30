@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\PoCustomer;
 
+use App\Enums\PoCustomerPaymentType;
 use App\Enums\QuotationStatus;
-use App\Http\Requests\PoCustomer\Traits\ValidatesPoCustomerItems;
+use App\Http\Requests\PoCustomer\Traits\ValidatesPoCustomerItemVolumes;
 use App\Models\Customer;
 use App\Models\PoCustomer;
 use App\Models\Quotation;
@@ -14,7 +15,7 @@ use Illuminate\Validation\Validator;
 
 class StorePoCustomerRequest extends FormRequest
 {
-    use ValidatesPoCustomerItems;
+    use ValidatesPoCustomerItemVolumes;
 
     public function authorize(): bool
     {
@@ -32,14 +33,14 @@ class StorePoCustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id_customer'  => 'required|exists:customers,id_customer',
-            'quotation_id' => 'required|integer|exists:quotations,id',
-            'nomor_poc'    => 'required|string|max:50',
-            'tanggal_poc'  => 'required|date',
-            'supply_date'  => 'required|date',
-            'tipe_bayar'   => ['required', Rule::in(['CBD', 'COD', 'CREDIT'])],
-            'termin_hari'  => ['required_if:tipe_bayar,CREDIT', 'nullable', 'integer', 'min:1'],
-            'lampiran_poc' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
+            'customer_id'             => 'required|exists:customers,id_customer',
+            'quotation_id'            => 'required|integer|exists:quotations,id',
+            'customer_po_number'      => 'required|string|max:50',
+            'customer_po_date'        => 'required|date',
+            'estimated_delivery_date' => 'required|date',
+            'payment_type'            => ['required', Rule::enum(PoCustomerPaymentType::class)],
+            'payment_term_days'       => ['required_if:payment_type,CREDIT', 'nullable', 'integer', 'min:1'],
+            'customer_po_file'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
             ...$this->itemRules(),
         ];
     }
@@ -47,7 +48,7 @@ class StorePoCustomerRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
-            if ($validator->errors()->hasAny(['id_customer', 'quotation_id'])) {
+            if ($validator->errors()->hasAny(['customer_id', 'quotation_id'])) {
                 return;
             }
 
@@ -57,7 +58,7 @@ class StorePoCustomerRequest extends FormRequest
                 return;
             }
 
-            $error = $this->firstQuotationError($quotation, ! $validator->errors()->has('tanggal_poc'));
+            $error = $this->firstQuotationError($quotation, ! $validator->errors()->has('customer_po_date'));
 
             if ($error) {
                 $validator->errors()->add($error[0], $error[1]);
@@ -73,8 +74,8 @@ class StorePoCustomerRequest extends FormRequest
 
     private function firstQuotationError(Quotation $quotation, bool $checkPoDate): ?array
     {
-        if ((int) $quotation->customer_id !== (int) $this->input('id_customer')) {
-            return ['id_customer', 'Customer tidak sesuai dengan penawaran.'];
+        if ((int) $quotation->customer_id !== (int) $this->input('customer_id')) {
+            return ['customer_id', 'Customer tidak sesuai dengan penawaran.'];
         }
 
         if ($this->user()->cannot('view', $quotation)) {
@@ -93,17 +94,17 @@ class StorePoCustomerRequest extends FormRequest
             ];
         }
 
-        if (! Customer::find($this->input('id_customer'))?->is_verified) {
+        if (! Customer::find($this->input('customer_id'))?->is_verified) {
             return [
-                'id_customer',
+                'customer_id',
                 'PO Customer hanya bisa dibuat untuk customer yang sudah terverifikasi (KYC).'
             ];
         }
 
-        if ($checkPoDate && $this->filled('tanggal_poc') && ! $quotation->isValidOn(Carbon::parse($this->input('tanggal_poc')))) {
+        if ($checkPoDate && $this->filled('customer_po_date') && ! $quotation->isValidOn(Carbon::parse($this->input('customer_po_date')))) {
             return [
-                'tanggal_poc',
-                "Tanggal PO harus berada dalam masa berlaku penawaran ({$quotation->validityPeriodLabel()})."
+                'customer_po_date',
+                "Tanggal PO customer harus berada dalam masa berlaku penawaran ({$quotation->validityPeriodLabel()})."
             ];
         }
 

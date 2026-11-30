@@ -2,16 +2,21 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\DocumentApprovalStatus;
 use App\Enums\QuotationVerifierRole;
 use App\Enums\SalesConfirmationStatus;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
-class SalesConfirmation extends Model
+class SalesConfirmation extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'sales_confirmation';
     protected $primaryKey = 'id';
     public $timestamps = false;
@@ -52,12 +57,17 @@ class SalesConfirmation extends Model
 
     public function poCustomer(): BelongsTo
     {
-        return $this->belongsTo(PoCustomer::class, 'po_customer_id', 'id_poc');
+        return $this->belongsTo(PoCustomer::class);
     }
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'id_customer', 'id_customer');
+    }
+
+    public function approval(): HasOne
+    {
+        return $this->hasOne(SalesConfirmationApproval::class, 'id_sales', 'id');
     }
 
     public function documentApprovals(): MorphMany
@@ -107,17 +117,7 @@ class SalesConfirmation extends Model
     {
         $status = SalesConfirmationStatus::tryFrom((int) $this->getRawOriginal('disposisi'));
 
-        if ($status === null) {
-            return 'Draft';
-        }
-
-        if ($status !== SalesConfirmationStatus::InApproval) {
-            return $status->label();
-        }
-
-        $role = $this->activeApproverRole();
-
-        return $role ? "Menunggu Verifikasi {$role->shortLabel()}" : $status->label();
+        return $status?->label() ?? 'Draft';
     }
 
     public function isAwaitingDecision(): bool
@@ -135,5 +135,14 @@ class SalesConfirmation extends Model
             && (int) $step->step_order === $expected
             && $user->can('sales-confirmation.approve')
             && $user->hasRole((int) $step->id_role);
+    }
+
+    public function activityLabel(): string
+    {
+        $this->loadMissing('poCustomer');
+
+        $poNumber = $this->poCustomer?->customer_po_number;
+
+        return $poNumber ? 'SC – PO ' . $poNumber : 'Sales Confirmation #' . $this->getKey();
     }
 }

@@ -1,0 +1,51 @@
+<template>
+  <dl
+    class="gap-px grid bg-slate-100 overflow-hidden"
+    :class="[
+      direction === 'vertical' ? 'grid-cols-1' : 'grid-cols-2 md:[grid-template-columns:var(--info-grid-cols)]',
+      flush ? 'border-t border-slate-100' : 'shadow-sm border border-slate-200 rounded-xl',
+    ]"
+    :style="{ '--info-grid-cols': template }">
+    <div v-for="item in items" :key="item.key" class="bg-white px-5 py-3 min-w-0">
+      <dt class="text-overline">{{ item.label }}</dt>
+      <dd class="mt-0.5 min-w-0">
+        <slot :name="`cell-${item.key}`" :item="item">
+          <span class="block text-body-strong" :class="item.nowrap ? 'whitespace-nowrap' : 'break-words'">
+            {{ item.value || '-' }}
+          </span>
+        </slot>
+      </dd>
+      <dd v-if="item.caption" class="text-caption">{{ item.caption }}</dd>
+    </div>
+  </dl>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+interface InfoGridItem {
+  key: string;
+  label: string;
+  value?: string | number | null;
+  caption?: string | null;
+  nowrap?: boolean;
+}
+
+const props = withDefaults(
+  defineProps<{
+    items: InfoGridItem[];
+    direction?: 'horizontal' | 'vertical';
+    columns?: string;
+    flush?: boolean;
+  }>(),
+  {
+    direction: 'horizontal',
+    columns: undefined,
+    flush: false,
+  },
+)
+
+const template = computed<string>(
+  () => props.columns ?? `repeat(${props.items.length}, minmax(0, 1fr))`,
+)
+</script>

@@ -68,7 +68,7 @@ class CustomerDocumentController extends Controller
                 $data['notes'] ?? null,
                 $file->getClientOriginalExtension(),
             );
-            $path = $file->storeAs($folder, $fileName, 'public');
+            $path = Storage::disk('public')->putFile($folder, $file);
 
             $document = CustomerDocument::create([
                 'id_customer'      => $customer->id_customer,
@@ -87,7 +87,7 @@ class CustomerDocumentController extends Controller
                 $data['document_name'],
                 $file->getClientOriginalExtension(),
             );
-            $path = $file->storeAs($folder, $fileName, 'public');
+            $path = Storage::disk('public')->putFile($folder, $file);
 
             $document = CustomerDocument::create([
                 'id_customer'      => $customer->id_customer,
@@ -128,35 +128,7 @@ class CustomerDocumentController extends Controller
         $data = $request->validated();
         $document->update($data);
 
-        if (array_key_exists('notes', $data)) {
-            $this->renameDocumentFile($customer, $document);
-        }
-
         return response()->json($this->formatDocument($document->fresh(['documentType', 'uploadedBy'])));
-    }
-
-    private function renameDocumentFile(Customer $customer, CustomerDocument $document): void
-    {
-        $document->loadMissing('documentType');
-
-        if (!$document->documentType || !$document->file_path) {
-            return;
-        }
-
-        $extension = pathinfo($document->file_path, PATHINFO_EXTENSION);
-
-        [$folder, $fileName] = CustomerFileNamingService::build($customer, $document->documentType, $document->notes, $extension);
-        $newPath = "{$folder}/{$fileName}";
-
-        if ($newPath === $document->file_path) {
-            return;
-        }
-
-        if (Storage::disk('public')->exists($document->file_path)) {
-            Storage::disk('public')->move($document->file_path, $newPath);
-        }
-
-        $document->update(['file_path' => $newPath, 'file_name' => $fileName]);
     }
 
     public function destroy(Request $request, Customer $customer, CustomerDocument $document)
@@ -178,10 +150,7 @@ class CustomerDocumentController extends Controller
             return $response;
         }
 
-        if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
-            Storage::disk('public')->delete($document->file_path);
-        }
-
+        $document->deleteFileIfUnreferenced();
         $document->delete();
 
         return response()->json(null, 204);
@@ -205,6 +174,7 @@ class CustomerDocumentController extends Controller
             'file_name'        => $document->file_name,
             'file_path'        => $document->file_path,
             'url'              => $document->file_path ? Storage::disk('public')->url($document->file_path) : null,
+            'file_exists'      => $document->fileExists(),
             'uploaded_at'      => optional($document->uploaded_at)->toISOString(),
             'uploaded_by'      => $document->uploadedBy ? [
                 'id'   => $document->uploadedBy->id,

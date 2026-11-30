@@ -6,6 +6,7 @@ import AccountSettingsModal from '@/components/SystemDesign/Dialog/AccountSettin
 import { useAccount } from '@/composables/useAccount'
 import { useImpersonation } from '@/composables/useImpersonation'
 import { useAuthStore } from '@/stores/auth'
+import { identityInitials } from '@/stores/identitySwitch'
 import defaultLogoUrl from '@/assets/images/logo-tds-1.png'
 import agenLogoUrl from '@/assets/images/logo-proenergi.png'
 
@@ -37,7 +38,7 @@ const showSettingsModal = ref(false)
       class="flex items-center gap-3 intro-x"
       :title="isImpersonating ? 'Sedang impersonate' : undefined"
     >
-      <div v-if="showUserInfo" class="text-right block">
+      <div v-if="showUserInfo" data-identity-name class="text-right block">
         <div class="text-sm font-medium text-slate-700 dark:text-slate-200 leading-tight">
           {{ userName }}
         </div>
@@ -46,12 +47,15 @@ const showSettingsModal = ref(false)
         </div>
       </div>
 
-      <div class="relative shrink-0">
+      <div data-identity-avatar class="relative shrink-0">
         <div
           class="flex items-center justify-center overflow-hidden rounded-full shadow-lg zoom-in h-10 w-10"
-          :class="isImpersonating && 'ring-2 ring-amber-400 ring-offset-2'"
+          :class="isImpersonating && 'ring-2 ring-amber-400 ring-offset-2 bg-amber-500'"
         >
-          <img alt="Application Logo" class="h-full w-full object-contain" :src="currentLogo" />
+          <span v-if="isImpersonating" class="text-body-strong !text-white" aria-hidden="true">
+            {{ identityInitials(userName) }}
+          </span>
+          <img v-else alt="Application Logo" class="h-full w-full object-contain" :src="currentLogo" />
         </div>
         <span
           v-if="isImpersonating"

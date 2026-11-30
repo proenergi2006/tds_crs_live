@@ -48,7 +48,7 @@ defineProps<{
         <div>
           <div class="text-overline">{{ label }}</div>
           <div class="mt-1 num-lg">{{ value }}</div>
-          <div v-if="description" class="text-body text-xs">{{ description }}</div>
+          <div v-if="description" class="text-caption">{{ description }}</div>
         </div>
         <div class="flex justify-center items-center rounded-xl w-9 h-9 shrink-0" :class="iconClass">
           <Lucide :icon="icon" class="w-4 h-4" />

@@ -5,7 +5,7 @@ import { helpers, required } from "@vuelidate/validators";
 
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
-import CurrencyField from "@/components/SystemDesign/Form/CurrencyField.vue";
+import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
 import { FormLabel, FormSelect, FormSwitch, FormTextarea } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
@@ -284,10 +284,10 @@ async function submitForm() {
           }}</small>
       </div>
 
-      <CurrencyField id="tariff-rate" v-model="form.rate" label="COGS Transport/m³" required
+      <NumberField format="currency" id="tariff-rate" v-model="form.rate" label="COGS Transport/m³" required
         :error="getFieldError('rate')" />
 
-      <CurrencyField id="tariff-margin" :model-value="form.margin" label="Margin/m³" placeholder="Belum diisi"
+      <NumberField format="currency" id="tariff-margin" :model-value="form.margin" label="Margin/m³" placeholder="Belum diisi"
         :error="getFieldError('margin')" @update:model-value="(v) => (form.margin = v)" />
 
       <div>

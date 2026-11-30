@@ -9,37 +9,30 @@ use App\Http\Responses\ApiResponse;
 use App\Models\PoCustomer;
 use App\Models\PoCustomerUnblockRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class PoCustomerUnblockRequestController extends Controller
 {
-    private const APPROVAL_STEP_RELATIONS = [
+    private const REQUESTER_RELATIONS = [
         'requestedBy:id,name,primary_role_id',
         'requestedBy.primaryRole:id,name',
-        'latestDocumentApproval.steps.templateStep:id_step,step_name,step_order,id_role',
-        'latestDocumentApproval.steps.actor:id,name',
     ];
 
     public function store(
         StoreRequest $request,
-        PoCustomer $poc,
+        PoCustomer $poCustomer,
         SubmitPoCustomerUnblockRequestAction $action
     ): JsonResponse {
-        $this->authorize('submitSalesConfirmation', $poc);
-
-        $user = $request->user();
+        $this->authorize('submitSalesConfirmation', $poCustomer);
 
         $unblockRequest = $action->execute(
-            $poc,
+            $poCustomer,
             $request->validated(),
             $request->file('attachments', []),
-            $user->id,
-            $user->name ?? 'system',
-            $request->ip()
+            $request->user()
         );
 
-        $unblockRequest->load(self::APPROVAL_STEP_RELATIONS);
+        $unblockRequest->load(self::REQUESTER_RELATIONS);
 
         return ApiResponse::success(
             $this->formatUnblockRequest($unblockRequest),
@@ -48,27 +41,23 @@ class PoCustomerUnblockRequestController extends Controller
         );
     }
 
-    public function unblockContext(Request $request, PoCustomer $poc): JsonResponse
+    public function unblockContext(PoCustomer $poCustomer): JsonResponse
     {
-        $this->authorize('viewUnblockContext', $poc);
+        $this->authorize('viewUnblockContext', $poCustomer);
 
-        $po = $poc->load([
+        $poCustomer->load([
             'customer:id_customer,customer_code,company_name',
             'customer.latestApprovedVerification',
             'customer.adminArnya',
             'items',
         ]);
 
-        $activeRequest = $po->activeUnblockRequest();
-        $activeRequest?->load(self::APPROVAL_STEP_RELATIONS);
-
         return ApiResponse::success(
             [
-                'po' => array_merge($this->formatPoSummary($po), [
-                    'status_key'   => $po->status_key,
-                    'status_label' => $po->status_label,
+                'po_customer' => array_merge($this->formatPoCustomerSummary($poCustomer), [
+                    'status_key'   => $poCustomer->status_key,
+                    'status_label' => $poCustomer->status_label,
                 ]),
-                'active_request' => $activeRequest ? $this->formatUnblockRequest($activeRequest) : null,
             ],
             'Konteks Unblock berhasil dimuat.'
         );
@@ -76,34 +65,21 @@ class PoCustomerUnblockRequestController extends Controller
 
     private function formatUnblockRequest(PoCustomerUnblockRequest $unblockRequest): array
     {
-        $cycle = $unblockRequest->latestDocumentApproval;
-
         return [
-            'id'           => $unblockRequest->id,
-            'id_poc'       => $unblockRequest->id_poc,
-            'reason'       => $unblockRequest->reason,
-            'attachments'  => $this->formatAttachments($unblockRequest->attachments ?? []),
-            'status'       => $unblockRequest->status?->value,
-            'status_label' => $unblockRequest->status?->label(),
-            'requested_by' => $unblockRequest->requestedBy
+            'id'             => $unblockRequest->id,
+            'po_customer_id' => $unblockRequest->po_customer_id,
+            'reason'         => $unblockRequest->reason,
+            'attachments'    => $this->formatAttachments($unblockRequest->attachments ?? []),
+            'status'         => $unblockRequest->status?->value,
+            'status_label'   => $unblockRequest->status?->label(),
+            'requested_by'   => $unblockRequest->requestedBy
                 ? [
                     'id'        => $unblockRequest->requestedBy->id,
                     'name'      => $unblockRequest->requestedBy->name,
                     'role_name' => $unblockRequest->requestedBy->primaryRole?->name,
                 ]
                 : null,
-            'created_at'   => optional($unblockRequest->created_at)->toISOString(),
-            'approval'     => $cycle ? [
-                'current_step_order' => $cycle->current_step_order,
-                'steps'              => $cycle->steps->sortBy('step_order')->map(fn ($step) => [
-                    'step_order'    => $step->step_order,
-                    'step_name'     => $step->templateStep->step_name ?? null,
-                    'status'        => $step->status?->value,
-                    'actor_name'    => $step->actor->name ?? null,
-                    'acted_at'      => optional($step->acted_at)->toISOString(),
-                    'decision_note' => $step->decision_note,
-                ])->values(),
-            ] : null,
+            'created_at'     => optional($unblockRequest->created_at)->toISOString(),
         ];
     }
 
@@ -119,22 +95,21 @@ class PoCustomerUnblockRequestController extends Controller
         }, $attachments);
     }
 
-    private function formatPoSummary(?PoCustomer $po): array
+    private function formatPoCustomerSummary(PoCustomer $poCustomer): array
     {
-        $creditLimit = (float) ($po?->customer?->current_credit_limit ?? 0);
-        $exposure    = (float) ($po?->customer?->adminArnya?->total_ar ?? 0);
+        $position = $poCustomer->creditPosition();
 
         return [
-            'id_poc'    => $po?->id_poc,
-            'nomor_poc' => $po?->nomor_poc,
-            'customer'  => [
-                'customer_code' => $po?->customer?->customer_code,
-                'company_name'  => $po?->customer?->company_name,
+            'id'                 => $poCustomer->id,
+            'customer_po_number' => $poCustomer->customer_po_number,
+            'customer'           => [
+                'customer_code' => $poCustomer->customer?->customer_code,
+                'company_name'  => $poCustomer->customer?->company_name,
             ],
-            'nilai_order'          => $po?->orderValueWithPpn() ?? 0.0,
-            'current_credit_limit' => $creditLimit,
-            'exposure'             => $exposure,
-            'headroom'             => $creditLimit - $exposure,
+            'nilai_order'          => $position['order_value'],
+            'current_credit_limit' => $position['limit'],
+            'exposure'             => $position['ar_outstanding'],
+            'headroom'             => $position['headroom'],
         ];
     }
 }

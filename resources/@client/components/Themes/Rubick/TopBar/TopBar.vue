@@ -1,3 +1,31 @@
+<template>
+  <div
+    class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-slate-200/70 bg-transparent dark:bg-darkmode-700 md:px-6">
+    <button type="button"
+      class="mr-3 hidden h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-700 xl:flex"
+      :aria-label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="emit('toggle-sidebar-collapse')">
+      <Lucide :icon="isSidebarCollapsed ? 'PanelRightOpen' : 'PanelLeftClose'" class="h-5 w-5" />
+    </button>
+
+    <Breadcrumb class="hidden mr-auto -intro-x sm:flex">
+      <Breadcrumb.Link v-for="(item, index) in breadcrumbs" :key="`${item.title}-${index}`" :to="item.to"
+        :active="item.active" :disabled="item.disabled">
+        {{ item.title }}
+      </Breadcrumb.Link>
+    </Breadcrumb>
+
+    <div class="ml-auto flex items-center gap-3">
+      <div class="flex items-center gap-2 intro-x">
+      </div>
+
+      <!-- Divider Vertikal -->
+      <div class="hidden h-8 w-px bg-slate-200 dark:bg-darkmode-400 sm:block" />
+
+      <AccountMenu />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import Lucide from "@/components/Base/Lucide";
@@ -84,15 +112,16 @@ function getInternalRouteTitle() {
     return route.meta.breadcrumbTitle
   }
 
-  if (typeof route.meta.title === 'string') {
-    return route.meta.title
-  }
-
   const segments = route.path.replace(/\/+$/, '').split('/').filter(Boolean)
   const lastSegment = segments[segments.length - 1]
 
   if (lastSegment === 'create') return 'Tambah'
   if (lastSegment === 'edit') return 'Edit'
+  if (route.params.id !== undefined) return 'Detail'
+
+  if (typeof route.meta.title === 'string') {
+    return route.meta.title
+  }
 
   return ''
 }
@@ -100,16 +129,17 @@ function getInternalRouteTitle() {
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const routeName = String(route.name || '')
   const chain = findMenuChain(menuStore.menu('side-menu'), routeName)
+  const destination = chain[chain.length - 1]
   const items: BreadcrumbItem[] = []
 
-  chain.forEach(item => {
+  if (destination) {
     items.push({
-      title: item.title,
-      to: resolveMenuTo(item),
+      title: destination.title,
+      to: resolveMenuTo(destination),
     })
-  })
+  }
 
-  const routeMatchesMenu = chain.some(item => item.pageName === routeName)
+  const routeMatchesMenu = destination?.pageName === routeName
   const internalRouteTitle = getInternalRouteTitle()
 
   if (!routeMatchesMenu && internalRouteTitle) {
@@ -132,31 +162,3 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   }))
 })
 </script>
-
-<template>
-  <div
-    class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-slate-200 bg-slate-100 dark:bg-darkmode-700 md:px-6">
-    <button type="button"
-      class="mr-3 hidden h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-700 xl:flex"
-      :aria-label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="emit('toggle-sidebar-collapse')">
-      <Lucide :icon="isSidebarCollapsed ? 'PanelRightOpen' : 'PanelLeftClose'" class="h-5 w-5" />
-    </button>
-
-    <Breadcrumb class="hidden mr-auto -intro-x sm:flex">
-      <Breadcrumb.Link v-for="(item, index) in breadcrumbs" :key="`${item.title}-${index}`" :to="item.to"
-        :active="item.active" :disabled="item.disabled">
-        {{ item.title }}
-      </Breadcrumb.Link>
-    </Breadcrumb>
-
-    <div class="ml-auto flex items-center gap-3">
-      <div class="flex items-center gap-2 intro-x">
-      </div>
-
-      <!-- Divider Vertikal -->
-      <div class="hidden h-8 w-px bg-slate-200 dark:bg-darkmode-400 sm:block" />
-
-      <AccountMenu />
-    </div>
-  </div>
-</template>

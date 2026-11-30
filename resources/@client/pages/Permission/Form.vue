@@ -1,3 +1,62 @@
+<template>
+  <FormModal :open="open" :title="modalTitle" :description="modalDescription" :loading="loading" :error="formError"
+    :submit-text="submitText" :submit-icon="submitIcon" @close="$emit('close')" @submit="submitForm">
+    <div class="space-y-3">
+      <template v-if="mode === 'create'">
+        <div>
+          <FormLabel htmlFor="permission-name">Name
+            <RequiredAsterisk />
+          </FormLabel>
+          <FormInput id="permission-name" v-model="form.name" placeholder="produk-harga.create"
+            :class="v$.name.$error ? 'border-rose-500' : ''" />
+          <small class="text-caption text-slate-500">
+            Format: module.action — huruf kecil, angka, dan tanda hubung saja.
+          </small>
+          <small v-if="v$.name.$error" class="text-caption !text-rose-600 block">{{ getFieldError('name') }}</small>
+        </div>
+      </template>
+
+      <template v-else>
+        <div>
+          <FormLabel htmlFor="edit-permission-name">Name</FormLabel>
+          <div id="edit-permission-name" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-slate-600">
+            {{ form.name }}
+          </div>
+        </div>
+
+        <div>
+          <FormLabel htmlFor="edit-permission-guard">Guard Name</FormLabel>
+          <div id="edit-permission-guard" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-slate-600">
+            {{ form.guard_name || '-' }}
+          </div>
+        </div>
+      </template>
+
+      <div>
+        <FormLabel htmlFor="permission-module">Module
+          <RequiredAsterisk />
+        </FormLabel>
+        <TomSelect id="permission-module" v-model="form.module" class="w-full"
+          :class="v$.module.$error ? 'border-rose-500' : ''" :options="{
+            create: true,
+            placeholder: 'Pilih atau ketik module baru...',
+            dropdownParent: 'body' as const,
+          }">
+          <option v-for="m in moduleOptions" :key="m" :value="m">{{ m }}</option>
+        </TomSelect>
+        <small v-if="v$.module.$error" class="text-caption !text-rose-600">{{ getFieldError('module') }}</small>
+      </div>
+
+      <div>
+        <FormLabel htmlFor="permission-description">Deskripsi</FormLabel>
+        <FormTextarea id="permission-description" v-model="form.description" placeholder="Deskripsi"
+          :class="v$.description.$error ? 'border-rose-500' : ''" />
+        <small v-if="v$.description.$error" class="text-caption !text-rose-600">{{ getFieldError('description') }}</small>
+      </div>
+    </div>
+  </FormModal>
+</template>
+
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useVuelidate } from '@vuelidate/core'
@@ -170,62 +229,3 @@ async function submitForm() {
   }
 }
 </script>
-
-<template>
-  <FormModal :open="open" :title="modalTitle" :description="modalDescription" :loading="loading" :error="formError"
-    :submit-text="submitText" :submit-icon="submitIcon" @close="$emit('close')" @submit="submitForm">
-    <div class="space-y-3">
-      <template v-if="mode === 'create'">
-        <div>
-          <FormLabel htmlFor="permission-name">Name
-            <RequiredAsterisk />
-          </FormLabel>
-          <FormInput id="permission-name" v-model="form.name" placeholder="produk-harga.create"
-            :class="v$.name.$error ? 'border-rose-500' : ''" />
-          <small class="text-caption text-slate-500">
-            Format: module.action — huruf kecil, angka, dan tanda hubung saja.
-          </small>
-          <small v-if="v$.name.$error" class="text-caption !text-rose-600 block">{{ getFieldError('name') }}</small>
-        </div>
-      </template>
-
-      <template v-else>
-        <div>
-          <FormLabel htmlFor="edit-permission-name">Name</FormLabel>
-          <div id="edit-permission-name" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-sm text-slate-600">
-            {{ form.name }}
-          </div>
-        </div>
-
-        <div>
-          <FormLabel htmlFor="edit-permission-guard">Guard Name</FormLabel>
-          <div id="edit-permission-guard" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-sm text-slate-600">
-            {{ form.guard_name || '-' }}
-          </div>
-        </div>
-      </template>
-
-      <div>
-        <FormLabel htmlFor="permission-module">Module
-          <RequiredAsterisk />
-        </FormLabel>
-        <TomSelect id="permission-module" v-model="form.module" class="w-full"
-          :class="v$.module.$error ? 'border-rose-500' : ''" :options="{
-            create: true,
-            placeholder: 'Pilih atau ketik module baru...',
-            dropdownParent: 'body' as const,
-          }">
-          <option v-for="m in moduleOptions" :key="m" :value="m">{{ m }}</option>
-        </TomSelect>
-        <small v-if="v$.module.$error" class="text-caption !text-rose-600">{{ getFieldError('module') }}</small>
-      </div>
-
-      <div>
-        <FormLabel htmlFor="permission-description">Deskripsi</FormLabel>
-        <FormTextarea id="permission-description" v-model="form.description" placeholder="Deskripsi"
-          :class="v$.description.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.description.$error" class="text-caption !text-rose-600">{{ getFieldError('description') }}</small>
-      </div>
-    </div>
-  </FormModal>
-</template>

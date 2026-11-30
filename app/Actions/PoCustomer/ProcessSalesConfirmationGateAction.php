@@ -5,48 +5,44 @@ namespace App\Actions\PoCustomer;
 use App\Enums\PoCustomerPaymentType;
 use App\Enums\PoCustomerScProcessState;
 use App\Exceptions\BusinessRuleException;
-use App\Models\CustomerAdminArnya;
 use App\Models\PoCustomer;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class ProcessSalesConfirmationGateAction
 {
-    public function execute(PoCustomer $po, string $pic, ?string $ip): array
+    public function execute(PoCustomer $poCustomer, User $user): array
     {
-        return DB::transaction(function () use ($po, $pic, $ip) {
-            $locked = PoCustomer::whereKey($po->getKey())->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($poCustomer, $user) {
+            $locked = PoCustomer::whereKey($poCustomer->getKey())->lockForUpdate()->firstOrFail();
 
             $this->assertProcessable($locked);
 
-            $locked->load(['customer.latestApprovedVerification', 'items']);
+            $position = $locked->creditPosition();
 
-            $nilaiOrder = $locked->orderValueWithPpn();
-
-            if ($locked->tipe_bayar !== PoCustomerPaymentType::Credit) {
+            if ($locked->payment_type !== PoCustomerPaymentType::Credit) {
                 $creditLimit = null;
                 $exposure    = null;
                 $headroom    = null;
                 $state       = PoCustomerScProcessState::Cleared;
             } else {
-                $creditLimit = (float) ($locked->customer?->current_credit_limit ?? 0);
-                $arnya       = CustomerAdminArnya::where('id_customer', $locked->id_customer)->first();
-                $exposure    = (float) ($arnya?->total_ar ?? 0);
-                $headroom    = $creditLimit - $exposure;
-                $state       = $headroom >= $nilaiOrder
-                    ? PoCustomerScProcessState::Cleared
-                    : PoCustomerScProcessState::Blocked;
+                $creditLimit = $position['limit'];
+                $exposure    = $position['ar_outstanding'];
+                $headroom    = $position['headroom'];
+                $state       = $position['is_over_limit']
+                    ? PoCustomerScProcessState::Blocked
+                    : PoCustomerScProcessState::Cleared;
             }
 
             $locked->update([
                 'sc_process_state' => $state,
-                'lastupdate_time'  => now(),
-                'lastupdate_ip'    => $ip,
-                'lastupdate_by'    => $pic,
+                'returned_note'    => null,
+                'updated_by'       => $user->id,
             ]);
 
             return [
                 'sc_process_state'     => $state,
-                'nilai_order'          => $nilaiOrder,
+                'nilai_order'          => $position['order_value'],
                 'current_credit_limit' => $creditLimit,
                 'exposure'             => $exposure,
                 'headroom'             => $headroom,
@@ -54,14 +50,10 @@ class ProcessSalesConfirmationGateAction
         });
     }
 
-    private function assertProcessable(PoCustomer $po): void
+    private function assertProcessable(PoCustomer $poCustomer): void
     {
-        if ($po->sc_process_state === PoCustomerScProcessState::Cleared) {
-            throw new BusinessRuleException('PO Customer sudah lolos gerbang Sales Confirmation.');
-        }
-
-        if ($po->sc_process_state === PoCustomerScProcessState::Blocked && $po->activeUnblockRequest() !== null) {
-            throw new BusinessRuleException('Ada pengajuan Unblock yang masih diproses. Selesaikan dulu.');
+        if ($poCustomer->sc_process_state === PoCustomerScProcessState::Cleared) {
+            throw new BusinessRuleException('Limit kredit PO Customer ini sudah dinyatakan mencukupi.');
         }
     }
 }

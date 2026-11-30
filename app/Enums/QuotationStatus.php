@@ -13,9 +13,9 @@ enum QuotationStatus: string
     {
         return match ($this) {
             self::Draft               => 'Draft',
-            self::WaitingVerification => 'Menunggu Verifikasi',
-            self::Approved            => 'Disetujui',
-            self::Rejected            => 'Ditolak',
+            self::WaitingVerification => 'In Review',
+            self::Approved            => 'Approved',
+            self::Rejected            => 'Rejected',
         };
     }
 }

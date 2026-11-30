@@ -2,14 +2,20 @@
 
 namespace App\Actions\Admin;
 
+use App\Enums\ActivityEvent;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use App\Support\ImpersonationToken;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class LeaveImpersonationAction
 {
-    public function execute(User $impersonatedUser, PersonalAccessToken $currentToken, string $ip): array
+    public function __construct(private readonly ActivityRecorder $activity)
+    {
+    }
+
+    public function execute(User $impersonatedUser, PersonalAccessToken $currentToken): array
     {
         $adminId = ImpersonationToken::decode($currentToken->name);
 
@@ -23,19 +29,19 @@ class LeaveImpersonationAction
             abort(403, 'Sesi admin sudah tidak valid, silakan login ulang');
         }
 
-        // expiry diatur config('sanctum.expiration') + idle-check di AuthServiceProvider, gak perlu argumen expiry di sini
-        $adminToken = $admin->createToken('api_token');
+        $adminToken = DB::transaction(function () use ($admin, $currentToken, $impersonatedUser) {
+            $adminToken = $admin->createToken('api_token');
 
-        $currentToken->delete();
+            $currentToken->delete();
 
-        Log::warning('impersonation.leave', [
-            'admin_id'    => $admin->id,
-            'admin_name'  => $admin->name,
-            'target_id'   => $impersonatedUser->id,
-            'target_name' => $impersonatedUser->name,
-            'ip'          => $ip,
-            'at'          => now()->toISOString(),
-        ]);
+            $this->activity->record(
+                ActivityEvent::AuthImpersonationEnded,
+                properties: ['target' => ['id' => $impersonatedUser->id, 'name' => $impersonatedUser->name]],
+                actor: $admin
+            );
+
+            return $adminToken;
+        });
 
         return [
             'access_token' => $adminToken->plainTextToken,

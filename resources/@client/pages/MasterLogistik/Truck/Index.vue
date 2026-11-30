@@ -1,3 +1,86 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="Truck" description="Kelola data armada truck">
+        <template #action>
+          <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Data Baru
+          </Button>
+        </template>
+      </PageHeader>
+
+      <div>
+        <DataList min-width="1040px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
+          :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="7" :show-footer="true"
+          :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
+          :active-filter-count="activeFilterCount" search-placeholder="Cari truck..."
+          loading-text="Memuat data truck..." empty-description="Belum ada truck untuk ditampilkan."
+          @page-change="goToPage">
+          <template #filters="{ close }">
+            <div class="space-y-4 p-1">
+              <div>
+                <div class="px-3 pt-1 pb-2 text-overline">Transporter</div>
+
+                <TomSelect :model-value="filters.transporterId.value"
+                  @update:model-value="(val) => { setFilterTransporter(val as string); close() }"
+                  :options="{ placeholder: 'Cari transporter...', dropdownParent: 'body' }" class="w-full !box">
+                  <option value="">Semua Transporter</option>
+                  <option v-for="t in transporterOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+                </TomSelect>
+              </div>
+
+              <div class="pt-3 border-slate-100 border-t">
+                <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
+                  @click="resetFilters">
+                  Clear Filter
+                </Button>
+              </div>
+            </div>
+          </template>
+
+          <template #head>
+            <Table.Th class="w-16 text-center">No</Table.Th>
+            <Table.Th class="w-40">Plat Nomor</Table.Th>
+            <Table.Th>Transporter</Table.Th>
+            <Table.Th class="w-36">Jenis</Table.Th>
+            <Table.Th class="w-40">Kapasitas Maks</Table.Th>
+            <Table.Th class="w-36 text-center">Status</Table.Th>
+            <Table.Th class="w-36 text-center">Aksi</Table.Th>
+          </template>
+
+          <template #body>
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
+              <Table.Td class="num-sm text-center">{{ (table.currentPage.value - 1) * table.perPage.value + idx + 1
+                }}.</Table.Td>
+              <Table.Td><span class="line-clamp-2" :title="item.license_plate">{{ item.license_plate }}</span></Table.Td>
+              <Table.Td><span class="line-clamp-2" :title="item.transporter?.company_name ?? ''">{{ item.transporter?.company_name ?? "-" }}</span></Table.Td>
+              <Table.Td><span class="line-clamp-2" :title="item.type">{{ item.type }}</span></Table.Td>
+              <Table.Td class="num-sm">{{ formatNumber(item.max_capacity) }}</Table.Td>
+              <Table.Td class="text-center">
+                <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                  {{ item.is_active ? "Active" : "Inactive" }}
+                </Badge>
+              </Table.Td>
+              <Table.Td class="text-center">
+                <RowActions
+                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+              </Table.Td>
+            </Table.Tr>
+          </template>
+        </DataList>
+      </div>
+
+      <TruckFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value" :item="formModal.selectedItem.value"
+        @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
+
+      <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Truck" :loading="deleteDialog.isLoading.value"
+        @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { debounce } from "lodash";
@@ -8,6 +91,7 @@ import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
@@ -135,6 +219,7 @@ function openEdit(item: Truck) {
 function handleFormSuccess(data: Truck, mode: FormMode) {
   syncRow(data, mode);
   formModal.isOpen.value = false;
+  fetchData();
 }
 
 function syncRow(data: Truck, mode: FormMode) {
@@ -176,93 +261,3 @@ async function submitDelete() {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="Truck" description="Kelola data armada truck">
-        <template #action>
-          <Button variant="white" class="inline-flex items-center gap-2" @click="openCreate">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Data Baru
-          </Button>
-        </template>
-      </PageHeader>
-
-      <div>
-        <DataList v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="7" :show-footer="true"
-          :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
-          :active-filter-count="activeFilterCount" search-placeholder="Cari truck..."
-          loading-text="Memuat data truck..." empty-description="Belum ada truck untuk ditampilkan."
-          @page-change="goToPage">
-          <template #filters="{ close }">
-            <div class="space-y-4 p-1">
-              <div>
-                <div class="px-3 pt-1 pb-2 text-overline">Transporter</div>
-
-                <TomSelect :model-value="filters.transporterId.value"
-                  @update:model-value="(val) => { setFilterTransporter(val as string); close() }"
-                  :options="{ placeholder: 'Cari transporter...', dropdownParent: 'body' }" class="w-full !box">
-                  <option value="">Semua Transporter</option>
-                  <option v-for="t in transporterOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
-                </TomSelect>
-              </div>
-
-              <div class="pt-3 border-slate-100 border-t">
-                <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-                  @click="resetFilters">
-                  Clear Filter
-                </Button>
-              </div>
-            </div>
-          </template>
-
-          <template #head>
-            <Table.Th class="w-12">No</Table.Th>
-            <Table.Th>Plat Nomor</Table.Th>
-            <Table.Th>Transporter</Table.Th>
-            <Table.Th>Jenis</Table.Th>
-            <Table.Th>Kapasitas Maks</Table.Th>
-            <Table.Th class="text-center">Status</Table.Th>
-            <Table.Th class="text-center">Aksi</Table.Th>
-          </template>
-
-          <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
-              <Table.Td class="num-sm text-center">{{ (table.currentPage.value - 1) * table.perPage.value + idx + 1
-                }}.</Table.Td>
-              <Table.Td>{{ item.license_plate }}</Table.Td>
-              <Table.Td>{{ item.transporter?.company_name ?? "-" }}</Table.Td>
-              <Table.Td>{{ item.type }}</Table.Td>
-              <Table.Td class="num-sm">{{ formatNumber(item.max_capacity) }}</Table.Td>
-              <Table.Td class="text-center">
-                <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
-                  {{ item.is_active ? "Active" : "Inactive" }}
-                </Badge>
-              </Table.Td>
-              <Table.Td class="text-center">
-                <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Edit"
-                    @click.prevent="openEdit(item)">
-                    <Lucide icon="Edit" class="w-4 h-4" />
-                  </Button>
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="confirmDelete(item.id)">
-                    <Lucide icon="Trash2" class="w-4 h-4" />
-                  </Button>
-                </div>
-              </Table.Td>
-            </Table.Tr>
-          </template>
-        </DataList>
-      </div>
-
-      <TruckFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value" :item="formModal.selectedItem.value"
-        @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
-
-      <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Truck" :loading="deleteDialog.isLoading.value"
-        @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
-    </div>
-  </div>
-</template>

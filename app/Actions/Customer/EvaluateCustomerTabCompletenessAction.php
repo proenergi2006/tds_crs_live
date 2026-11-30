@@ -12,6 +12,7 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerLcr;
 use App\Models\CustomerReview;
+use Illuminate\Support\Collection;
 
 class EvaluateCustomerTabCompletenessAction
 {
@@ -27,39 +28,40 @@ class EvaluateCustomerTabCompletenessAction
 
     public function summary(Customer $customer): array
     {
-        $statuses = $this->evaluate($customer);
+        $evaluation = $this->evaluate($customer);
 
         return [
-            'tab_completeness' => $this->toBooleans($statuses),
-            'tab_status' => $this->toValues($statuses),
+            'tab_completeness' => $this->toBooleans($evaluation),
+            'tab_status' => $this->toValues($evaluation),
+            'tab_missing' => collect($evaluation)->map(fn (array $tab) => $tab['missing'])->all(),
         ];
     }
 
     private function evaluate(Customer $customer): array
     {
         return [
-            'data_customer' => $this->dataCustomerStatus($customer),
-            'review' => $this->reviewStatus($customer),
-            'credit' => $this->creditStatus($customer),
-            'lcr' => $this->lcrStatus($customer),
+            'data_customer' => $this->dataCustomerTab($customer),
+            'review' => $this->reviewTab($customer),
+            'credit' => $this->creditTab($customer),
+            'lcr' => $this->lcrTab($customer),
         ];
     }
 
-    private function toBooleans(array $statuses): array
+    private function toBooleans(array $evaluation): array
     {
-        return collect($statuses)
-            ->map(fn (CustomerTabStatus $status) => $status === CustomerTabStatus::Complete)
+        return collect($evaluation)
+            ->map(fn (array $tab) => $tab['status'] === CustomerTabStatus::Complete)
             ->all();
     }
 
-    private function toValues(array $statuses): array
+    private function toValues(array $evaluation): array
     {
-        return collect($statuses)
-            ->map(fn (CustomerTabStatus $status) => $status->value)
+        return collect($evaluation)
+            ->map(fn (array $tab) => $tab['status']->value)
             ->all();
     }
 
-    private function dataCustomerStatus(Customer $customer): CustomerTabStatus
+    private function dataCustomerTab(Customer $customer): array
     {
         $corporateFilled = collect([
             $customer->company_name,
@@ -89,12 +91,21 @@ class EvaluateCustomerTabCompletenessAction
 
         $documentsFilled = collect(['nib', 'npwp'])->every(function (string $code) use ($customer) {
             $doc = $customer->documents->first(fn ($d) => $d->documentType?->code === $code);
-            return $doc && filled($doc->file_path) && filled($doc->document_number);
+            return $doc && $doc->fileExists() && filled($doc->document_number);
         });
 
-        $complete = $corporateFilled && $addressFilled && $paymentFilled && $contactFilled && $documentsFilled;
+        $missing = collect([
+            'corporate' => $corporateFilled,
+            'address' => $addressFilled,
+            'payment' => (bool) $paymentFilled,
+            'contact' => $contactFilled,
+            'documents' => $documentsFilled,
+        ])->reject(fn (bool $filled) => $filled)->keys()->all();
 
-        return $complete ? CustomerTabStatus::Complete : CustomerTabStatus::Empty;
+        return [
+            'status' => $missing === [] ? CustomerTabStatus::Complete : CustomerTabStatus::Empty,
+            'missing' => $missing,
+        ];
     }
 
     private function addressComplete(?CustomerAddress $address): bool
@@ -113,24 +124,26 @@ class EvaluateCustomerTabCompletenessAction
         ])->every(fn ($v) => filled($v));
     }
 
-    private function reviewStatus(Customer $customer): CustomerTabStatus
+    private function reviewTab(Customer $customer): array
     {
-        $review = CustomerReview::where('id_customer', $customer->id_customer)->first();
-        if (!$review) {
-            return CustomerTabStatus::Empty;
-        }
+        $review = $customer->relationLoaded('review')
+            ? $customer->review
+            : CustomerReview::where('id_customer', $customer->id_customer)->first();
 
-        $answeredCodes = collect($review->review_answers ?? [])
+        $answeredCodes = collect($review?->review_answers ?? [])
             ->filter(fn (array $item) => isset($item['answer']) && $item['answer'] !== '')
             ->pluck('question_code');
 
-        $complete = collect(CustomerReviewQuestionCode::cases())
+        $complete = $review && collect(CustomerReviewQuestionCode::cases())
             ->every(fn (CustomerReviewQuestionCode $code) => $answeredCodes->contains($code->value));
 
-        return $complete ? CustomerTabStatus::Complete : CustomerTabStatus::Empty;
+        return [
+            'status' => $complete ? CustomerTabStatus::Complete : CustomerTabStatus::Empty,
+            'missing' => $complete ? [] : ['review_answers'],
+        ];
     }
 
-    private function creditStatus(Customer $customer): CustomerTabStatus
+    private function creditTab(Customer $customer): array
     {
         $request = $customer->creditRequest;
 
@@ -141,36 +154,53 @@ class EvaluateCustomerTabCompletenessAction
             && $request->product_category !== null;
 
         if (!$dataFilled) {
-            return CustomerTabStatus::Empty;
+            return ['status' => CustomerTabStatus::Empty, 'missing' => ['credit_request']];
         }
 
-        return match ($customer->latestVerification?->status) {
+        $status = match ($customer->latestVerification?->status) {
             CustomerVerificationStatus::Approved => CustomerTabStatus::Complete,
             CustomerVerificationStatus::Rejected => CustomerTabStatus::Rejected,
             default => CustomerTabStatus::InProgress,
         };
+
+        return ['status' => $status, 'missing' => []];
     }
 
-    private function lcrStatus(Customer $customer): CustomerTabStatus
+    private function lcrSitesWithApproval(Customer $customer): Collection
     {
-        $sites = $customer->lcr()->with('latestDocumentApproval')->get();
+        if ($customer->relationLoaded('lcr')
+            && $customer->lcr->every(fn (CustomerLcr $site) => $site->relationLoaded('latestDocumentApproval'))) {
+            return $customer->lcr;
+        }
+
+        return $customer->lcr()->with('latestDocumentApproval')->get();
+    }
+
+    private function lcrTab(Customer $customer): array
+    {
+        $sites = $this->lcrSitesWithApproval($customer);
 
         if ($sites->isEmpty()) {
-            return CustomerTabStatus::Empty;
+            return ['status' => CustomerTabStatus::Empty, 'missing' => ['lcr_sites']];
         }
 
         $anyRejected = $sites->contains(
             fn (CustomerLcr $site) => $site->latestDocumentApproval?->status === DocumentApprovalStatus::Rejected
         );
 
-        if ($anyRejected) {
-            return CustomerTabStatus::Rejected;
-        }
-
         $allApproved = $sites->every(
             fn (CustomerLcr $site) => $site->latestDocumentApproval?->status === DocumentApprovalStatus::Approved
         );
 
-        return $allApproved ? CustomerTabStatus::Complete : CustomerTabStatus::InProgress;
+        $status = match (true) {
+            $anyRejected => CustomerTabStatus::Rejected,
+            $allApproved => CustomerTabStatus::Complete,
+            default => CustomerTabStatus::InProgress,
+        };
+
+        return [
+            'status' => $status,
+            'missing' => $allApproved ? [] : ['lcr_approval'],
+        ];
     }
 }

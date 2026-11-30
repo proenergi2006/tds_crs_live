@@ -189,7 +189,7 @@ class SubmitCustomerOnboardingAction
             ->each(fn (CustomerDocument $old) => $this->deleteDocumentFile($old));
 
         [$folder, $fileName] = CustomerFileNamingService::build($customer, $type, null, $file->getClientOriginalExtension());
-        $path = $file->storeAs($folder, $fileName, 'public');
+        $path = Storage::disk('public')->putFile($folder, $file);
 
         CustomerDocument::create([
             'id_customer'      => $customer->id_customer,
@@ -205,7 +205,7 @@ class SubmitCustomerOnboardingAction
     private function storeFreeFormDocument(Customer $customer, string $label, UploadedFile $file): void
     {
         [$folder, $fileName] = CustomerFileNamingService::buildFreeForm($customer, $label, $file->getClientOriginalExtension());
-        $path = $file->storeAs($folder, $fileName, 'public');
+        $path = Storage::disk('public')->putFile($folder, $file);
 
         CustomerDocument::create([
             'id_customer'      => $customer->id_customer,
@@ -233,10 +233,7 @@ class SubmitCustomerOnboardingAction
 
     private function deleteDocumentFile(CustomerDocument $document): void
     {
-        if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
-            Storage::disk('public')->delete($document->file_path);
-        }
-
+        $document->deleteFileIfUnreferenced();
         $document->delete();
     }
 }

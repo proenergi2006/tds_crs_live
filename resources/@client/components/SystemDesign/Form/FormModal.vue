@@ -1,63 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue';
-
-import Button from '@/components/Base/Button';
-import Lucide from '@/components/Base/Lucide';
-import { Dialog } from '@/components/Base/Headless';
-import { Icon } from '@/components/Base/Lucide/Lucide.vue';
-
-type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
-
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    title: string;
-    description?: string;
-    loading?: boolean;
-    error?: string | null;
-    size?: ModalSize;
-    submitText?: string;
-    cancelText?: string;
-    submitIcon?: Icon;
-    closeOnLoading?: boolean;
-    submitDisabled?: boolean;
-  }>(),
-  {
-    loading: false,
-    error: null,
-    size: 'md',
-    submitText: 'Simpan',
-    cancelText: 'Batal',
-    submitIcon: 'Save',
-    closeOnLoading: false,
-    submitDisabled: false,
-  },
-);
-
-const emit = defineEmits<{
-  (e: 'close'): void;
-  (e: 'submit'): void;
-}>();
-
-const sizeClass = computed(() => {
-  return {
-    sm: 'sm:w-[420px]',
-    md: 'sm:w-[560px]',
-    lg: 'sm:w-[90%] lg:w-[760px]',
-    xl: 'sm:w-[90%] lg:w-[960px]',
-    xxl: 'sm:w-[90%] lg:w-[1260px]',
-  }[props.size];
-});
-
-const dialogSize = computed(() => (props.size === 'xxl' ? 'xl' : props.size));
-
-function handleClose() {
-  if (props.loading && !props.closeOnLoading) return;
-
-  emit('close');
-}
-</script>
-
 <template>
   <Dialog :open="open" :size="dialogSize" @close="handleClose">
     <Dialog.Panel :class="['overflow-hidden p-0', sizeClass]">
@@ -87,14 +27,25 @@ function handleClose() {
         <slot />
       </Dialog.Description>
 
-      <Dialog.Footer class="px-6 py-4 border-slate-200 border-t">
-        <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2 mr-2"
+      <Dialog.Footer class="flex items-center gap-2 px-6 py-4 border-slate-200 border-t">
+        <div v-if="isBlocked" class="flex flex-1 items-center gap-1.5 min-w-0 text-caption text-left" aria-live="polite">
+          <Lucide icon="Info" class="w-4 h-4 text-slate-400 shrink-0" />
+          <span class="truncate">{{ submitBlockers[0] }}</span>
+          <Tippy v-if="submitBlockers.length > 1" :content="blockerTooltip" as="span"
+            class="inline-flex text-slate-400 hover:text-slate-600 cursor-help shrink-0">
+            <Lucide icon="HelpCircle" class="w-4 h-4" />
+          </Tippy>
+        </div>
+        <div v-else class="flex-1" />
+
+        <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2"
           :disabled="loading" @click="handleClose">
           <Lucide icon="X" class="w-4 h-4" />
           {{ cancelText }}
         </Button>
 
-        <Button type="button" variant="primary" class="inline-flex items-center gap-2" :disabled="loading || submitDisabled"
+        <Button type="button" variant="primary" class="inline-flex items-center gap-2"
+          :disabled="loading || submitDisabled || isBlocked"
           @click="$emit('submit')">
           <Lucide v-if="loading" icon="Loader2" class="w-4 h-4 animate-spin" />
           <Lucide v-else :icon="submitIcon" class="w-4 h-4" />
@@ -104,3 +55,70 @@ function handleClose() {
     </Dialog.Panel>
   </Dialog>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+
+import Button from '@/components/Base/Button';
+import Lucide from '@/components/Base/Lucide';
+import Tippy from '@/components/Base/Tippy';
+import { Dialog } from '@/components/Base/Headless';
+import { Icon } from '@/components/Base/Lucide/Lucide.vue';
+
+type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
+
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    title: string;
+    description?: string;
+    loading?: boolean;
+    error?: string | null;
+    size?: ModalSize;
+    submitText?: string;
+    cancelText?: string;
+    submitIcon?: Icon;
+    closeOnLoading?: boolean;
+    submitDisabled?: boolean;
+    submitBlockers?: string[];
+  }>(),
+  {
+    loading: false,
+    error: null,
+    size: 'md',
+    submitText: 'Simpan',
+    cancelText: 'Batal',
+    submitIcon: 'Save',
+    closeOnLoading: false,
+    submitDisabled: false,
+    submitBlockers: () => [],
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+  (e: 'submit'): void;
+}>();
+
+const sizeClass = computed(() => {
+  return {
+    sm: 'sm:w-[420px]',
+    md: 'sm:w-[560px]',
+    lg: 'sm:w-[90%] lg:w-[760px]',
+    xl: 'sm:w-[90%] lg:w-[960px]',
+    xxl: 'sm:w-[90%] lg:w-[1260px]',
+  }[props.size];
+});
+
+const dialogSize = computed(() => (props.size === 'xxl' ? 'xl' : props.size));
+
+const isBlocked = computed(() => props.submitBlockers.length > 0);
+
+const blockerTooltip = computed(() => props.submitBlockers.map(reason => `• ${reason}`).join('\n'));
+
+function handleClose() {
+  if (props.loading && !props.closeOnLoading) return;
+
+  emit('close');
+}
+</script>

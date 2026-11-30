@@ -2,18 +2,22 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\CustomerLcrVesselType;
 use App\Enums\CustomerLcrVesselUnloadingMethod;
 use App\Enums\SiteEnvironment;
 use App\Enums\StorageType;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
-class CustomerLcr extends Model
+class CustomerLcr extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'customer_lcr';
     protected $primaryKey = 'id_lcr';
     public $timestamps = false;
@@ -135,5 +139,13 @@ class CustomerLcr extends Model
             'lat' => (float) $this->latitude,
             'lng' => (float) $this->longitude,
         ];
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            $this->site_name,
+            $this->customer?->company_name,
+        ])) ?: 'LCR Customer #' . $this->getKey();
     }
 }

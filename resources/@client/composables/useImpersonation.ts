@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useAuthStore } from '@/stores/auth'
+import { useIdentitySwitchStore } from '@/stores/identitySwitch'
 
 function formatRemaining(expiresAt: string, nowMs: number): string {
   const diffMs = new Date(expiresAt).getTime() - nowMs
@@ -15,8 +15,8 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
 }
 
 export function useImpersonation() {
-  const router = useRouter()
   const auth = useAuthStore()
+  const identitySwitch = useIdentitySwitchStore()
   const { error } = useNotification()
 
   const leaveLoading = ref(false)
@@ -36,10 +36,13 @@ export function useImpersonation() {
   async function leaveImpersonation() {
     leaveLoading.value = true
     try {
-      const { data } = await axios.post('/api/impersonate/leave')
-
-      auth.setToken(data.access_token)
-      window.location.href = router.resolve({ name: 'dashboard-overview-1' }).href
+      await identitySwitch.run({
+        direction: 'leave',
+        requestToken: async () => {
+          const { data } = await axios.post('/api/impersonate/leave')
+          return data.access_token
+        },
+      })
     } catch (e: any) {
       error('Gagal', e.response?.data?.message || 'Gagal kembali ke akun admin')
     } finally {

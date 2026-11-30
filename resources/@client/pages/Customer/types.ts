@@ -16,6 +16,7 @@ export interface CustomerDocumentRecord {
   file_name: string
   file_path: string
   url: string | null
+  file_exists: boolean
   uploaded_at: string | null
   uploaded_by: { id: number; name: string } | null
 }

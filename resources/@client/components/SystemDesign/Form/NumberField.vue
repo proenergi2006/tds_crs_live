@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { FormInput, FormLabel } from '@/components/Base/Form'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 
+// format="currency": bilangan bulat, prefix "Rp", nilai dari API seperti "1000.00" dibaca 1000.
+// nullable: isian kosong tetap kosong (emit null) dan 0 tetap tampil "0".
+// Tanpa nullable, kosong dianggap 0 dan 0 ditampilkan kosong.
 const props = withDefaults(
   defineProps<{
     modelValue: number | string | null;
+    format?: 'number' | 'currency';
+    nullable?: boolean;
     label?: string;
     placeholder?: string;
     error?: string;
@@ -18,8 +23,11 @@ const props = withDefaults(
     min?: number;
     max?: number;
     decimals?: number;
+    clamp?: boolean;
   }>(),
   {
+    format: 'number',
+    nullable: false,
     label: '',
     placeholder: '0',
     error: '',
@@ -31,65 +39,36 @@ const props = withDefaults(
     min: undefined,
     max: undefined,
     decimals: 2,
+    clamp: true,
   },
 )
 
+// Tipe emit tetap number agar handler di banyak halaman tidak berubah. Pada mode nullable,
+// nilai kosong dikirim sebagai null; pemanggil nullable mendeklarasikan modelValue number | null.
 const emit = defineEmits<{
   (e: 'update:modelValue', value: number): void;
 }>()
 
+function emitEmpty() {
+  emit('update:modelValue', null as unknown as number)
+}
+
+const isCurrency = computed(() => props.format === 'currency')
+const resolvedPrefix = computed(() => props.prefix || (isCurrency.value ? 'Rp' : ''))
+const resolvedDecimals = computed(() => (isCurrency.value ? 0 : props.decimals))
+
 const displayValue = ref('')
-const prefixRef = ref<HTMLElement | null>(null);
-const suffixRef = ref<HTMLElement | null>(null);
-const prefixWidth = ref(0);
-const suffixWidth = ref(0);
-
-let prefixObserver: ResizeObserver | null = null;
-let suffixObserver: ResizeObserver | null = null;
-
-const inputPaddingLeft = computed<string | undefined>(() =>
-  props.prefix && prefixWidth.value > 0 ? `${prefixWidth.value + 8}px` : undefined,
-);
-const inputPaddingRight = computed<string | undefined>(() =>
-  props.suffix && suffixWidth.value > 0 ? `${suffixWidth.value + 8}px` : undefined,
-);
-
 watch(
   () => props.modelValue,
   value => {
-    const isDisplayValueInSync = parseNumber(displayValue.value) === toNumber(value)
-    if (!isDisplayValueInSync) {
+    const sameNumber = parseNumber(displayValue.value) === toNumber(value)
+    const sameEmptiness = !props.nullable || (displayValue.value === '') === isEmpty(value)
+    if (!(sameNumber && sameEmptiness)) {
       displayValue.value = isEmpty(value) ? '' : formatDisplay(toNumber(value))
     }
   },
   { immediate: true },
 )
-
-watch(
-  () => props.prefix,
-  async () => {
-    await nextTick();
-    observePrefix();
-  },
-);
-
-watch(
-  () => props.suffix,
-  async () => {
-    await nextTick();
-    observeSuffix();
-  },
-);
-
-onMounted(() => {
-  observePrefix();
-  observeSuffix();
-});
-
-onBeforeUnmount(() => {
-  prefixObserver?.disconnect();
-  suffixObserver?.disconnect();
-});
 
 function isEmpty(value: unknown) {
   return value === null || value === undefined || value === ''
@@ -97,8 +76,17 @@ function isEmpty(value: unknown) {
 
 function toNumber(value: unknown): number {
   if (isEmpty(value)) return 0
-  const n = typeof value === 'number' ? value : parseNumber(String(value))
-  return Number.isFinite(n) ? n : 0
+  if (typeof value === 'number') return Number.isFinite(value) ? (isCurrency.value ? Math.trunc(value) : value) : 0
+
+  const text = String(value).trim()
+
+  if (isCurrency.value) {
+    if (/^\d+\.\d{1,2}$/.test(text)) return Math.trunc(Number.parseFloat(text))
+    const digits = text.replace(/[^\d]/g, '')
+    return digits ? Number.parseInt(digits, 10) : 0
+  }
+
+  return parseNumber(text)
 }
 
 function parseNumber(text: string): number {
@@ -130,12 +118,12 @@ function sanitize(raw: string): string {
 
   const intPart = stripLeadingZeros(digitsAndCommaOnly.split(',')[0])
 
-  if (props.decimals <= 0) {
+  if (resolvedDecimals.value <= 0) {
     return addThousandSep(intPart)
   }
 
   if (digitsAndCommaOnly.includes(',')) {
-    const decPart = digitsAndCommaOnly.split(',')[1].slice(0, props.decimals)
+    const decPart = digitsAndCommaOnly.split(',')[1].slice(0, resolvedDecimals.value)
     return addThousandSep(intPart) + ',' + decPart
   }
 
@@ -147,33 +135,32 @@ function handleInput(event: Event) {
   const clean = sanitize(input.value)
   input.value = clean
   displayValue.value = clean
+  if (props.nullable && clean === '') {
+    emitEmpty()
+    return
+  }
   emit('update:modelValue', parseNumber(clean))
 }
 
 function handleBlur() {
+  if (isCurrency.value) {
+    const amount = parseNumber(displayValue.value)
+    displayValue.value = amount ? formatDisplay(amount) : ''
+    return
+  }
+
+  if (props.nullable && displayValue.value === '') {
+    if (!isEmpty(props.modelValue)) emitEmpty()
+    return
+  }
+
   let n = parseNumber(displayValue.value)
-  if (props.min !== undefined && n < props.min) n = props.min
-  if (props.max !== undefined && n > props.max) n = props.max
+  if (props.clamp) {
+    if (props.min !== undefined && n < props.min) n = props.min
+    if (props.max !== undefined && n > props.max) n = props.max
+  }
   emit('update:modelValue', n)
-  displayValue.value = n ? formatDisplay(n) : ''
-}
-
-function observePrefix(): void {
-  prefixObserver?.disconnect();
-  if (!prefixRef.value) return;
-  prefixObserver = new ResizeObserver((entries) => {
-    prefixWidth.value = (entries[0]?.target as HTMLElement | undefined)?.offsetWidth ?? 0;
-  });
-  prefixObserver.observe(prefixRef.value);
-}
-
-function observeSuffix(): void {
-  suffixObserver?.disconnect();
-  if (!suffixRef.value) return;
-  suffixObserver = new ResizeObserver((entries) => {
-    suffixWidth.value = (entries[0]?.target as HTMLElement | undefined)?.offsetWidth ?? 0;
-  });
-  suffixObserver.observe(suffixRef.value);
+  displayValue.value = n || props.nullable ? formatDisplay(n) : ''
 }
 </script>
 
@@ -184,23 +171,10 @@ function observeSuffix(): void {
       <RequiredAsterisk v-if="required" />
     </FormLabel>
 
-    <div class="relative">
-      <div v-if="prefix" ref="prefixRef"
-        class="left-0 z-10 absolute inset-y-0 flex items-center pl-3 text-caption text-slate-500 pointer-events-none">
-        {{ prefix }}
-      </div>
-
-      <FormInput :model-value="displayValue" type="text" inputmode="decimal" autocomplete="off"
-        :placeholder="placeholder" :disabled="disabled" :readonly="readonly" class="text-right"
-        :class="[error ? 'input-error' : '', suffix ? 'pr-9' : '', prefix ? 'pl-10' : '']"
-        :style="{ paddingLeft: inputPaddingLeft, paddingRight: inputPaddingRight }" @input="handleInput"
-        @blur="handleBlur" />
-
-      <div v-if="suffix" ref="suffixRef"
-        class="right-0 z-10 absolute inset-y-0 flex items-center pr-3 text-caption pointer-events-none">
-        {{ suffix }}
-      </div>
-    </div>
+    <FormInput :model-value="displayValue" type="text" :inputmode="isCurrency ? 'numeric' : 'decimal'"
+      autocomplete="off" :placeholder="placeholder" :disabled="disabled" :readonly="readonly"
+      :prefix="resolvedPrefix" :suffix="suffix" class="text-right" :class="error ? 'input-error' : ''"
+      @input="handleInput" @blur="handleBlur" />
 
     <small v-if="error && error.trim()" class="block input-error-text">
       {{ error }}

@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\CreditProductCategory;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class CustomerCreditRequest extends Model
+class CustomerCreditRequest extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'customer_credit_requests';
 
     protected $primaryKey = 'id_request';
@@ -42,5 +46,13 @@ class CustomerCreditRequest extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by', 'id');
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            'Pengajuan Kredit',
+            $this->customer?->company_name,
+        ]));
     }
 }

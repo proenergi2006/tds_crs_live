@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class ApprovalTemplate extends Model
+class ApprovalTemplate extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'approval_templates';
     protected $primaryKey = 'id_template';
 
@@ -29,5 +33,10 @@ class ApprovalTemplate extends Model
     public function documentApprovals(): HasMany
     {
         return $this->hasMany(DocumentApproval::class, 'id_template', 'id_template');
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->name ?: $this->code ?: 'Template Approval #' . $this->getKey();
     }
 }

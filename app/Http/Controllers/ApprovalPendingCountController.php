@@ -7,10 +7,9 @@ use Illuminate\Http\Request;
 
 class ApprovalPendingCountController extends Controller
 {
-    // union lintas semua role user; role yang gak punya stage tetep 200 breakdown kosong, biar endpoint ini generik
     public function __invoke(Request $request): JsonResponse
     {
-        $roleIds = $request->user()->roles->pluck('id')->all();
+        $user = $request->user();
 
         $breakdown = [];
         $total     = 0;
@@ -18,13 +17,11 @@ class ApprovalPendingCountController extends Controller
         foreach (config('approvals.providers') as $providerClass) {
             $provider = app($providerClass);
 
-            $matchingRoles = array_intersect($roleIds, $provider->stageRoleIds());
-
-            if (empty($matchingRoles)) {
+            if (! $provider->appliesTo($user)) {
                 continue;
             }
 
-            $count = array_sum(array_map(fn ($rid) => $provider->pendingCountFor($rid), $matchingRoles));
+            $count = $provider->pendingCountFor($user);
 
             $breakdown[$provider->label()] = $count;
             $total += $count;

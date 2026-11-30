@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\QuotationBrand;
 use App\Models\PoCustomer;
+use App\Models\PoCustomerClosure;
 use App\Models\Quotation;
 use App\Models\User;
 
@@ -13,7 +14,7 @@ class PoCustomerPolicy
 
     public function viewAny(User $user): bool
     {
-        return QuotationBrand::viewableAnyBy($user) !== []
+        return QuotationBrand::poCustomerViewableAnyBy($user) !== []
             || QuotationBrand::managedBy($user) !== []
             || $user->can('sales-confirmation.manage');
     }
@@ -55,6 +56,11 @@ class PoCustomerPolicy
             && (int) $user->primary_role_id === self::ROLE_ADMIN_FINANCE;
     }
 
+    public function viewCreditPosition(User $user, PoCustomer $poCustomer): bool
+    {
+        return $user->canAny(SalesConfirmationPolicy::ACCESS_PERMISSIONS);
+    }
+
     public function viewUnblockContext(User $user, PoCustomer $poCustomer): bool
     {
         return $user->can('sales-confirmation.manage');
@@ -67,5 +73,21 @@ class PoCustomerPolicy
         return $user->can('sales-confirmation.approve')
             && $sc !== null
             && $sc->isDecidableBy($user);
+    }
+
+    public function submitClosure(User $user, PoCustomer $poCustomer): bool
+    {
+        return $poCustomer->isWritableBy($user);
+    }
+
+    public function decideClosure(User $user, PoCustomer $poCustomer, PoCustomerClosure $closure): bool
+    {
+        return (int) $closure->po_customer_id === (int) $poCustomer->id
+            && $closure->isDecidableBy($user);
+    }
+
+    public function viewClosureQueue(User $user): bool
+    {
+        return $user->can('po-customer-closure.approve');
     }
 }

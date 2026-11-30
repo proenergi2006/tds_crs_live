@@ -2,12 +2,12 @@
 
 namespace App\Actions\Quotation;
 
-use App\Enums\DocumentApprovalStatus;
 use App\Enums\PriceTier;
 use App\Enums\QuotationStatus;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Support\Approval\QuotationVerifierSummary;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 
@@ -19,17 +19,11 @@ class ResolveQuotationQueueAction
             return new Paginator([], 0, $perPage);
         }
 
-        $placeholders = implode(',', array_fill(0, count($roleIds), '?'));
-        $needsAction  = "CASE WHEN EXISTS (
-            SELECT 1 FROM document_approvals da
-            JOIN document_approval_steps s ON s.id_approval = da.id_approval AND s.step_order = da.current_step_order
-            WHERE da.approvable_type = ? AND da.approvable_id = quotations.id AND da.status = ? AND s.id_role IN ({$placeholders})
-        ) THEN 0 ELSE 1 END";
-
         $query = Quotation::whereIn('brand', $brands)
             ->where('status', '!=', QuotationStatus::Draft->value)
             ->whereHas('documentApprovals.steps', fn ($q) => $q->whereIn('id_role', $roleIds))
             ->with(['customer', 'branch', 'items.product', 'latestDocumentApproval.steps.role'])
+            ->withExists('poCustomers as has_po_customer')
             ->withDppAggregates();
 
         if ($search) {
@@ -45,12 +39,13 @@ class ResolveQuotationQueueAction
         }
 
         return $query
-            ->orderByRaw($needsAction . ' ASC', [(new Quotation())->getMorphClass(), DocumentApprovalStatus::InProgress->value, ...$roleIds])
+            ->awaitingDecisionFirst($roleIds, Carbon::today())
             ->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->through(fn (Quotation $q) => [
                 ...$q->toArray(),
                 'brand_label' => $q->brand->label(),
+                ...$q->displayStatusPayload(),
                 'price_tier' => $q->price_tier?->value,
                 'dpp'        => $q->aggregatedDpp(),
                 ...QuotationVerifierSummary::for($q, $user),

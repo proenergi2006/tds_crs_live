@@ -22,6 +22,9 @@ class ProductPriceController extends Controller
 
         $q = ProductPrice::query()
             ->join('price_periods', 'price_periods.id', '=', 'product_prices.price_period_id')
+            ->leftJoin('cabangs', 'cabangs.id_cabang', '=', 'product_prices.branch_id')
+            ->leftJoin('produks', 'produks.id_produk', '=', 'product_prices.product_id')
+            ->leftJoin('ukurans', 'ukurans.id_ukuran', '=', 'produks.id_ukuran')
             ->with(['pricePeriod', 'cabang', 'produk.ukuran.satuan'])
             ->select('product_prices.*');
 
@@ -51,7 +54,10 @@ class ProductPriceController extends Controller
 
         $q->orderBy('price_periods.start_date', 'desc')
             ->orderBy('price_periods.end_date', 'desc')
-            ->orderBy('product_prices.created_at', 'desc');
+            ->orderBy('cabangs.nama_cabang')
+            ->orderBy('produks.nama_produk')
+            ->orderBy('ukurans.nama_ukuran')
+            ->orderBy('product_prices.id');
 
         if ($request->boolean('as_list')) {
             return ProductPriceResource::collection($q->get());

@@ -10,7 +10,6 @@ class CustomerFileNamingService
 {
     public static function build(Customer $customer, CustomerDocumentType $type, ?string $caption, string $extension): array
     {
-        // customer_code kosong itu normal disini -- baru keisi pas admin finance approve verifikasi
         $customerCode = $customer->customer_code ?: "id{$customer->id_customer}";
         $category = $type->category ?: 'general';
         $typeSlug = self::typeSlug($type->code);

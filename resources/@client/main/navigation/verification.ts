@@ -5,14 +5,13 @@ export const verificationSection: NavSection = {
   key: "verification",
   title: "Verification",
   icon: "BadgeCheck",
-  badgeKey: "Verifikasi",
   items: [
     {
       icon: "PackagePlus",
-      pageName: "po-verification-list",
-      title: "PO Supplier",
-      permission: "verification.po-supplier",
-      badgeKey: "vendor_po",
+      pageName: "verification.po-suppliers.index",
+      title: "Supplier PO",
+      permission: "po-supplier.approve",
+      badgeKey: "po_supplier",
     },
     {
       icon: "Tags",
@@ -28,10 +27,18 @@ export const verificationSection: NavSection = {
     },
     {
       icon: "Contact",
-      pageName: "review-data-customer-admin",
+      pageName: "verification.customers.index",
       title: "Customer",
       permission: "verification.customer",
-      activePageNames: ["review-data-customer-admin-detail"],
+      activePageNames: ["verification.customers.show"],
+      badgeKey: "customer_verification",
+    },
+    {
+      icon: "MapPin",
+      pageName: "verification.lcr.index",
+      title: "LCR",
+      permission: "logistik.lcr.verify",
+      badgeKey: "lcr",
     },
     {
       icon: "FileText",
@@ -45,16 +52,20 @@ export const verificationSection: NavSection = {
       icon: "ClipboardCheck",
       pageName: "sales-confirmations",
       title: "Sales Confirmation",
-      activePageNames: [
-        "sales-confirmations-detail",
-        "sales-confirmations-delivery-queue",
-        "po-customer-plan",
-      ],
+      activePageNames: ["sales-confirmations-detail"],
       permission: [
         "sales-confirmation.manage",
         "sales-confirmation.view",
         "sales-confirmation.approve",
       ],
+      badgeKey: "sales_confirmation",
+    },
+    {
+      icon: "Archive",
+      pageName: "verification.po-customer-closures.index",
+      title: "PO Customer Closure",
+      permission: "po-customer-closure.approve",
+      badgeKey: "po_customer_closure",
     },
   ],
 };

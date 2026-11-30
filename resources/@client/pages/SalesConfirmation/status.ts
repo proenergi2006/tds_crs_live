@@ -12,9 +12,9 @@ export const SALES_CONFIRMATION_STATUS_OPTIONS: readonly {
   label: string;
 }[] = [
   { value: "", label: "Semua status" },
-  { value: SALES_CONFIRMATION_STATUS.PendingAdmin, label: "Menunggu Verifikasi Admin" },
-  { value: SALES_CONFIRMATION_STATUS.InApproval, label: "Menunggu Verifikasi" },
-  { value: SALES_CONFIRMATION_STATUS.Confirmed, label: "Confirmed" },
+  { value: SALES_CONFIRMATION_STATUS.PendingAdmin, label: "In Review AF" },
+  { value: SALES_CONFIRMATION_STATUS.InApproval, label: "In Review BM" },
+  { value: SALES_CONFIRMATION_STATUS.Confirmed, label: "Disetujui" },
   { value: SALES_CONFIRMATION_STATUS.Rejected, label: "Ditolak" },
 ];
 
@@ -36,24 +36,3 @@ export function salesConfirmationBadgeClass(
 }
 
 export const UNBLOCK_ROLE_ADMIN_FINANCE = 9;
-
-export function unblockStatusBadgeClass(status?: string | null): string {
-  if (status === "in_progress") return "bg-amber-100 text-amber-700";
-  if (status === "approved") return "bg-emerald-100 text-emerald-700";
-  if (status === "rejected") return "bg-rose-100 text-rose-700";
-  return "bg-slate-100 text-slate-700";
-}
-
-export function unblockStepBadgeClass(status?: string | null): string {
-  if (status === "pending") return "bg-amber-100 text-amber-700";
-  if (status === "approved") return "bg-emerald-100 text-emerald-700";
-  if (status === "rejected") return "bg-rose-100 text-rose-700";
-  return "bg-slate-100 text-slate-700";
-}
-
-export function unblockStepStatusLabel(status?: string | null): string {
-  if (status === "pending") return "Menunggu";
-  if (status === "approved") return "Disetujui";
-  if (status === "rejected") return "Ditolak";
-  return status ?? "-";
-}

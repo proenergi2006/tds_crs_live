@@ -108,8 +108,10 @@ onMounted(async () => {
     <PageHeader title="Dashboard Marketing" description="Ringkasan aktivitas customer dan quotation kamu" />
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <CardSection title="Ringkasan Customer" description="Customer yang kamu kelola" icon="Users"
-        icon-class="bg-primary/10 text-primary">
+      <CardSection title="Ringkasan Customer">
+        <template #meta>
+          <span class="text-caption">Customer yang kamu kelola</span>
+        </template>
         <div class="grid grid-cols-3 gap-3">
           <div>
             <div class="text-form-label">Total</div>
@@ -128,8 +130,10 @@ onMounted(async () => {
         </div>
       </CardSection>
 
-      <CardSection title="Ringkasan Penawaran" description="Status approval penawaran kamu" icon="FileText"
-        icon-class="bg-emerald-100 text-emerald-600">
+      <CardSection title="Ringkasan Penawaran">
+        <template #meta>
+          <span class="text-caption">Status approval penawaran kamu</span>
+        </template>
         <div class="grid grid-cols-3 gap-3">
           <div>
             <div class="text-form-label">Total</div>
@@ -148,8 +152,10 @@ onMounted(async () => {
         </div>
       </CardSection>
 
-      <CardSection title="Quick Actions" description="Akses cepat ke aktivitas harian kamu" icon="Zap"
-        icon-class="bg-amber-100 text-amber-600">
+      <CardSection title="Quick Actions">
+        <template #meta>
+          <span class="text-caption">Akses cepat ke aktivitas harian kamu</span>
+        </template>
         <div class="grid grid-cols-2 gap-3">
           <button v-for="action in quickActions" :key="action.routeName" type="button"
             class="box flex items-center gap-3 p-4 text-left transition hover:shadow-md"
@@ -166,8 +172,10 @@ onMounted(async () => {
       </CardSection>
     </div>
 
-    <CardSection title="Aktivitas Terbaru" description="Aktivitas customer & quotation terakhir" icon="History"
-      icon-class="bg-slate-100 text-slate-600">
+    <CardSection title="Aktivitas Terbaru">
+      <template #meta>
+        <span class="text-caption">Aktivitas customer & quotation terakhir</span>
+      </template>
       <div v-if="!loading && !recentActivities.length" class="py-3 text-center">
         <div class="text-caption">Belum ada aktivitas terbaru.</div>
       </div>

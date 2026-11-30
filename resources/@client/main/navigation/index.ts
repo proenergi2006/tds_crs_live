@@ -3,9 +3,8 @@ import { generalSection } from "./dashboard";
 import { commercialSection } from "./customer";
 import { procurementSection } from "./procurement";
 import { inventorySection } from "./inventory";
-import { verificationSection } from "./verification";
 import { logistikSection } from "./logistik";
-import { pricingSection } from "./price-period";
+import { verificationSection } from "./verification";
 import { masterDataSection } from "./master-data";
 import { accessControlSection, configSection, dataManagementSection } from "./admin";
 
@@ -14,9 +13,8 @@ const navigation: NavSection[] = [
   commercialSection,
   procurementSection,
   inventorySection,
-  verificationSection,
   logistikSection,
-  pricingSection,
+  verificationSection,
   masterDataSection,
   accessControlSection,
   configSection,

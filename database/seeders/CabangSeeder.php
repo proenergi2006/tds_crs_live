@@ -14,7 +14,7 @@ class CabangSeeder extends Seeder
     public function run(): void
     {
         $cabangs = [
-            ['id_cabang' => 8, 'nama_cabang' => 'Head Office', 'inisial_cabang' => 'H0', 'inisial_segel' => 'SG-HO'],
+            ['id_cabang' => 8, 'nama_cabang' => 'Head Office', 'inisial_cabang' => 'HO', 'inisial_segel' => 'SG-HO'],
             ['id_cabang' => 9, 'nama_cabang' => 'Palu', 'inisial_cabang' => 'PL', 'inisial_segel' => 'SG-PL'],
             ['id_cabang' => 10, 'nama_cabang' => 'Samarinda', 'inisial_cabang' => 'SMD', 'inisial_segel' => 'SG-SMD'],
             ['id_cabang' => 11, 'nama_cabang' => 'Jakarta', 'inisial_cabang' => 'JKT', 'inisial_segel' => 'SG-JKT'],

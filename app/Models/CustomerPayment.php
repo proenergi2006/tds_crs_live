@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\CustomerPaymentTerm;
 use App\Enums\CustomerPaymentTermBasis;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class CustomerPayment extends Model
+class CustomerPayment extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'customer_payment';
     protected $primaryKey = 'id_customer';
     public $incrementing = false;
@@ -36,5 +40,13 @@ class CustomerPayment extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'id_customer', 'id_customer');
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            'Pembayaran',
+            $this->customer?->company_name,
+        ]));
     }
 }

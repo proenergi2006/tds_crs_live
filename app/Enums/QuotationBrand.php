@@ -17,6 +17,14 @@ enum QuotationBrand: string
         };
     }
 
+    public function documentNumberCode(): string
+    {
+        return match ($this) {
+            self::Tds       => 'TDS',
+            self::Proenergi => 'PE',
+        };
+    }
+
     public function managePermission(): string
     {
         return match ($this) {
@@ -33,6 +41,14 @@ enum QuotationBrand: string
         };
     }
 
+    public function poCustomerViewAnyPermission(): string
+    {
+        return match ($this) {
+            self::Tds       => 'po-customer.viewAny',
+            self::Proenergi => 'po-customer.proenergi.viewAny',
+        };
+    }
+
     public function viewOwnPermission(): string
     {
         return match ($this) {
@@ -46,14 +62,6 @@ enum QuotationBrand: string
         return match ($this) {
             self::Tds       => 'quotation.verify',
             self::Proenergi => 'quotation.proenergi.verify',
-        };
-    }
-
-    public function numberPrefix(): string
-    {
-        return match ($this) {
-            self::Tds       => 'TDS-PN',
-            self::Proenergi => 'PE-PN',
         };
     }
 
@@ -86,6 +94,14 @@ enum QuotationBrand: string
         return match ($this) {
             self::Tds       => 'Graha Irama Building 6th floor unit G, Jln. HR Rasuna Said Blok X1 Kav 1-2',
             self::Proenergi => 'Graha Irama Building 6th floor unit G, Jln. HR Rasuna Said Blok X1 Kav 1-2',
+        };
+    }
+
+    public function footerAddressArea(): string
+    {
+        return match ($this) {
+            self::Tds       => 'Kuningan Timur, Jakarta Selatan',
+            self::Proenergi => 'Kuningan Timur, Jakarta Selatan',
         };
     }
 
@@ -126,6 +142,11 @@ enum QuotationBrand: string
     public static function viewableAnyBy(User $user): array
     {
         return self::allowing(fn (self $brand) => $user->can($brand->viewAnyPermission()));
+    }
+
+    public static function poCustomerViewableAnyBy(User $user): array
+    {
+        return self::allowing(fn (self $brand) => $user->can($brand->poCustomerViewAnyPermission()));
     }
 
     public static function verifiableBy(User $user): array

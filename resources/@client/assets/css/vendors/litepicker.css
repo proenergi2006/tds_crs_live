@@ -162,8 +162,9 @@
       }
       &.is-today,
       &.is-today:hover {
-        font-weight: theme("fontWeight.medium");
-        color: theme("colors.slate.700");
+        font-weight: theme("fontWeight.semibold");
+        color: theme("colors.primary");
+        background-color: theme("colors.primary" / 12%);
       }
       &.is-start-date,
       &.is-start-date:hover,
@@ -240,7 +241,8 @@
         }
         &.is-today,
         &.is-today:hover {
-          color: theme("colors.slate.200");
+          color: white;
+          background-color: theme("colors.primary" / 35%);
         }
         &.is-locked {
           color: theme("colors.slate.400");

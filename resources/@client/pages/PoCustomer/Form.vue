@@ -1,5 +1,282 @@
+<template>
+  <FormPage :title="pageTitle" :description="pageDescription" size="full" surface="plain" :show-footer="false"
+    :loading="pageLoading || submitting" :error="formError" @submit="submit">
+    <template #action>
+      <Button type="button" variant="white" class="inline-flex items-center gap-2" @click="goBack">
+        <Lucide icon="ArrowLeft" class="w-4 h-4" />
+        Kembali
+      </Button>
+    </template>
+
+    <SidebarLayout width="wide" sidebar-label="Detail PO customer">
+      <template #default>
+        <section aria-label="Quotation" class="bg-white shadow-sm border border-slate-200 rounded-xl">
+          <div class="gap-0 grid grid-cols-1 sm:grid-cols-2">
+            <div class="px-5 py-3 min-w-0">
+              <div class="text-overline">Customer</div>
+              <div class="mt-1">
+                <TomSelect :model-value="customerFilter" class="w-full" :options="customerSelectOptions"
+                  :disabled="isEditMode" @update:modelValue="onCustomerSelected">
+                  <option v-for="customer in customerOptions" :key="customer.id" :value="customer.id">{{ customer.name }}
+                  </option>
+                </TomSelect>
+              </div>
+              <small v-if="isEditMode" class="block text-caption text-slate-500">Customer mengikuti PO Customer dan tidak dapat
+                diubah.</small>
+            </div>
+            <div class="sm:border-slate-100 sm:border-l px-5 py-3 border-slate-100 border-t sm:border-t-0 min-w-0">
+              <div class="text-overline">Nomor Quotation</div>
+              <div class="mt-1">
+                <TomSelect :key="customerFilter" :model-value="String(form.quotation_id)" class="w-full"
+                  :options="quotationSelectOptions" @update:modelValue="onQuotationSelected">
+                  <option v-for="opt in filteredQuotationOptions" :key="opt.id" :value="String(opt.id)"
+                    v-bind="quotationOptionAttrs(opt)">
+                    {{ customerFilter ? opt.nomor_penawaran : `${opt.nomor_penawaran} — ${opt.customer_nama}` }}
+                  </option>
+                </TomSelect>
+              </div>
+              <small v-if="isEditMode" class="block text-caption text-slate-500">Hanya Quotation customer ini yang
+                berlaku hari ini.</small>
+              <small v-if="fieldError('quotation_id')" class="text-rose-600 text-caption">{{ fieldError('quotation_id')
+                }}</small>
+              <small v-if="serverError('quotation_id') || serverError('customer_id')"
+                class="block input-error-text">{{ serverError('quotation_id') || serverError('customer_id') }}</small>
+              <Alert v-if="unavailableQuotationAlert" variant="soft-warning" class="flex items-start gap-2 mt-2">
+                <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
+                <span>Quotation ini tidak tersedia (belum disetujui atau tidak berlaku hari ini).</span>
+              </Alert>
+            </div>
+          </div>
+
+          <dl v-if="form.quotation_id && quotationInfoState === 'loaded'"
+            class="grid grid-cols-2 sm:grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))] border-slate-100 border-t">
+            <div class="col-span-2 sm:col-span-1 px-5 py-3 min-w-0">
+              <dt class="text-overline">Tujuan pengiriman</dt>
+              <dd v-if="destination.kind === 'empty'" class="mt-0.5 text-body italic !text-slate-500">Tidak dicantumkan di Quotation</dd>
+              <template v-else>
+                <dd class="mt-0.5 min-w-0">
+                  <span class="block text-body-strong break-words whitespace-pre-line"
+                    :class="destination.primaryLong && !primaryExpanded ? 'line-clamp-2' : ''">{{ destination.primary }}</span>
+                  <button v-if="destination.primaryLong" type="button" class="!text-slate-700 text-caption underline"
+                    @click="primaryExpanded = !primaryExpanded">
+                    {{ primaryExpanded ? 'Ringkas' : 'Selengkapnya' }}
+                  </button>
+                </dd>
+                <dd v-if="destination.secondary" class="mt-1 text-caption">
+                  <span class="break-words whitespace-pre-line" :class="destination.long && !handoverExpanded ? 'line-clamp-2' : ''">Titik serah: {{ destination.secondary }}</span>
+                  <button v-if="destination.long" type="button" class="!text-slate-700 text-caption underline"
+                    @click="handoverExpanded = !handoverExpanded">
+                    {{ handoverExpanded ? 'Ringkas' : 'Selengkapnya' }}
+                  </button>
+                </dd>
+              </template>
+            </div>
+            <div class="sm:border-slate-100 sm:border-l px-5 py-3 border-slate-100 border-t sm:border-t-0 min-w-0">
+              <dt class="text-overline">Berlaku s.d.</dt>
+              <dd class="flex items-center gap-1 mt-0.5 num-md" :class="isQuotationExpiredToday ? '!text-amber-700' : ''">
+                <Lucide v-if="isQuotationExpiredToday" icon="AlertTriangle" class="w-4 h-4 shrink-0" />
+                {{ validUntilLabel }}
+              </dd>
+              <dd class="text-caption" :class="isQuotationExpiredToday ? '!text-amber-700' : ''">
+                {{ remainingDaysLabel }} · mulai {{ validFromLabel }}
+              </dd>
+            </div>
+            <div class="px-5 py-3 border-slate-100 border-t sm:border-t-0 border-l min-w-0">
+              <dt class="text-overline">Metode</dt>
+              <dd class="mt-0.5 text-body-strong">{{ quotationInfo.metode || '-' }}</dd>
+              <dd v-if="quotationInfo.tipePengiriman" class="text-caption">{{ quotationInfo.tipePengiriman }}</dd>
+            </div>
+            <div class="col-span-2 sm:col-span-1 px-5 py-3 border-slate-100 border-t sm:border-t-0 sm:border-l min-w-0">
+              <dt class="text-overline">Pembayaran</dt>
+              <dd class="mt-0.5 text-body-strong">{{ quotationInfo.pembayaran || '-' }}</dd>
+              <dd class="text-caption">dari Quotation</dd>
+            </div>
+          </dl>
+          <p v-else-if="form.quotation_id && quotationInfoState === 'failed'"
+            class="px-5 py-2.5 border-slate-100 border-t text-caption !text-slate-500">Info Quotation tidak dapat dimuat</p>
+        </section>
+
+        <CardSection title="Item"
+          description="Centang item yang diambil customer dan isi volumenya."
+          :content-class="form.quotation_id ? '' : 'opacity-60'">
+          <div class="space-y-4">
+            <SimpleTable min-width="560px">
+              <template #head>
+                <tr>
+                  <th class="w-16 text-center">
+                    <FormCheck class="justify-center">
+                      <FormCheck.Input id="take-all" type="checkbox" :checked="allRowsChecked"
+                        :indeterminate="someRowsChecked" :disabled="!rows.length" aria-label="Ambil semua item"
+                        @change="toggleAllRows(($event.target as HTMLInputElement).checked)" />
+                    </FormCheck>
+                  </th>
+                  <th class="text-left">Produk</th>
+                  <th class="text-right">Harga unit</th>
+                  <th class="text-right">Volume</th>
+                  <th class="text-right">Subtotal</th>
+                </tr>
+              </template>
+
+              <template v-for="(row, i) in rows" :key="row.quotationItemId">
+                <tr :class="row.checked ? '' : 'opacity-60'">
+                  <td class="text-center">
+                    <FormCheck class="justify-center">
+                      <FormCheck.Input :id="'take-' + row.quotationItemId" type="checkbox" :checked="row.checked"
+                        @change="toggleRow(row, ($event.target as HTMLInputElement).checked)" />
+                    </FormCheck>
+                  </td>
+                  <td>
+                    <div class="text-body-strong">{{ row.productLabel }}</div>
+                    <div v-if="productMeta(row)" class="text-caption">{{ productMeta(row) }}</div>
+                    <div v-if="row.overOrderLegacy" class="!text-amber-700 text-caption">Melebihi volume Quotation
+                      (data lama)</div>
+                  </td>
+                  <td class="text-right whitespace-nowrap num-sm">
+                    <Tippy :content="priceBreakdown(row.unitPrice, row.transportPrice)"
+                      :options="{ allowHTML: true }" as="span"
+                      class="inline-flex items-center gap-1 border-slate-400 border-b border-dotted !cursor-help">
+                      {{ formatCurrency(row.finalPrice) }}/m³
+                    </Tippy>
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    <div class="flex flex-col items-end gap-0.5">
+                      <NumberField v-model.number="row.volume" class="w-36 max-w-[9rem]" suffix="m³" :decimals="2"
+                        :min="0" :max="row.maxVolume" :clamp="false" :disabled="!row.checked" :error="rowVolumeError(i)" />
+                      <span v-if="!rowVolumeError(i)" class="text-caption">Volume Quotation {{
+                        formatNumber(row.quantityQuoted) }} m³</span>
+                    </div>
+                  </td>
+                  <td class="text-right whitespace-nowrap num-sm">
+                    <template v-if="row.checked && row.volume > 0">{{ formatCurrency(rowLineTotal(row)) }}</template>
+                    <template v-else>—</template>
+                  </td>
+                </tr>
+                <tr v-if="serverError(`items.${i}.quotation_item_id`)">
+                  <td colspan="5">
+                    <small class="input-error-text">{{ serverError(`items.${i}.quotation_item_id`) }}</small>
+                  </td>
+                </tr>
+              </template>
+
+              <tr v-if="!rows.length">
+                <td colspan="5" class="!py-6 text-body text-center">Pilih Quotation untuk menampilkan item</td>
+              </tr>
+
+              <template v-if="rows.length" #foot>
+                <TotalsSummary :label-colspan="4" :dpp="previewTotals.dpp" :ppn="previewTotals.ppn" :ppn-rate="ppnRate"
+                  :grand-total="previewTotals.grand_total"
+                  :dpp-tooltip="subtotalBreakdown(previewTotals.material_subtotal, previewTotals.transport_total)" />
+              </template>
+            </SimpleTable>
+
+            <small v-if="itemsError" class="block input-error-text">{{ itemsError }}</small>
+          </div>
+        </CardSection>
+      </template>
+
+      <template #sidebar>
+        <CardSection title="Detail PO customer">
+          <div class="space-y-4">
+            <div v-if="!form.quotation_id" class="flex flex-col justify-center items-center gap-2 py-8 text-center">
+              <Lucide icon="FileSearch" class="w-8 h-8 text-slate-300" />
+              <p class="text-body text-slate-500">Pilih Quotation terlebih dahulu untuk mengisi detail PO customer.</p>
+            </div>
+
+            <div v-else class="space-y-4">
+              <div class="gap-4 grid grid-cols-2">
+                <div>
+                  <FormLabel for="customer_po_number">Nomor PO customer
+                    <RequiredAsterisk />
+                  </FormLabel>
+                  <FormInput id="customer_po_number" v-model="form.customer_po_number" placeholder="mis. PO/2026/001"
+                    :class="v$.customer_po_number.$error || serverError('customer_po_number') ? 'border-rose-500' : ''" />
+                  <small v-if="v$.customer_po_number.$error" class="text-rose-600 text-caption">{{ fieldError('customer_po_number')
+                    }}</small>
+                  <small v-else-if="serverError('customer_po_number')" class="text-rose-600 text-caption">{{
+                    serverError('customer_po_number') }}</small>
+                </div>
+              </div>
+
+              <div class="gap-4 grid grid-cols-2">
+                <div>
+                  <FormLabel for="payment_type">Pembayaran
+                    <RequiredAsterisk />
+                  </FormLabel>
+                  <FormSelect id="payment_type" v-model="form.payment_type" class="w-full"
+                    :class="v$.payment_type.$error || serverError('payment_type') ? 'border-rose-500' : ''">
+                    <option value="" disabled>Pilih…</option>
+                    <option value="CBD">CBD</option>
+                    <option value="COD">COD</option>
+                    <option value="CREDIT">Credit</option>
+                  </FormSelect>
+                  <small v-if="v$.payment_type.$error" class="text-rose-600 text-caption">{{ fieldError('payment_type')
+                    }}</small>
+                  <small v-else-if="serverError('payment_type')" class="text-rose-600 text-caption">{{
+                    serverError('payment_type') }}</small>
+                </div>
+
+                <div v-if="form.payment_type === 'CREDIT'">
+                  <FormLabel for="payment_term_days">Termin (Hari)
+                    <RequiredAsterisk />
+                  </FormLabel>
+                  <NumberField id="payment_term_days" v-model.number="form.payment_term_days" suffix="hari" :decimals="0"
+                    :error="fieldError('payment_term_days') || serverError('payment_term_days')" />
+                </div>
+              </div>
+
+              <div class="gap-4 grid grid-cols-2">
+                <DateField v-model="form.customer_po_date" label="Tanggal PO customer" required placeholder="Pilih tanggal PO customer"
+                  :error="fieldError('customer_po_date') || serverError('customer_po_date')" />
+                <DateField v-model="form.estimated_delivery_date" label="Estimasi Tanggal Kirim" required
+                  placeholder="Pilih estimasi tanggal kirim"
+                  :error="fieldError('estimated_delivery_date') || serverError('estimated_delivery_date')" />
+              </div>
+
+              <div>
+                <FileUploadField v-model="form.customer_po_file" :existing-files="existingAttachments"
+                  label="File PO customer" accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="2"
+                  :hint="isEditMode ? 'Upload file baru untuk mengganti.' : 'Opsional. PDF, JPG, atau PNG maksimal 2MB.'" />
+                <small v-if="serverError('customer_po_file')" class="block input-error-text">{{
+                  serverError('customer_po_file') }}</small>
+              </div>
+            </div>
+
+            <Alert v-if="isQuotationExpiredToday" variant="soft-warning" class="flex items-start gap-2">
+              <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
+              <span>Quotation ini tidak berlaku hari ini (masa berlaku {{ validityRangeLabel }}). PO Customer tidak dapat
+                dibuat.</span>
+            </Alert>
+
+            <div v-if="isPoCustomerBlocked"
+              class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-amber-800 text-body">
+              <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
+              <span>PO Customer ini di-block karena limit kredit tidak mencukupi. Setelah disimpan, PO Customer kembali ke status belum diproses dan
+                perlu Proses SC ulang.</span>
+            </div>
+
+            <ul class="space-y-0.5">
+              <li v-for="req in requirements" :key="req.key" class="flex items-center gap-1.5 text-caption">
+                <Lucide :icon="req.done ? 'CheckCircle2' : 'Circle'" class="w-3.5 h-3.5 shrink-0"
+                  :class="req.done ? 'text-success' : 'text-slate-300'" />
+                {{ req.label }}
+              </li>
+            </ul>
+
+            <Button type="submit" variant="primary" class="inline-flex justify-center items-center gap-2 w-full"
+              :disabled="pageLoading || submitting || isQuotationExpiredToday || !form.quotation_id">
+              <Lucide v-if="pageLoading || submitting" icon="Loader2" class="w-4 h-4 animate-spin" />
+              <Lucide v-else icon="Save" class="w-4 h-4" />
+              Simpan
+            </Button>
+          </div>
+        </CardSection>
+      </template>
+    </SidebarLayout>
+  </FormPage>
+</template>
+
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, toRefs } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVuelidate } from '@vuelidate/core'
 import { helpers, integer, minValue, required, requiredIf } from '@vuelidate/validators'
@@ -9,10 +286,11 @@ import Alert from '@/components/Base/Alert'
 import Button from '@/components/Base/Button'
 import { FormCheck, FormInput, FormLabel, FormSelect } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
-import Table from '@/components/Base/Table'
 import Tippy from '@/components/Base/Tippy'
 import TomSelect from '@/components/Base/TomSelect'
+import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
+import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
 import DateField from '@/components/SystemDesign/Form/DateField.vue'
 import FileUploadField from '@/components/SystemDesign/Form/FileUploadField.vue'
 import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
@@ -23,10 +301,8 @@ import { QUOTATION_STATUS } from '@/pages/Quotation/status'
 import {
   DEFAULT_PPN_RATE,
   formatCurrency,
-  formatDate,
   formatDateRangeShort,
   formatNumber,
-  formatPercentRate,
   toDateKey,
   todayDateKey,
 } from '@/utils/format'
@@ -34,13 +310,15 @@ import { actionErrorMessage } from '@/utils/http-error-route'
 import type {
   ApiPaginatedResponse,
   ApiResponse,
+  QuotationIndexRow,
   PoCustomerDetail,
   PoCustomerItem,
   PoCustomerTotals,
-  QuotationIndexRow,
 } from '@/types'
 
-interface PoFormRow {
+import TotalsSummary from './components/TotalsSummary.vue'
+
+interface PoCustomerFormRow {
   quotationItemId: number
   productLabel: string
   productCaption: string | null
@@ -70,6 +348,8 @@ interface QuotationInfo {
   lokasi: string
   metode: string
   keterangan: string
+  tipePengiriman: string
+  pembayaran: string
 }
 
 interface QuotationDetailItem {
@@ -88,12 +368,14 @@ interface QuotationDetailItem {
 interface QuotationDetailResponse {
   id: number
   customer_id: number
+  branch_id: number | null
   customer: { company_name: string } | null
   nomor_penawaran: string | null
   masa_berlaku: string
   sampai_dengan: string
   lokasi_pengiriman: string | null
   metode: string | null
+  type_pengiriman: string | null
   keterangan: string | null
   tipe_pembayaran: string | null
   repayment_hari: number | string | null
@@ -106,23 +388,23 @@ const router = useRouter()
 const { success, error: notifyError } = useNotification()
 
 const quotationIdFromQuery = String(route.query.quotation_id ?? '')
-const idPoc = String(route.params.id ?? '')
+const poCustomerId = String(route.params.id ?? '')
 
 const HEADER_ERROR_KEYS = [
-  'nomor_poc',
-  'tanggal_poc',
-  'supply_date',
-  'tipe_bayar',
-  'termin_hari',
+  'customer_po_number',
+  'customer_po_date',
+  'estimated_delivery_date',
+  'payment_type',
+  'payment_term_days',
   'quotation_id',
-  'id_customer',
-  'lampiran_poc',
+  'customer_id',
+  'customer_po_file',
   'items',
 ]
 
 const quotationSelectOptions = {
   dropdownParent: 'body' as const,
-  placeholder: 'Pilih penawaran...',
+  placeholder: 'Pilih Quotation...',
   searchField: ['text', 'lokasi', 'produk'],
   render: {
     option: (data: any, escape: (value: string) => string) => {
@@ -145,12 +427,15 @@ const formError = ref('')
 const rowsTouched = ref(false)
 const unavailableQuotationAlert = ref(false)
 const ppnRate = ref<number>(DEFAULT_PPN_RATE)
-const rows = ref<PoFormRow[]>([])
+const rows = ref<PoCustomerFormRow[]>([])
 const serverErrors = ref<Record<string, string>>({})
 const quotationOptions = ref<QuotationPickerOption[]>([])
 const customerFilter = ref('')
 const quotationInfo = ref<QuotationInfo>(emptyQuotationInfo())
-const poRecord = ref<PoCustomerDetail | null>(null)
+const quotationInfoState = ref<'idle' | 'loading' | 'loaded' | 'failed'>('idle')
+const primaryExpanded = ref(false)
+const handoverExpanded = ref(false)
+const poCustomer = ref<PoCustomerDetail | null>(null)
 const existingAttachments = ref<Array<{ name: string; url: string }>>([])
 
 const form = reactive({
@@ -160,16 +445,17 @@ const form = reactive({
   nomor_penawaran: '',
   masa_berlaku: '',
   sampai_dengan: '',
-  nomor_po: '',
-  tipe_bayar: '' as string,
-  termin_hari: '' as string | number,
-  tanggal_po: '',
-  tanggal_kirim: '',
-  lampiran: null as File | null,
+  customer_po_number: '',
+  payment_type: '' as string,
+  payment_term_days: '' as string | number,
+  customer_po_date: '',
+  estimated_delivery_date: '',
+  customer_po_file: null as File | null,
 })
 
-const isEditMode = computed(() => route.name === 'po-customers-edit')
-const canEditPo = computed<boolean>(() => !!poRecord.value?.can_update && !poRecord.value.is_locked)
+const isEditMode = computed(() => route.name === 'po-customers.edit')
+
+const canEditPoCustomer = computed<boolean>(() => !!poCustomer.value?.can_update && !poCustomer.value.is_locked)
 const customerOptions = computed<Array<{ id: string; name: string }>>(() => {
   const unique = new Map<string, string>()
   for (const opt of quotationOptions.value) unique.set(opt.customer_id, opt.customer_nama)
@@ -181,6 +467,13 @@ const filteredQuotationOptions = computed<QuotationPickerOption[]>(() =>
     : quotationOptions.value,
 )
 const checkedRows = computed(() => rows.value.filter(row => row.checked))
+const allRowsChecked = computed(() => rows.value.length > 0 && checkedRows.value.length === rows.value.length)
+const someRowsChecked = computed(() => checkedRows.value.length > 0 && !allRowsChecked.value)
+const requirements = computed(() => [
+  { key: 'quotation', label: 'Quotation dipilih', done: !!form.quotation_id },
+  { key: 'items', label: 'Minimal satu produk diambil', done: checkedRows.value.length > 0 },
+  { key: 'customer_po_number', label: 'Nomor PO customer', done: form.customer_po_number.trim() !== '' },
+])
 
 const previewTotals = computed<PoCustomerTotals>(() => {
   const taken = checkedRows.value
@@ -202,7 +495,7 @@ const rowErrors = computed<string[]>(() =>
   rows.value.map(row => {
     if (!row.checked) return ''
     if (!(row.volume > 0)) return 'Isi volume atau hapus centang.'
-    if (row.volume > row.maxVolume) return `Volume melebihi batas (${formatNumber(row.maxVolume)}).`
+    if (row.volume > row.maxVolume) return `Volume melebihi kuantitas penawaran (${formatNumber(row.quantityQuoted)}).`
     return ''
   }),
 )
@@ -213,36 +506,57 @@ const itemsError = computed<string>(() => {
   return serverError('items')
 })
 
-const pageTitle = computed(() => (isEditMode.value ? 'Edit PO Customer' : 'Buat PO Customer'))
+const pageTitle = computed(() => (isEditMode.value ? 'Edit PO Customer' : 'Tambah PO Customer'))
 const pageDescription = computed(() =>
   isEditMode.value
-    ? 'Perbarui detail PO Customer. Penawaran hanya dapat diganti dengan penawaran customer yang sama dan masih berlaku.'
-    : 'Sumber harga dari Penawaran terpilih. Lengkapi detail PO untuk memproses.',
+    ? 'Perbarui detail PO Customer. Quotation hanya dapat diganti dengan Quotation customer yang sama dan masih berlaku.'
+    : 'Pilih Quotation, isi volume item yang diambil customer, lalu lengkapi detail PO customer.',
 )
-const isPoBlocked = computed(() => isEditMode.value && poRecord.value?.status_key === 'blocked')
+const isPoCustomerBlocked = computed(() => isEditMode.value && poCustomer.value?.status_key === 'blocked')
 const validityRangeLabel = computed(() => formatDateRangeShort(form.masa_berlaku, form.sampai_dengan))
 const isQuotationExpiredToday = computed(() => {
   if (isEditMode.value || !form.quotation_id || !form.masa_berlaku || !form.sampai_dengan) return false
   const today = todayDateKey()
   return today < toDateKey(form.masa_berlaku) || today > toDateKey(form.sampai_dengan)
 })
+const validUntilLabel = computed(() => formatShortDate(form.sampai_dengan))
+const validFromLabel = computed(() => formatShortDate(form.masa_berlaku))
+const remainingDaysLabel = computed(() => {
+  const endKey = toDateKey(form.sampai_dengan)
+  if (!endKey) return '-'
+  const diff = dayNumber(endKey) - dayNumber(todayDateKey())
+  if (diff > 0) return `${diff} hari lagi`
+  if (diff === 0) return 'berakhir hari ini'
+  if (diff === -1) return 'berakhir kemarin'
+  return `berakhir ${-diff} hari lalu`
+})
+const destination = computed(() => {
+  const primary = quotationInfo.value.lokasi.trim()
+  const secondary = quotationInfo.value.keterangan.trim()
+  if (!primary && !secondary) return { kind: 'empty', primary: '', primaryLong: false, secondary: '', long: false }
+  if (!primary) return { kind: 'single', primary: secondary, primaryLong: secondary.length > 140, secondary: '', long: false }
+  if (!secondary || secondary === primary) {
+    return { kind: 'single', primary, primaryLong: primary.length > 140, secondary: '', long: false }
+  }
+  return { kind: 'double', primary, primaryLong: primary.length > 140, secondary, long: secondary.length > 140 }
+})
 
 const rules = {
-  quotation_id: { required: helpers.withMessage('Pilih Penawaran terlebih dahulu', required) },
-  nomor_po: { required: helpers.withMessage('Nomor PO Customer wajib diisi', required) },
-  tipe_bayar: { required: helpers.withMessage('Tipe pembayaran wajib dipilih', required) },
-  termin_hari: {
+  quotation_id: { required: helpers.withMessage('Pilih Quotation terlebih dahulu', required) },
+  customer_po_number: { required: helpers.withMessage('Nomor PO customer wajib diisi', required) },
+  payment_type: { required: helpers.withMessage('Tipe pembayaran wajib dipilih', required) },
+  payment_term_days: {
     requiredIfCredit: helpers.withMessage(
       'Termin (hari) wajib diisi untuk tipe Credit',
-      requiredIf(() => form.tipe_bayar === 'CREDIT'),
+      requiredIf(() => form.payment_type === 'CREDIT'),
     ),
     integer: helpers.withMessage('Termin harus berupa angka bulat', integer),
     minValue: helpers.withMessage('Termin harus lebih dari 0', minValue(1)),
   },
-  tanggal_po: {
-    required: helpers.withMessage('Tanggal PO wajib diisi', required),
+  customer_po_date: {
+    required: helpers.withMessage('Tanggal PO customer wajib diisi', required),
     withinQuotationValidity: helpers.withMessage(
-      () => `Tanggal PO harus berada dalam masa berlaku penawaran (${validityRangeLabel.value}).`,
+      () => `Tanggal PO customer harus berada dalam masa berlaku Quotation (${validityRangeLabel.value}).`,
       (value: string) => {
         if (!value || !form.masa_berlaku || !form.sampai_dengan) return true
         const day = toDateKey(value)
@@ -250,16 +564,21 @@ const rules = {
       },
     ),
   },
-  tanggal_kirim: {
-    required: helpers.withMessage('Tanggal pengiriman wajib diisi', required),
-    notBeforeTanggalPo: helpers.withMessage(
-      'Tanggal pengiriman tidak boleh sebelum tanggal PO',
-      (value: string) => !value || !form.tanggal_po || value >= form.tanggal_po,
+  estimated_delivery_date: {
+    required: helpers.withMessage('Estimasi tanggal kirim wajib diisi', required),
+    notBeforeCustomerPoDate: helpers.withMessage(
+      'Estimasi tanggal kirim tidak boleh sebelum tanggal PO customer',
+      (value: string) => !value || !form.customer_po_date || value >= form.customer_po_date,
     ),
   },
 }
 
 const v$ = useVuelidate(rules, toRefs(form))
+
+watch(quotationInfo, () => {
+  primaryExpanded.value = false
+  handoverExpanded.value = false
+})
 
 onMounted(async () => {
   if (isEditMode.value) {
@@ -272,7 +591,7 @@ onMounted(async () => {
   if (isEditMode.value) {
     applyPoCustomerToForm()
     ensureCurrentQuotationOption()
-    await fetchQuotationInfo(form.quotation_id)
+    await syncRowsWithQuotation(form.quotation_id)
     return
   }
 
@@ -287,7 +606,7 @@ onMounted(async () => {
   }
 })
 
-function rowsFromQuotationItems(items: QuotationDetailItem[]): PoFormRow[] {
+function rowsFromQuotationItems(items: QuotationDetailItem[]): PoCustomerFormRow[] {
   return items.map(it => {
     const quantity = Number(it.quantity ?? 0)
     const unitPrice = Number(it.unit_price ?? 0)
@@ -311,11 +630,11 @@ function rowsFromQuotationItems(items: QuotationDetailItem[]): PoFormRow[] {
   })
 }
 
-function rowsFromPoItems(items: PoCustomerItem[]): PoFormRow[] {
+function rowsFromPoCustomerItems(items: PoCustomerItem[]): PoCustomerFormRow[] {
   return items.map(it => ({
     quotationItemId: it.quotation_item_id,
     productLabel: it.product?.name ?? '-',
-    productCaption: captionOf(it.product?.size, it.product?.unit),
+    productCaption: captionOf(it.product?.size),
     sourceBranch: it.source_branch?.name ?? null,
     quantityQuoted: it.quantity_quoted,
     unitPrice: it.unit_price,
@@ -329,7 +648,51 @@ function rowsFromPoItems(items: PoCustomerItem[]): PoFormRow[] {
   }))
 }
 
-function toggleRow(row: PoFormRow, checked: boolean): void {
+function mergeRowsWithQuotationItems(
+  poItems: PoCustomerItem[],
+  quotationItems: QuotationDetailItem[],
+): PoCustomerFormRow[] {
+  const quotationRows = rowsFromQuotationItems(quotationItems)
+
+  return quotationRows.map((row, index) => {
+    const poItem = poItems.find(it => it.quotation_item_id === quotationItems[index].id)
+    if (poItem) return rowsFromPoCustomerItems([poItem])[0]
+
+    return { ...row, checked: false, volume: 0 }
+  })
+}
+
+async function syncRowsWithQuotation(id: string | number): Promise<void> {
+  quotationInfoState.value = 'loading'
+  const quotation = await fetchQuotationInfo(id)
+  if (String(id) !== String(form.quotation_id)) return
+
+  if (quotation) {
+    quotationInfo.value = quotationInfoFrom(quotation)
+    quotationInfoState.value = 'loaded'
+  } else {
+    quotationInfo.value = emptyQuotationInfo()
+    quotationInfoState.value = 'failed'
+  }
+
+  if (quotation && poCustomer.value) {
+    rows.value = mergeRowsWithQuotationItems(
+      poCustomer.value.items,
+      Array.isArray(quotation.items) ? quotation.items : [],
+    )
+    return
+  }
+
+  notifyError('Gagal', 'Gagal memuat item penawaran. Produk yang belum dipilih tidak dapat ditambahkan.')
+}
+
+function toggleAllRows(checked: boolean): void {
+  rows.value.forEach(row => {
+    if (row.checked !== checked) toggleRow(row, checked)
+  })
+}
+
+function toggleRow(row: PoCustomerFormRow, checked: boolean): void {
   if (checked) {
     row.volume = row.lastVolume
   } else {
@@ -340,7 +703,9 @@ function toggleRow(row: PoFormRow, checked: boolean): void {
 }
 
 function rowVolumeError(index: number): string {
-  const local = rowsTouched.value ? rowErrors.value[index] : ''
+  const row = rows.value[index]
+  const overMax = row?.checked && row.volume > row.maxVolume
+  const local = rowsTouched.value || overMax ? rowErrors.value[index] : ''
   return local || serverError(`items.${index}.volume`)
 }
 
@@ -357,12 +722,12 @@ async function loadPoCustomer(): Promise<boolean> {
   pageLoading.value = true
 
   try {
-    const { data: body } = await axios.get<ApiResponse<PoCustomerDetail>>(`/api/customer-pos/${idPoc}`)
-    poRecord.value = body.data
+    const { data: body } = await axios.get<ApiResponse<PoCustomerDetail>>(`/api/po-customers/${poCustomerId}`)
+    poCustomer.value = body.data
 
-    if (!canEditPo.value) {
+    if (!canEditPoCustomer.value) {
       notifyError('Gagal', 'PO Customer tidak bisa diubah karena sudah masuk proses Sales Confirmation.')
-      router.push({ name: 'po-customers-detail', params: { id: idPoc } })
+      router.push({ name: 'po-customers.show', params: { id: poCustomerId } })
       return false
     }
 
@@ -370,38 +735,38 @@ async function loadPoCustomer(): Promise<boolean> {
     return true
   } catch (e: any) {
     notifyError('Gagal', actionErrorMessage(e, 'Gagal memuat data PO Customer'))
-    router.push({ name: 'po-customers-detail', params: { id: idPoc } })
+    router.push({ name: 'po-customers.show', params: { id: poCustomerId } })
     return false
   } finally {
     pageLoading.value = false
   }
 }
 
-function applyQuotationHeaderFromPo(po: PoCustomerDetail): void {
-  form.quotation_id = po.quotation_id
-  form.nomor_penawaran = po.quotation?.nomor_penawaran || '-'
-  form.masa_berlaku = po.quotation?.masa_berlaku ?? ''
-  form.sampai_dengan = po.quotation?.sampai_dengan ?? ''
+function applyQuotationHeaderFromPoCustomer(record: PoCustomerDetail): void {
+  form.quotation_id = record.quotation_id
+  form.nomor_penawaran = record.quotation?.nomor_penawaran || '-'
+  form.masa_berlaku = record.quotation?.masa_berlaku ?? ''
+  form.sampai_dengan = record.quotation?.sampai_dengan ?? ''
 }
 
 function applyPoCustomerToForm(): void {
-  const po = poRecord.value
-  if (!po) return
+  const record = poCustomer.value
+  if (!record) return
 
-  form.customer_id = po.id_customer
-  form.customer_nama = po.customer?.company_name || '-'
-  customerFilter.value = String(po.id_customer)
-  applyQuotationHeaderFromPo(po)
-  ppnRate.value = Number(po.totals.ppn_rate)
-  form.nomor_po = po.nomor_poc ?? ''
-  form.tanggal_po = po.tanggal_poc ?? ''
-  form.tanggal_kirim = po.supply_date ?? ''
-  form.tipe_bayar = po.tipe_bayar ?? ''
-  form.termin_hari = po.termin_hari ?? ''
-  rows.value = rowsFromPoItems(po.items)
+  form.customer_id = record.customer_id
+  form.customer_nama = record.customer?.company_name || '-'
+  customerFilter.value = String(record.customer_id)
+  applyQuotationHeaderFromPoCustomer(record)
+  ppnRate.value = Number(record.totals.ppn_rate)
+  form.customer_po_number = record.customer_po_number ?? ''
+  form.customer_po_date = record.customer_po_date ?? ''
+  form.estimated_delivery_date = record.estimated_delivery_date ?? ''
+  form.payment_type = record.payment_type ?? ''
+  form.payment_term_days = record.payment_term_days ?? ''
+  rows.value = rowsFromPoCustomerItems(record.items)
 
-  if (po.lampiran_poc) {
-    existingAttachments.value = [{ name: po.lampiran_poc_ori ?? po.lampiran_poc, url: `/storage/${po.lampiran_poc}` }]
+  if (record.customer_po_file_path) {
+    existingAttachments.value = [{ name: record.customer_po_file_name ?? record.customer_po_file_path, url: `/storage/${record.customer_po_file_path}` }]
   }
 }
 
@@ -427,8 +792,8 @@ async function fetchQuotationOptions(): Promise<void> {
         status: QUOTATION_STATUS.Approved,
         per_page: 200,
         valid_today: 1,
-        ...(isEditMode.value && poRecord.value ? { customer_id: poRecord.value.id_customer } : {}),
-        ...(isEditMode.value && poRecord.value?.quotation?.brand ? { brand: poRecord.value.quotation.brand } : {}),
+        ...(isEditMode.value && poCustomer.value ? { customer_id: poCustomer.value.customer_id } : {}),
+        ...(isEditMode.value && poCustomer.value?.quotation?.brand ? { brand: poCustomer.value.quotation.brand } : {}),
       },
     })
     quotationOptions.value = (data.data ?? []).map(row => ({
@@ -440,7 +805,7 @@ async function fetchQuotationOptions(): Promise<void> {
       ...summarizeQuotationProducts(row),
     }))
   } catch {
-    notifyError('Gagal', 'Gagal memuat daftar penawaran')
+    notifyError('Gagal', 'Gagal memuat daftar Quotation')
   }
 }
 
@@ -448,10 +813,12 @@ async function fetchQuotationDetail(id: string | number): Promise<void> {
   if (!id) return
 
   pageLoading.value = true
+  quotationInfoState.value = 'loading'
 
   try {
     const { data: body } = await axios.get<ApiResponse<QuotationDetailResponse>>(`/api/quotations/${id}`)
     const data = body.data
+    if (String(id) !== String(form.quotation_id)) return
 
     form.customer_id = data.customer_id
     form.customer_nama = data.customer?.company_name || '-'
@@ -462,36 +829,41 @@ async function fetchQuotationDetail(id: string | number): Promise<void> {
     ppnRate.value = Number(data.ppn_rate ?? DEFAULT_PPN_RATE)
     customerFilter.value = String(data.customer_id)
     quotationInfo.value = quotationInfoFrom(data)
+    quotationInfoState.value = 'loaded'
 
     if (!isEditMode.value) {
-      const { tipeBayar, terminHari } = deriveDefaultPayment(data.tipe_pembayaran, data.repayment_hari)
-      form.tipe_bayar = tipeBayar
-      form.termin_hari = terminHari ?? ''
+      const { paymentType, paymentTermDays } = deriveDefaultPayment(data.tipe_pembayaran, data.repayment_hari)
+      form.payment_type = paymentType
+      form.payment_term_days = paymentTermDays ?? ''
     }
 
     rows.value = rowsFromQuotationItems(Array.isArray(data.items) ? data.items : [])
     serverErrors.value = {}
     rowsTouched.value = false
   } catch {
-    notifyError('Gagal', 'Gagal memuat data penawaran')
+    if (String(id) !== String(form.quotation_id)) return
+    quotationInfoState.value = 'failed'
+    notifyError('Gagal', 'Gagal memuat data Quotation')
   } finally {
     pageLoading.value = false
   }
 }
 
-function onQuotationSelected(value: string | string[]): void {
+async function onQuotationSelected(value: string | string[]): Promise<void> {
   const id = Array.isArray(value) ? value[0] : value
   if (!id || String(id) === String(form.quotation_id)) return
 
   unavailableQuotationAlert.value = false
   serverErrors.value = {}
+  quotationInfo.value = emptyQuotationInfo()
+  quotationInfoState.value = 'loading'
 
-  if (isEditMode.value && poRecord.value && String(id) === String(poRecord.value.quotation_id)) {
-    applyQuotationHeaderFromPo(poRecord.value)
-    ppnRate.value = Number(poRecord.value.totals.ppn_rate)
-    rows.value = rowsFromPoItems(poRecord.value.items)
+  if (isEditMode.value && poCustomer.value && String(id) === String(poCustomer.value.quotation_id)) {
+    applyQuotationHeaderFromPoCustomer(poCustomer.value)
+    ppnRate.value = Number(poCustomer.value.totals.ppn_rate)
+    rows.value = rowsFromPoCustomerItems(poCustomer.value.items)
     rowsTouched.value = false
-    fetchQuotationInfo(id)
+    await syncRowsWithQuotation(id)
     return
   }
 
@@ -527,14 +899,15 @@ function clearQuotationSelection(): void {
   rowsTouched.value = false
   serverErrors.value = {}
   quotationInfo.value = emptyQuotationInfo()
+  quotationInfoState.value = 'idle'
 }
 
-async function fetchQuotationInfo(id: string | number): Promise<void> {
+async function fetchQuotationInfo(id: string | number): Promise<QuotationDetailResponse | null> {
   try {
     const { data: body } = await axios.get<ApiResponse<QuotationDetailResponse>>(`/api/quotations/${id}`)
-    quotationInfo.value = quotationInfoFrom(body.data)
+    return body.data
   } catch {
-    quotationInfo.value = emptyQuotationInfo()
+    return null
   }
 }
 
@@ -543,24 +916,24 @@ function buildPayload(): FormData {
 
   if (isEditMode.value) {
     payload.append('_method', 'PUT')
-    if (String(form.quotation_id) !== String(poRecord.value?.quotation_id)) {
+    if (String(form.quotation_id) !== String(poCustomer.value?.quotation_id)) {
       payload.append('quotation_id', String(form.quotation_id))
     }
   } else {
-    payload.append('id_customer', String(form.customer_id))
+    payload.append('customer_id', String(form.customer_id))
     payload.append('quotation_id', String(form.quotation_id))
   }
 
-  payload.append('nomor_poc', form.nomor_po)
-  payload.append('tipe_bayar', form.tipe_bayar)
-  if (form.tipe_bayar === 'CREDIT') {
-    payload.append('termin_hari', String(form.termin_hari))
+  payload.append('customer_po_number', form.customer_po_number)
+  payload.append('payment_type', form.payment_type)
+  if (form.payment_type === 'CREDIT') {
+    payload.append('payment_term_days', String(form.payment_term_days))
   }
-  payload.append('tanggal_poc', form.tanggal_po)
-  payload.append('supply_date', form.tanggal_kirim)
+  payload.append('customer_po_date', form.customer_po_date)
+  payload.append('estimated_delivery_date', form.estimated_delivery_date)
 
-  if (form.lampiran) {
-    payload.append('lampiran_poc', form.lampiran)
+  if (form.customer_po_file) {
+    payload.append('customer_po_file', form.customer_po_file)
   }
 
   rows.value.forEach((row, index) => {
@@ -572,16 +945,6 @@ function buildPayload(): FormData {
 }
 
 async function reloadAfterConflict(): Promise<void> {
-  if (isEditMode.value) {
-    const ok = await loadPoCustomer()
-    if (!ok) return
-    applyPoCustomerToForm()
-    await fetchQuotationOptions()
-    ensureCurrentQuotationOption()
-    await fetchQuotationInfo(form.quotation_id)
-    return
-  }
-
   await fetchQuotationOptions()
   const stillAvailable = quotationOptions.value.some(opt => String(opt.id) === String(form.quotation_id))
   if (!stillAvailable) {
@@ -599,7 +962,10 @@ async function submit(): Promise<void> {
 
   const valid = await v$.value.$validate()
   const rowsValid = checkedRows.value.length > 0 && rowErrors.value.every(message => !message)
-  if (!valid || !rowsValid) return
+  if (!valid || !rowsValid) {
+    notifyError('Gagal', 'Harap periksa isian Anda.')
+    return
+  }
 
   submitting.value = true
 
@@ -608,22 +974,27 @@ async function submit(): Promise<void> {
     const headers = { 'Content-Type': 'multipart/form-data' }
 
     if (isEditMode.value) {
-      const { data } = await axios.post<ApiResponse<PoCustomerDetail>>(`/api/customer-pos/${idPoc}`, payload, { headers })
+      const { data } = await axios.post<ApiResponse<PoCustomerDetail>>(`/api/po-customers/${poCustomerId}`, payload, { headers })
       success('Berhasil', data.message || 'PO Customer berhasil diperbarui')
-      router.push({ name: 'po-customers-detail', params: { id: idPoc } })
+      router.push({ name: 'po-customers.show', params: { id: poCustomerId } })
     } else {
-      const { data } = await axios.post<ApiResponse<PoCustomerDetail>>('/api/customer-pos', payload, { headers })
+      const { data } = await axios.post<ApiResponse<PoCustomerDetail>>('/api/po-customers', payload, { headers })
       success('Berhasil', data.message || 'PO Customer berhasil dibuat')
-      router.push({ name: 'po-customers-detail', params: { id: data.data.id_poc } })
+      router.push({ name: 'po-customers.show', params: { id: data.data.id } })
     }
   } catch (e: any) {
     if (e.response?.status === 422) {
-      applyServerErrors(e.response?.data?.errors || {})
+      const errors = e.response?.data?.errors
+      if (errors && Object.keys(errors).length > 0) {
+        applyServerErrors(errors)
+      } else {
+        formError.value = actionErrorMessage(e, 'Terjadi kesalahan saat menyimpan PO Customer')
+      }
     } else if (e.response?.status === 409) {
       notifyError('Gagal', e.response?.data?.message ?? 'Data sudah berubah.')
-      await reloadAfterConflict()
+      if (!isEditMode.value) await reloadAfterConflict()
     } else {
-      notifyError('Gagal', actionErrorMessage(e, 'Terjadi kesalahan saat menyimpan PO'))
+      notifyError('Gagal', actionErrorMessage(e, 'Terjadi kesalahan saat menyimpan PO Customer'))
     }
   } finally {
     submitting.value = false
@@ -632,18 +1003,22 @@ async function submit(): Promise<void> {
 
 function goBack(): void {
   if (isEditMode.value) {
-    router.push({ name: 'po-customers-detail', params: { id: idPoc } })
+    router.push({ name: 'po-customers.show', params: { id: poCustomerId } })
     return
   }
   router.push({ name: 'quotations.index' })
 }
 
-function fieldError(field: 'quotation_id' | 'nomor_po' | 'tipe_bayar' | 'termin_hari' | 'tanggal_po' | 'tanggal_kirim'): string {
+function fieldError(field: 'quotation_id' | 'customer_po_number' | 'payment_type' | 'payment_term_days' | 'customer_po_date' | 'estimated_delivery_date'): string {
   return v$.value[field].$errors[0]?.$message?.toString() ?? ''
 }
 
 function serverError(key: string): string {
   return serverErrors.value[key] ?? ''
+}
+
+function productMeta(row: PoCustomerFormRow): string {
+  return [row.productCaption, row.sourceBranch].filter(Boolean).join(' · ')
 }
 
 function priceBreakdown(unitPrice: number, transportPrice: number): string {
@@ -655,7 +1030,7 @@ function subtotalBreakdown(materialSubtotal: number, transportTotal: number): st
 }
 
 function emptyQuotationInfo(): QuotationInfo {
-  return { lokasi: '', metode: '', keterangan: '' }
+  return { lokasi: '', metode: '', keterangan: '', tipePengiriman: '', pembayaran: '' }
 }
 
 function quotationInfoFrom(data: QuotationDetailResponse): QuotationInfo {
@@ -663,7 +1038,31 @@ function quotationInfoFrom(data: QuotationDetailResponse): QuotationInfo {
     lokasi: data.lokasi_pengiriman?.trim() ?? '',
     metode: data.metode ?? '',
     keterangan: data.keterangan?.trim() ?? '',
+    tipePengiriman: capitalizeWord(data.type_pengiriman),
+    pembayaran: paymentLabelFrom(data.tipe_pembayaran, data.repayment_hari),
   }
+}
+
+function capitalizeWord(value: string | null | undefined): string {
+  const text = String(value ?? '').trim().toLowerCase()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
+}
+
+function paymentLabelFrom(tipePembayaran: string | null | undefined, repaymentHari: unknown): string {
+  const raw = String(tipePembayaran ?? '').trim().toUpperCase()
+  if (!raw) return ''
+  const { paymentType, paymentTermDays } = deriveDefaultPayment(tipePembayaran, repaymentHari)
+  if (paymentType === 'CREDIT' && paymentTermDays) return `TOP ${paymentTermDays}`
+  return raw
+}
+
+function formatShortDate(value: string | null | undefined): string {
+  const key = toDateKey(value)
+  return key ? `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}` : '-'
+}
+
+function dayNumber(key: string): number {
+  return Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))) / 86400000
 }
 
 function summarizeQuotationProducts(row: QuotationIndexRow): { produk: string; produkSummary: string } {
@@ -700,251 +1099,17 @@ function captionOf(...parts: Array<string | null | undefined>): string | null {
   return text || null
 }
 
-function rowLineTotal(row: PoFormRow): number {
+function rowLineTotal(row: PoCustomerFormRow): number {
   return row.checked ? round2(row.volume * row.finalPrice) : 0
 }
 
-function deriveDefaultPayment(tipePembayaran: string | null | undefined, repaymentHari: unknown): { tipeBayar: string; terminHari: number | null } {
+function deriveDefaultPayment(tipePembayaran: string | null | undefined, repaymentHari: unknown): { paymentType: string; paymentTermDays: number | null } {
   const val = String(tipePembayaran ?? '').trim().toUpperCase()
-  if (val === 'CBD') return { tipeBayar: 'CBD', terminHari: null }
-  if (val === 'COD') return { tipeBayar: 'COD', terminHari: null }
+  if (val === 'CBD') return { paymentType: 'CBD', paymentTermDays: null }
+  if (val === 'COD') return { paymentType: 'COD', paymentTermDays: null }
   const topMatch = val.match(/^TOP\s*(\d+)$/)
-  if (topMatch) return { tipeBayar: 'CREDIT', terminHari: Number(topMatch[1]) }
-  if (val === 'CUSTOM') return { tipeBayar: 'CREDIT', terminHari: Number(repaymentHari) || null }
-  return { tipeBayar: 'CREDIT', terminHari: null }
+  if (topMatch) return { paymentType: 'CREDIT', paymentTermDays: Number(topMatch[1]) }
+  if (val === 'CUSTOM') return { paymentType: 'CREDIT', paymentTermDays: Number(repaymentHari) || null }
+  return { paymentType: 'CREDIT', paymentTermDays: null }
 }
 </script>
-
-<template>
-  <FormPage :title="pageTitle"
-    :description="pageDescription" size="full" layout="sidebar"
-    surface="plain" :show-footer="false" :loading="pageLoading || submitting" :error="formError" @submit="submit">
-    <template #action>
-      <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2" @click="goBack">
-        <Lucide icon="ArrowLeft" class="w-4 h-4" />
-        Kembali
-      </Button>
-    </template>
-
-    <CardSection title="Sumber Penawaran" description="Data penawaran yang menjadi dasar PO Customer." icon="FileText">
-      <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
-        <div>
-          <div class="text-form-label">Customer</div>
-          <TomSelect :model-value="customerFilter" class="w-full" :options="customerSelectOptions"
-            :disabled="isEditMode" @update:modelValue="onCustomerSelected">
-            <option value="">Semua customer</option>
-            <option v-for="customer in customerOptions" :key="customer.id" :value="customer.id">{{ customer.name }}</option>
-          </TomSelect>
-          <small v-if="isEditMode" class="block text-caption text-slate-500">Customer mengikuti PO dan tidak dapat diubah.</small>
-        </div>
-        <div>
-          <div class="text-form-label">Nomor Penawaran</div>
-          <TomSelect :key="customerFilter" :model-value="String(form.quotation_id)" class="w-full"
-            :options="quotationSelectOptions"
-            @update:modelValue="onQuotationSelected">
-            <option v-for="opt in filteredQuotationOptions" :key="opt.id" :value="String(opt.id)"
-              v-bind="quotationOptionAttrs(opt)">
-              {{ customerFilter ? opt.nomor_penawaran : `${opt.nomor_penawaran} — ${opt.customer_nama}` }}
-            </option>
-          </TomSelect>
-          <small v-if="isEditMode" class="block text-caption text-slate-500">Hanya penawaran customer ini yang berlaku hari ini.</small>
-          <small v-if="fieldError('quotation_id')" class="text-caption !text-rose-600">{{ fieldError('quotation_id') }}</small>
-          <small v-if="serverError('quotation_id') || serverError('id_customer')" class="block input-error-text">{{
-            serverError('quotation_id') || serverError('id_customer') }}</small>
-          <Alert v-if="unavailableQuotationAlert" variant="soft-warning" class="flex items-start gap-2 mt-2">
-            <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Penawaran ini tidak tersedia (belum disetujui atau tidak berlaku hari ini).</span>
-          </Alert>
-        </div>
-      </div>
-
-      <div v-if="form.quotation_id" class="gap-4 grid grid-cols-1 mt-4 pt-4 border-slate-100 border-t sm:grid-cols-2">
-        <div>
-          <div class="text-form-label">Masa Berlaku Harga</div>
-          <div class="mt-1 text-body-strong">{{ formatDate(form.masa_berlaku) }} – {{ formatDate(form.sampai_dengan) }}</div>
-        </div>
-        <div>
-          <div class="text-form-label">Metode</div>
-          <div class="mt-1 text-body-strong">{{ quotationInfo.metode || '-' }}</div>
-        </div>
-        <div>
-          <div class="text-form-label">Lokasi Pengiriman</div>
-          <div class="mt-1 text-body-strong whitespace-pre-line break-words">{{ quotationInfo.lokasi || '-' }}</div>
-        </div>
-        <div>
-          <div class="text-form-label">Titik Serah Terima & T&C Bongkar</div>
-          <div class="mt-1 text-body whitespace-pre-line break-words">{{ quotationInfo.keterangan || '-' }}</div>
-        </div>
-      </div>
-    </CardSection>
-
-    <CardSection title="Item PO" description="Centang item yang diambil customer dan isi volumenya." icon="Boxes"
-      icon-class="bg-indigo-100 text-indigo-600">
-      <div class="overflow-x-auto">
-        <Table bordered sm class="text-body">
-          <Table.Thead class="bg-slate-50">
-            <Table.Tr>
-              <Table.Th class="px-4 py-3 text-form-label text-center">Ambil</Table.Th>
-              <Table.Th class="px-4 py-3 text-form-label text-left">Produk</Table.Th>
-              <Table.Th class="px-4 py-3 text-form-label text-right">Qty Penawaran</Table.Th>
-              <Table.Th class="px-4 py-3 text-form-label text-right">Harga Final/m³</Table.Th>
-              <Table.Th class="px-4 py-3 text-form-label text-right">Volume</Table.Th>
-              <Table.Th class="px-4 py-3 text-form-label text-right">Subtotal</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-
-          <Table.Tbody class="bg-white">
-            <template v-for="(row, i) in rows" :key="row.quotationItemId">
-              <Table.Tr :class="row.checked ? '' : 'opacity-60'">
-                <Table.Td class="px-4 py-3 text-center">
-                  <FormCheck class="justify-center">
-                    <FormCheck.Input :id="'take-' + row.quotationItemId" type="checkbox" :checked="row.checked"
-                      @change="toggleRow(row, ($event.target as HTMLInputElement).checked)" />
-                  </FormCheck>
-                </Table.Td>
-                <Table.Td class="px-4 py-3">
-                  <span v-if="row.sourceBranch" class="inline-block bg-slate-100 mb-1 px-2 rounded-full text-caption">Source: {{ row.sourceBranch }}</span>
-                  <div class="text-body-strong">{{ row.productLabel }}</div>
-                  <div v-if="row.productCaption" class="text-caption">{{ row.productCaption }}</div>
-                  <div v-if="row.overOrderLegacy" class="text-caption !text-amber-700">Melebihi kuantitas penawaran (data lama)</div>
-                </Table.Td>
-                <Table.Td class="px-4 py-3 num-sm text-right">{{ formatNumber(row.quantityQuoted) }}</Table.Td>
-                <Table.Td class="px-4 py-3 num-sm text-right whitespace-nowrap">
-                  <Tippy :content="priceBreakdown(row.unitPrice, row.transportPrice)" :options="{ allowHTML: true }" as="span"
-                    class="inline-flex items-center gap-1 border-slate-400 border-b border-dotted !cursor-help">
-                    {{ formatCurrency(row.finalPrice) }}
-                  </Tippy>
-                </Table.Td>
-                <Table.Td class="px-4 py-3 text-right whitespace-nowrap">
-                  <NumberField v-model.number="row.volume" class="ml-auto w-36 max-w-[9rem]" suffix="m³" :decimals="2"
-                    :min="0" :max="row.maxVolume" :disabled="!row.checked" :error="rowVolumeError(i)" />
-                </Table.Td>
-                <Table.Td class="px-4 py-3 num-sm text-right whitespace-nowrap">{{ formatCurrency(rowLineTotal(row)) }}</Table.Td>
-              </Table.Tr>
-              <Table.Tr v-if="serverError(`items.${i}.quotation_item_id`)">
-                <Table.Td colspan="6" class="px-4 py-2">
-                  <small class="input-error-text">{{ serverError(`items.${i}.quotation_item_id`) }}</small>
-                </Table.Td>
-              </Table.Tr>
-            </template>
-
-            <Table.Tr v-if="!rows.length">
-              <Table.Td colspan="6" class="px-4 py-6 text-body text-center">Pilih penawaran untuk menampilkan item</Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-
-          <Table.Tbody class="bg-slate-50">
-            <Table.Tr>
-              <Table.Td colspan="4" class="px-4 py-2 text-body-strong text-right">Total</Table.Td>
-              <Table.Td class="px-4 py-2 num-sm text-right whitespace-nowrap">{{ formatNumber(previewTotals.volume) }} m³</Table.Td>
-              <Table.Td class="px-4 py-2"></Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td colspan="5" class="px-4 py-2 text-body-strong text-right">Subtotal (DPP)</Table.Td>
-              <Table.Td class="px-4 py-2 num-sm text-right whitespace-nowrap">
-                <Tippy :content="subtotalBreakdown(previewTotals.material_subtotal, previewTotals.transport_total)" :options="{ allowHTML: true }" as="span"
-                  class="inline-flex items-center gap-1 border-slate-400 border-b border-dotted !cursor-help">
-                  {{ formatCurrency(previewTotals.dpp) }}
-                </Tippy>
-              </Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td colspan="5" class="px-4 py-2 text-body-strong text-right">PPN ({{ formatPercentRate(ppnRate) }})</Table.Td>
-              <Table.Td class="px-4 py-2 num-sm text-right whitespace-nowrap">{{ formatCurrency(previewTotals.ppn) }}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td colspan="5" class="px-4 py-3 text-section-title text-right">Grand Total</Table.Td>
-              <Table.Td class="px-4 py-3 num-lg text-right whitespace-nowrap !text-emerald-700">{{ formatCurrency(previewTotals.grand_total) }}</Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </div>
-      <small v-if="itemsError" class="block mt-2 input-error-text">{{ itemsError }}</small>
-      <p class="mt-2 text-caption">Pratinjau. Angka final dihitung server saat disimpan.</p>
-    </CardSection>
-
-    <template #sidebar>
-      <CardSection title="Detail PO Customer" description="Lengkapi data wajib untuk memproses PO." icon="ClipboardList"
-        icon-class="bg-amber-100 text-amber-600">
-        <template v-if="form.quotation_id" #action>
-          <span class="bg-rose-50 px-2.5 py-1 rounded-full text-caption !text-rose-600">Wajib</span>
-        </template>
-
-        <div v-if="!form.quotation_id" class="flex flex-col items-center justify-center gap-2 py-10 text-center">
-          <Lucide icon="FileSearch" class="h-8 w-8 text-slate-300" />
-          <p class="text-body text-slate-500">Pilih Penawaran terlebih dahulu untuk mengisi detail PO Customer.</p>
-        </div>
-
-        <div v-else class="space-y-4">
-          <div>
-            <FormLabel for="nomor_po">Nomor PO Customer
-              <RequiredAsterisk />
-            </FormLabel>
-            <FormInput id="nomor_po" v-model="form.nomor_po" placeholder="mis. PO/2026/001"
-              :class="v$.nomor_po.$error || serverError('nomor_poc') ? 'border-rose-500' : ''" />
-            <small v-if="v$.nomor_po.$error" class="text-caption !text-rose-600">{{ fieldError('nomor_po') }}</small>
-            <small v-else-if="serverError('nomor_poc')" class="text-caption !text-rose-600">{{ serverError('nomor_poc') }}</small>
-          </div>
-
-          <div class="gap-4 grid grid-cols-2">
-            <div>
-              <FormLabel for="tipe_bayar">Tipe Pembayaran
-                <RequiredAsterisk />
-              </FormLabel>
-              <FormSelect id="tipe_bayar" v-model="form.tipe_bayar" class="w-full"
-                :class="v$.tipe_bayar.$error || serverError('tipe_bayar') ? 'border-rose-500' : ''">
-                <option value="" disabled>Pilih…</option>
-                <option value="CBD">CBD</option>
-                <option value="COD">COD</option>
-                <option value="CREDIT">Credit</option>
-              </FormSelect>
-              <small v-if="v$.tipe_bayar.$error" class="text-caption !text-rose-600">{{ fieldError('tipe_bayar') }}</small>
-              <small v-else-if="serverError('tipe_bayar')" class="text-caption !text-rose-600">{{ serverError('tipe_bayar') }}</small>
-            </div>
-
-            <div v-if="form.tipe_bayar === 'CREDIT'">
-              <FormLabel for="termin_hari">Termin (Hari)
-                <RequiredAsterisk />
-              </FormLabel>
-              <NumberField id="termin_hari" v-model.number="form.termin_hari" suffix="hari" :decimals="0"
-                :error="fieldError('termin_hari') || serverError('termin_hari')" />
-            </div>
-          </div>
-
-          <div class="gap-4 grid grid-cols-2">
-            <DateField v-model="form.tanggal_po" label="Tanggal PO" required placeholder="Pilih tanggal PO"
-              :error="fieldError('tanggal_po') || serverError('tanggal_poc')" />
-            <DateField v-model="form.tanggal_kirim" label="Tanggal Pengiriman" required
-              placeholder="Pilih tanggal pengiriman" :error="fieldError('tanggal_kirim') || serverError('supply_date')" />
-          </div>
-
-          <div>
-            <FileUploadField v-model="form.lampiran" :existing-files="existingAttachments"
-              label="Lampiran Dokumen PO" accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="2"
-              :hint="isEditMode ? 'Upload file baru untuk mengganti.' : 'Opsional. PDF, JPG, atau PNG maksimal 2MB.'" />
-            <small v-if="serverError('lampiran_poc')" class="block input-error-text">{{ serverError('lampiran_poc') }}</small>
-          </div>
-        </div>
-
-        <Alert v-if="isQuotationExpiredToday" variant="soft-warning" class="flex items-start gap-2 mt-4">
-          <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Penawaran ini tidak berlaku hari ini (masa berlaku {{ validityRangeLabel }}). PO tidak dapat dibuat.</span>
-        </Alert>
-
-        <div v-if="isPoBlocked" class="flex items-start gap-2 bg-amber-50 mt-4 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-800">
-          <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
-          <span>PO ini di-block oleh gerbang kredit. Setelah disimpan, PO kembali ke status belum diproses dan perlu Proses SC ulang.</span>
-        </div>
-
-        <div class="mt-4 pt-4 border-slate-100 border-t">
-          <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 w-full"
-            :disabled="pageLoading || submitting || isQuotationExpiredToday || !form.quotation_id">
-            <Lucide v-if="pageLoading || submitting" icon="Loader2" class="h-4 w-4 animate-spin" />
-            <Lucide v-else icon="Save" class="h-4 w-4" />
-            Simpan
-          </Button>
-        </div>
-      </CardSection>
-    </template>
-  </FormPage>
-</template>

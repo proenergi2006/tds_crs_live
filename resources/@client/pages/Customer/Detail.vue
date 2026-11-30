@@ -1,18 +1,94 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-x">
+
+      <Tab.Group :selected-index="activeIndex" @change="handleTabChange">
+        <CustomerDetailHeader :customer="customerSummary" :loading="loading" :submitting="submitting"
+          :can-submit="canSubmitVerification" :dirty="customerDraft.anyDirty.value"
+          @submit="submitVerification" @back="goBack"
+          @remove="deleteDialog.isOpen.value = true">
+          <template #tabs>
+            <Tab.List variant="link-tabs" class="flex-nowrap gap-1 px-5 min-w-max">
+              <Tab v-for="t in tabItems" :key="t.key" :full-width="false" v-slot="{ selected }">
+                <Tab.Button class="flex items-center gap-2 px-4 py-3 text-body whitespace-nowrap" :class="selected
+                  ? 'text-primary border-b-primary font-medium'
+                  : 'text-slate-500 border-b-transparent hover:text-slate-700 hover:border-b-slate-300'">
+                  <CustomerTabStateIcon v-if="t.status" :state="t.status" />
+                  <span>{{ t.label }}</span>
+                  <span v-if="t.dirty" class="bg-amber-500 rounded-full w-2 h-2 shrink-0"
+                    role="img" title="Ada perubahan belum disimpan" aria-label="Ada perubahan belum disimpan" />
+                </Tab.Button>
+              </Tab>
+            </Tab.List>
+          </template>
+        </CustomerDetailHeader>
+
+        <div class="flex flex-col gap-4 mt-4">
+        <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-slate-500">
+          <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
+          <span class="text-body">Memuat data...</span>
+        </div>
+
+        <template v-else>
+          <Tab.Panels>
+            <Tab.Panel>
+              <CustomerOverviewTab :customer="customerSummary" :dirty="customerDraft.anyDirty.value"
+                :locked="isEditLocked" :can-download="canDownloadDocument" :downloading="downloadingDocument"
+                :can-reverify="canReverify" :submitting="submitting"
+                @select-tab="selectTab" @document="handleDocumentSelect" @reverify="submitVerification" />
+            </Tab.Panel>
+            <Tab.Panel>
+              <CustomerDataTab :id-customer="idCustomer" :customer="customerSummary" :readonly="isEditLocked"
+                :draft="customerDraft" @saved="handleSaved" @conflict="handleConflict" />
+            </Tab.Panel>
+            <Tab.Panel>
+              <SalesReviewDataTab :id-customer="idCustomer" :is-under-review="isUnderReview" :readonly="isEditLocked"
+                @saved="refreshCompleteness" />
+            </Tab.Panel>
+            <Tab.Panel>
+              <CreditDataTab :id-customer="idCustomer" :is-under-review="isUnderReview" :readonly="isEditLocked"
+                :latest-approved-verification="customerSummary?.latest_approved_verification ?? null"
+                @saved="refreshCompleteness" />
+            </Tab.Panel>
+            <Tab.Panel>
+              <LcrDataTab :id-customer="idCustomer" :customer-logistik="customerSummary?.logistik"
+                :readonly="isEditLocked" @saved="refreshCompleteness" />
+            </Tab.Panel>
+          </Tab.Panels>
+        </template>
+        </div>
+      </Tab.Group>
+    </div>
+
+    <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Customer" :loading="deleteDialog.isLoading.value"
+      @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+
+    <ConfirmDialog :open="discardDialog.isOpen.value" variant="warning" icon="AlertTriangle"
+      icon-class="bg-warning/10 text-warning" title="Buang perubahan?"
+      description="Perubahan yang belum disimpan akan hilang." confirm-text="Buang perubahan"
+      cancel-text="Tetap di halaman" @close="settleDiscard(false)" @confirm="settleDiscard(true)" />
+  </div>
+</template>
+
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import axios from 'axios'
 
-import Alert from '@/components/Base/Alert'
-import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
-import type { Icon } from "@/components/Base/Lucide/Lucide.vue";
 import { Tab } from '@/components/Base/Headless'
-import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
+import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
+import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import DocumentDownloadModal, { type DownloadableDocument } from '@/components/SystemDesign/Dialog/DocumentDownloadModal.vue'
-import { openPdfLoadingTab } from '@/utils/pdfPreviewTab'
+import type { DownloadableDocument, DocumentAction } from '@/components/SystemDesign/Dialog/DocumentDownloadModal.vue'
+import { useCustomerDataDraft } from '@/composables/useCustomerDataDraft'
+import { useAuthStore } from '@/stores/auth'
+import { openPdfLoadingTab, downloadPdfBlob } from '@/utils/pdfPreviewTab'
+import type { ApiResponse, CustomerDetailTabKey, CustomerTabState } from "@/types";
 
+import CustomerDetailHeader from './components/CustomerDetailHeader.vue'
+import CustomerOverviewTab from './components/CustomerOverviewTab.vue'
+import CustomerTabStateIcon from './components/CustomerTabStateIcon.vue'
 import CustomerDataTab from './components/CustomerDataTab.vue'
 import SalesReviewDataTab from './components/SalesReviewDataTab.vue'
 import LcrDataTab from './components/LcrDataTab.vue'
@@ -20,6 +96,7 @@ import CreditDataTab from './components/CreditDataTab.vue'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const { success, error: notifyError } = useNotification()
 
 const idCustomer = Number(route.params.id)
@@ -30,71 +107,125 @@ const VERIFICATION_GROUP_LABELS: Record<string, string> = {
   credit: 'Credit Application / TOP',
 }
 
-type TabStatus = "empty" | "in_progress" | "complete" | "rejected";
-
-const TAB_STATUS_STYLES: Record<TabStatus, { icon: Icon; iconClass: string; gradient: string }> = {
-  empty: { icon: "CheckCircle", iconClass: "text-slate-300", gradient: "" },
-  in_progress: {
-    icon: "Clock",
-    iconClass: "text-amber-500",
-    gradient: "background-image: radial-gradient(circle at 100% 100%, rgba(245, 158, 11, 0.18) 0%, rgba(255,255,255,0) 60%);",
-  },
-  complete: {
-    icon: "CheckCircle",
-    iconClass: "text-emerald-500",
-    gradient: "background-image: radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.18) 0%, rgba(255,255,255,0) 60%);",
-  },
-  rejected: {
-    icon: "XCircle",
-    iconClass: "text-rose-500",
-    gradient: "background-image: radial-gradient(circle at 100% 100%, rgba(244, 63, 94, 0.18) 0%, rgba(255,255,255,0) 60%);",
-  },
-};
+const TAB_DEFINITIONS: { key: CustomerDetailTabKey; label: string; statusKey: 'data_customer' | 'review' | 'credit' | 'lcr' | null }[] = [
+  { key: 'overview', label: 'Overview', statusKey: null },
+  { key: 'data', label: 'Data Customer', statusKey: 'data_customer' },
+  { key: 'review', label: 'Sales Review', statusKey: 'review' },
+  { key: 'credit', label: 'Credit Application / TOP', statusKey: 'credit' },
+  { key: 'lcr', label: 'LCR', statusKey: 'lcr' },
+]
 
 const loading = ref(true)
 const submitting = ref(false)
 const customerSummary = ref<any>({})
-const downloadModalOpen = ref(false)
 const downloadingDocument = ref(false)
+const activeTab = ref<CustomerDetailTabKey>(parseTabQuery(route.query.tab) ?? 'overview')
+const deleteDialog = {
+  isOpen: ref(false),
+  isLoading: ref(false),
+}
+const discardDialog = {
+  isOpen: ref(false),
+  resolve: ref<((accepted: boolean) => void) | null>(null),
+}
+const leaveGuardBypassed = ref(false)
+const customerDraft = useCustomerDataDraft(idCustomer)
 
-const tabItems = computed(() => [
-  { label: "Data Customer", description: "Informasi lengkap customer", status: (customerSummary.value?.tab_status?.data_customer ?? "empty") as TabStatus },
-  { label: "Sales Review", description: "Review KYC dari Marketing", status: (customerSummary.value?.tab_status?.review ?? "empty") as TabStatus },
-  { label: "Credit Application / TOP", description: "Pengajuan limit kredit & TOP", status: (customerSummary.value?.tab_status?.credit ?? "empty") as TabStatus },
-  { label: "LCR", description: "Hasil survei customer site", status: (customerSummary.value?.tab_status?.lcr ?? "empty") as TabStatus },
-])
+const activeIndex = computed(() => TAB_DEFINITIONS.findIndex((t) => t.key === activeTab.value))
 
-const hasParentCompany = computed(() => !!customerSummary.value?.parent_company)
+const tabItems = computed(() =>
+  TAB_DEFINITIONS.map((t) => ({
+    key: t.key,
+    label: t.label,
+    status: t.statusKey ? ((customerSummary.value?.tab_status?.[t.statusKey] ?? 'empty') as CustomerTabState) : null,
+    dirty: t.key === 'data' && customerDraft.anyDirty.value,
+  })),
+)
+
 const isUnderReview = computed<boolean>(() => customerSummary.value?.latest_verification?.status === 'in_review')
 const isVerified = computed<boolean>(() => !!customerSummary.value?.is_verified)
 const needsReverification = computed<boolean>(() => !!customerSummary.value?.needs_reverification)
 const canSubmitVerification = computed<boolean>(() => !isUnderReview.value && (!isVerified.value || needsReverification.value))
-const canDownloadDocument = computed<boolean>(() => ['in_review', 'approved'].includes(customerSummary.value?.latest_verification?.status))
+const canReverify = computed<boolean>(() =>
+  needsReverification.value && canSubmitVerification.value && !customerDraft.anyDirty.value,
+)
+const canDownloadDocument =computed<boolean>(() => ['in_review', 'approved'].includes(customerSummary.value?.latest_verification?.status))
 const isEditLocked = computed<boolean>(() => !!customerSummary.value?.is_edit_locked)
+const isOwnerEditor = computed<boolean>(() =>
+  auth.can('customer.manage') && Number(customerSummary.value?.id_user) === Number(auth.user?.id),
+)
+
+watch(() => route.query.tab, (value) => {
+  const key = parseTabQuery(value)
+  if (key && key !== activeTab.value) activeTab.value = key
+})
+
+onMounted(() => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
+  void loadCustomer()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+})
+
+onBeforeRouteLeave(async () => (leaveGuardBypassed.value || !customerDraft.anyDirty.value ? true : await confirmDiscard()))
+
+function parseTabQuery(value: unknown): CustomerDetailTabKey | null {
+  const raw = Array.isArray(value) ? value[0] : value
+  return TAB_DEFINITIONS.find((t) => t.key === raw)?.key ?? null
+}
+
+function resolveDefaultTab(): CustomerDetailTabKey {
+  const summary = customerSummary.value
+  const needsData = !summary?.latest_verification || !summary?.tab_completeness?.data_customer
+
+  return isOwnerEditor.value && !isEditLocked.value && needsData ? 'data' : 'overview'
+}
+
+function selectTab(key: CustomerDetailTabKey): void {
+  activeTab.value = key
+  if (route.query.tab !== key) void router.replace({ query: { ...route.query, tab: key } })
+}
+
+function handleTabChange(index: number): void {
+  const key = TAB_DEFINITIONS[index]?.key
+  if (key) selectTab(key)
+}
 
 async function loadCustomer() {
   loading.value = true
   await fetchCustomer()
+  if (!parseTabQuery(route.query.tab)) activeTab.value = resolveDefaultTab()
   loading.value = false
 }
-onMounted(loadCustomer)
 
-async function fetchCustomer() {
+async function fetchCustomer(force = false) {
   try {
-    const { data } = await axios.get(`/api/customers/${idCustomer}`)
-    customerSummary.value = data || {}
+    const { data } = await axios.get<ApiResponse<any>>(`/api/customers/${idCustomer}`)
+    customerSummary.value = data.data || {}
+    if (!customerDraft.anyDirty.value || force) customerDraft.seed(customerSummary.value)
   } catch (e: any) {
     notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat data customer.')
   }
 }
 
+function handleSaved(customer: any): void {
+  customerSummary.value = customer
+}
+
+async function handleConflict(): Promise<void> {
+  await fetchCustomer(true)
+}
+
 async function refreshCompleteness() {
   try {
-    const { data } = await axios.get(`/api/customers/${idCustomer}/tab-completeness`)
+    const { data: body } = await axios.get<ApiResponse<any>>(`/api/customers/${idCustomer}/tab-completeness`)
     if (!customerSummary.value) return;
-    const { tab_status, ...tabCompleteness } = data;
+    const { tab_status, tab_missing, ...tabCompleteness } = body.data;
     customerSummary.value.tab_completeness = tabCompleteness;
     customerSummary.value.tab_status = tab_status;
+    customerSummary.value.tab_missing = tab_missing;
   } catch { }
 }
 
@@ -119,13 +250,18 @@ async function submitVerification(): Promise<void> {
   }
 }
 
-async function openDocument(category: DownloadableDocument): Promise<void> {
-  const tab = openPdfLoadingTab()
+async function openDocument(category: DownloadableDocument, action: DocumentAction): Promise<void> {
+  const tab = action === 'preview' ? openPdfLoadingTab() : null
   try {
     const response = await axios.get(
-      `/api/review/customer-verifications/${customerSummary.value.latest_verification.id_verification}/document/${category}`,
+      `/api/customer-verifications/${customerSummary.value.latest_verification.id_verification}/document/${category}`,
       { responseType: 'blob' },
     )
+    if (action === 'download') {
+      downloadPdfBlob(response.data, response.headers['content-disposition'], `${category}.pdf`)
+      return
+    }
+
     const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }))
     if (tab) {
       tab.location.href = url
@@ -134,103 +270,61 @@ async function openDocument(category: DownloadableDocument): Promise<void> {
     }
     setTimeout(() => URL.revokeObjectURL(url), 60000)
   } catch {
-    // responseType: 'blob' bikin error response ikut jadi Blob, .message gak kebaca -- pesan generic aja
     tab?.close()
-    notifyError('Gagal', 'Gagal membuka dokumen KYC.')
+    notifyError('Gagal', action === 'download' ? 'Gagal mengunduh dokumen KYC.' : 'Gagal membuka dokumen KYC.')
   }
 }
 
-async function handleDocumentSelect(category: DownloadableDocument): Promise<void> {
+async function handleDocumentSelect(category: DownloadableDocument, action: DocumentAction): Promise<void> {
   downloadingDocument.value = true
   try {
-    await openDocument(category)
+    await openDocument(category, action)
   } finally {
     downloadingDocument.value = false
-    downloadModalOpen.value = false
   }
+}
+
+async function submitDelete(): Promise<void> {
+  deleteDialog.isLoading.value = true
+  try {
+    await axios.delete(`/api/customers/${idCustomer}`)
+    deleteDialog.isOpen.value = false
+    success('Berhasil', 'Customer berhasil dihapus.')
+    leaveGuardBypassed.value = true
+    router.push({ name: 'customers-list' })
+  } catch (e: any) {
+    deleteDialog.isOpen.value = false
+    notifyError('Gagal menghapus', e.response?.data?.message ?? 'Terjadi kesalahan saat menghapus data.')
+  } finally {
+    deleteDialog.isLoading.value = false
+  }
+}
+
+function confirmDiscard(): Promise<boolean> {
+  discardDialog.resolve.value?.(false)
+
+  return new Promise<boolean>((resolve) => {
+    discardDialog.resolve.value = resolve
+    discardDialog.isOpen.value = true
+  })
+}
+
+function settleDiscard(accepted: boolean): void {
+  const resolve = discardDialog.resolve.value
+
+  discardDialog.isOpen.value = false
+  discardDialog.resolve.value = null
+  resolve?.(accepted)
+}
+
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  if (!customerDraft.anyDirty.value) return
+
+  event.preventDefault()
+  event.returnValue = ''
 }
 
 function goBack() {
   router.push({ name: 'customers-list' })
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-x">
-
-      <Tab.Group>
-        <PageHeader variant="flat" :title="customerSummary.company_name || 'Detail Customer'"
-          :description="hasParentCompany ? `Part of: ${customerSummary.parent_company}` : 'Detail data dan verifikasi customer'">
-          <template #action>
-            <div class="flex items-center gap-2">
-              <Button v-if="canSubmitVerification" variant="primary" :disabled="submitting" @click="submitVerification">
-                <Lucide v-if="submitting" icon="Loader2" class="mr-2 w-4 h-4 animate-spin" />
-                <Lucide v-else icon="ShieldCheck" class="mr-2 w-4 h-4" />
-                Proses Verifikasi
-              </Button>
-              <Button v-if="canDownloadDocument" variant="outline-primary" @click="downloadModalOpen = true">
-                <Lucide icon="Download" class="mr-2 w-4 h-4" />
-                Unduh Dokumen
-              </Button>
-              <Button variant="outline-secondary" @click="goBack">
-                <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
-                Kembali
-              </Button>
-            </div>
-          </template>
-          <template #body>
-            <Tab.List variant="link-tabs" class="gap-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-              <Tab v-for="t in tabItems" :key="t.label" :full-width="false" v-slot="{ selected }">
-                <div class="flex justify-between items-center gap-3 px-4 py-3 transition cursor-pointer box"
-                  :style="TAB_STATUS_STYLES[t.status].gradient"
-                  :class="selected ? 'border-primary ring-1 ring-primary/40' : ''">
-                  <div>
-                    <div class="text-body-strong text-slate-800">{{ t.label }}</div>
-                    <div class="text-caption text-slate-500">{{ t.description }}</div>
-                  </div>
-                  <Lucide :icon="TAB_STATUS_STYLES[t.status].icon" class="w-5 h-5 shrink-0"
-                    :class="TAB_STATUS_STYLES[t.status].iconClass" />
-                </div>
-              </Tab>
-            </Tab.List>
-          </template>
-        </PageHeader>
-
-        <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-slate-500">
-          <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
-          <span class="text-body">Memuat data...</span>
-        </div>
-
-        <template v-else>
-          <Alert v-if="isEditLocked && !isUnderReview" variant="soft-primary" class="mt-4">
-            Customer sudah terverifikasi. Data tidak dapat diubah.
-          </Alert>
-
-          <Tab.Panels class="mt-4">
-            <Tab.Panel>
-              <CustomerDataTab :id-customer="idCustomer" :customer="customerSummary" :readonly="isEditLocked"
-                @updated="fetchCustomer" />
-            </Tab.Panel>
-            <Tab.Panel>
-              <SalesReviewDataTab :id-customer="idCustomer" :is-under-review="isUnderReview" :readonly="isEditLocked"
-                @saved="refreshCompleteness" />
-            </Tab.Panel>
-            <Tab.Panel>
-              <CreditDataTab :id-customer="idCustomer" :is-under-review="isUnderReview" :readonly="isEditLocked"
-                :latest-approved-verification="customerSummary?.latest_approved_verification ?? null"
-                @saved="refreshCompleteness" />
-            </Tab.Panel>
-            <Tab.Panel>
-              <LcrDataTab :id-customer="idCustomer" :customer-logistik="customerSummary?.logistik"
-                :readonly="isEditLocked" @saved="refreshCompleteness" />
-            </Tab.Panel>
-          </Tab.Panels>
-        </template>
-      </Tab.Group>
-    </div>
-
-    <DocumentDownloadModal :open="downloadModalOpen" :loading="downloadingDocument" @close="downloadModalOpen = false"
-      @select="handleDocumentSelect" />
-  </div>
-</template>

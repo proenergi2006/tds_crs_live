@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Volume extends Model
+class Volume extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'volumes';
 
     protected $fillable = [
@@ -40,5 +44,10 @@ class Volume extends Model
     public function transportTariffs(): HasMany
     {
         return $this->hasMany(TransportTariff::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->volume === null ? 'Volume #' . $this->getKey() : 'Volume ' . $this->volume;
     }
 }

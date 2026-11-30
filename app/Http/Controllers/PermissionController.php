@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Activity\RecordAccessActivityAction;
+use App\Enums\ActivityEvent;
 use App\Http\Requests\Permission\StorePermissionRequest;
 use App\Http\Requests\Permission\UpdatePermissionRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -50,25 +53,36 @@ class PermissionController extends Controller
         return response()->json(['data' => $grouped]);
     }
 
-    public function store(StorePermissionRequest $request)
+    public function store(StorePermissionRequest $request, RecordAccessActivityAction $activity): JsonResponse
     {
         $validated = $request->validated();
 
-        $id = DB::table('permissions')->insertGetId([
-            'name'        => $validated['name'],
-            'guard_name'  => 'web',
-            'module'      => $validated['module'],
-            'description' => $validated['description'] ?? null,
-            'created_at'  => now(),
-            'updated_at'  => now(),
-        ]);
+        $created = DB::transaction(function () use ($validated, $activity): object {
+            $id = DB::table('permissions')->insertGetId([
+                'name'        => $validated['name'],
+                'guard_name'  => 'web',
+                'module'      => $validated['module'],
+                'description' => $validated['description'] ?? null,
+                'created_at'  => now(),
+                'updated_at'  => now(),
+            ]);
+
+            $created = DB::table('permissions')
+                ->select('id', 'name', 'guard_name', 'module', 'description')
+                ->where('id', $id)
+                ->first();
+
+            $activity->execute(
+                ActivityEvent::AccessPermissionCreated,
+                null,
+                [],
+                (array) $created
+            );
+
+            return $created;
+        });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        $created = DB::table('permissions')
-            ->select('id', 'name', 'guard_name', 'module', 'description')
-            ->where('id', $id)
-            ->first();
 
         return response()->json([
             'data' => [
@@ -82,35 +96,69 @@ class PermissionController extends Controller
         ], 201);
     }
 
-    public function update(UpdatePermissionRequest $request, $id)
+    public function update(UpdatePermissionRequest $request, $id, RecordAccessActivityAction $activity): JsonResponse
     {
-        $permission = DB::table('permissions')->where('id', $id)->first();
+        $validated = $request->validated();
 
-        if (! $permission) {
+        $updated = DB::transaction(function () use ($id, $validated, $activity): ?object {
+            $permission = DB::table('permissions')->where('id', $id)->lockForUpdate()->first();
+
+            if (! $permission) {
+                return null;
+            }
+
+            DB::table('permissions')->where('id', $id)->update($validated);
+
+            $updated = DB::table('permissions')
+                ->select('id', 'name', 'guard_name', 'module', 'description')
+                ->where('id', $id)
+                ->first();
+
+            $activity->execute(
+                ActivityEvent::AccessPermissionUpdated,
+                null,
+                (array) $permission,
+                (array) $updated
+            );
+
+            return $updated;
+        });
+
+        if (! $updated) {
             return response()->json(['message' => 'Permission tidak ditemukan'], 404);
         }
 
-        $validated = $request->validated();
-
-        DB::table('permissions')->where('id', $id)->update($validated);
-
-        $updated = DB::table('permissions')
-            ->select('id', 'name', 'guard_name', 'module', 'description')
-            ->where('id', $id)
-            ->first();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return response()->json(['data' => $updated]);
     }
 
-    public function destroy($id)
+    public function destroy($id, RecordAccessActivityAction $activity): JsonResponse
     {
-        $permission = DB::table('permissions')->where('id', $id)->first();
+        $found = DB::transaction(function () use ($id, $activity): bool {
+            $permission = DB::table('permissions')->where('id', $id)->lockForUpdate()->first();
 
-        if (! $permission) {
+            if (! $permission) {
+                return false;
+            }
+
+            $deletedCount = DB::table('permissions')->where('id', $id)->delete();
+
+            if ($deletedCount === 1) {
+                $activity->execute(
+                    ActivityEvent::AccessPermissionDeleted,
+                    null,
+                    (array) $permission,
+                    []
+                );
+            }
+
+            return true;
+        });
+
+        if (! $found) {
             return response()->json(['message' => 'Permission tidak ditemukan'], 404);
         }
-
-        DB::table('permissions')->where('id', $id)->delete();
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 

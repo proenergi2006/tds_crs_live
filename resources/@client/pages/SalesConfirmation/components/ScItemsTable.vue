@@ -14,16 +14,7 @@
         <td class="py-2 pr-2 h-[74px] align-top">
           <div class="text-body-strong break-words" :class="row.gone ? 'line-through' : ''">{{ row.name }}</div>
           <div v-if="row.meta" class="text-caption break-words">{{ row.meta }}</div>
-          <template v-if="row.price">
-            <div class="text-caption whitespace-nowrap">{{ row.price.unit }}</div>
-            <div class="text-caption">
-              <span class="whitespace-nowrap">{{ row.price.material }}</span>
-              <template v-if="row.price.transport">
-                +
-                <span class="whitespace-nowrap">{{ row.price.transport }}</span>
-              </template>
-            </div>
-          </template>
+          <div v-if="row.price" class="text-caption break-words">{{ row.price }}</div>
         </td>
 
         <td class="px-2 py-2 h-[74px] text-right align-top">
@@ -51,23 +42,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { formatCurrency, formatNumber } from '@/utils/format'
+import { formatCurrency, formatNumber, formatVolume, VOLUME_UNIT } from '@/utils/format'
 
 import type { ItemRow } from '../comparison'
-import { formatVolume, VOLUME_UNIT } from '../format'
 import { joinMeta } from '../itemMeta'
-
-interface PriceText {
-  unit: string
-  material: string
-  transport: string | null
-}
 
 interface Cell {
   key: string
   name: string
   meta: string
-  price: PriceText | null
+  price: string | null
   volume: number | null
   partialOf: number | null
   subtotal: number | null
@@ -88,7 +72,7 @@ function quotationCell(row: ItemRow): Cell {
   return {
     key: row.key,
     name: row.name,
-    meta: sizeLabel(item.ukuran, item.satuan),
+    meta: joinMeta(item.ukuran, item.satuan),
     price: priceText(item.final_price, item.unit_price, item.transport_price),
     volume: Number(item.quantity),
     partialOf: null,
@@ -100,7 +84,7 @@ function quotationCell(row: ItemRow): Cell {
 function poCell(row: ItemRow): Cell {
   const item = row.po
   if (!item) {
-    return { ...emptyCell(row), meta: sizeLabel(row.quotation?.ukuran, row.quotation?.satuan), gone: true }
+    return { ...emptyCell(row), meta: joinMeta(row.quotation?.ukuran, row.quotation?.satuan), gone: true }
   }
 
   return {
@@ -119,17 +103,12 @@ function emptyCell(row: ItemRow): Cell {
   return { key: row.key, name: row.name, meta: '', price: null, volume: null, partialOf: null, subtotal: null, gone: false }
 }
 
-function priceText(final: number, material: number, transport: number): PriceText {
-  const hasTransport = Number(transport) > 0
+function priceText(final: number, material: number, transport: number): string {
+  const split =
+    Number(transport) > 0
+      ? `material ${formatCurrency(material)} + transport ${formatCurrency(transport)}`
+      : 'material saja (loco)'
 
-  return {
-    unit: `${formatCurrency(final)}/${VOLUME_UNIT}`,
-    material: hasTransport ? `material ${formatCurrency(material)}` : 'material saja (loco)',
-    transport: hasTransport ? `transport ${formatCurrency(transport)}` : null,
-  }
-}
-
-function sizeLabel(size: string | null | undefined, unit: string | null | undefined): string {
-  return [size, unit].map(part => String(part ?? '').trim()).filter(Boolean).join(' ')
+  return `${formatCurrency(final)}/${VOLUME_UNIT} · ${split}`
 }
 </script>

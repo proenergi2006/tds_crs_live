@@ -19,6 +19,7 @@ import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vu
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { useRegionCascade } from "@/composables/useRegionCascade";
 import { createResourceApi } from "@/utils/resourceApi.js";
+import type { ApiResponse, CustomerCompanyNameCheck, CustomerCompanyNameMatch } from "@/types";
 
 const router = useRouter();
 const { success, error: notifyError } = useNotification();
@@ -66,9 +67,7 @@ const form = reactive({
 });
 
 const nameCheckStatus = ref<"idle" | "checking" | "available" | "taken">("idle");
-const nameMatches = ref<
-  { id_customer: number; company_name: string; marketing: { id: number | null; name: string | null } }[]
->([]);
+const nameMatches = ref<CustomerCompanyNameMatch[]>([]);
 const showDuplicatePopup = ref(false);
 
 const rules = {
@@ -135,9 +134,9 @@ async function checkCompanyName() {
 
   nameCheckStatus.value = "checking";
   try {
-    const { data } = await axios.get("/api/customers/check-company-name", { params: { company_name: companyName } });
-    nameMatches.value = data.matches || [];
-    nameCheckStatus.value = data.available ? "available" : "taken";
+    const { data } = await axios.get<ApiResponse<CustomerCompanyNameCheck>>("/api/customers/check-company-name", { params: { company_name: companyName } });
+    nameMatches.value = data.data.matches || [];
+    nameCheckStatus.value = data.data.available ? "available" : "taken";
   } catch {
     nameCheckStatus.value = "idle";
     nameMatches.value = [];
@@ -232,7 +231,11 @@ function cancel() {
       </Button>
     </template>
 
-    <CardSection title="Informasi Dasar" description="Data utama customer dalam sistem">
+    <CardSection title="Informasi Dasar">
+      <template #meta>
+        <span class="text-caption">Data utama customer dalam sistem</span>
+      </template>
+
       <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
         <div>
           <FormLabel for="company_name">
@@ -247,7 +250,7 @@ function cancel() {
             @input="onCompanyNameInput"
             @blur="v$.company_name.$touch()"
           />
-          <small v-if="getFieldError('company_name')" class="mt-1 text-caption !text-rose-600">
+          <small v-if="getFieldError('company_name')" class="mt-1 text-caption text-rose-600">
             {{ getFieldError("company_name") }}
           </small>
           <div v-else-if="nameCheckStatus === 'available'" class="mt-1 text-caption !text-emerald-600">
@@ -258,7 +261,7 @@ function cancel() {
             class="flex items-center gap-2 mt-1 text-caption !text-amber-600"
           >
             <span>Sudah terdaftar, {{ nameMatches.length }} kecocokan ditemukan</span>
-            <button type="button" class="font-semibold underline underline-offset-2" @click="showDuplicatePopup = true">
+            <button type="button" class="text-link" @click="showDuplicatePopup = true">
               Lihat daftar
             </button>
           </div>
@@ -283,7 +286,7 @@ function cancel() {
               @update:model-value="v$.customer_type.$touch()"
             />
           </div>
-          <small v-if="getFieldError('customer_type')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('customer_type')" class="text-caption text-rose-600">
             {{ getFieldError("customer_type") }}
           </small>
         </div>
@@ -306,7 +309,11 @@ function cancel() {
       </div>
     </CardSection>
 
-    <CardSection title="Detail Alamat" description="Alamat lengkap customer">
+    <CardSection title="Detail Alamat">
+      <template #meta>
+        <span class="text-caption">Alamat lengkap customer</span>
+      </template>
+
       <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
         <div class="md:col-span-2">
           <FormLabel for="company_address">
@@ -321,7 +328,7 @@ function cancel() {
             :class="getFieldError('company_address') ? 'border-rose-500' : ''"
             @blur="v$.company_address.$touch()"
           />
-          <small v-if="getFieldError('company_address')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('company_address')" class="text-caption text-rose-600">
             {{ getFieldError("company_address") }}
           </small>
         </div>
@@ -343,7 +350,7 @@ function cancel() {
               {{ p.name }}
             </option>
           </TomSelect>
-          <small v-if="getFieldError('province_id')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('province_id')" class="text-caption text-rose-600">
             {{ getFieldError("province_id") }}
           </small>
         </div>
@@ -368,7 +375,7 @@ function cancel() {
               {{ k.name }}
             </option>
           </TomSelect>
-          <small v-if="getFieldError('regency_id')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('regency_id')" class="text-caption text-rose-600">
             {{ getFieldError("regency_id") }}
           </small>
         </div>
@@ -393,7 +400,7 @@ function cancel() {
               {{ d.name }}
             </option>
           </TomSelect>
-          <small v-if="getFieldError('district_id')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('district_id')" class="text-caption text-rose-600">
             {{ getFieldError("district_id") }}
           </small>
         </div>
@@ -418,7 +425,7 @@ function cancel() {
               {{ v.name }}
             </option>
           </TomSelect>
-          <small v-if="getFieldError('village_id')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('village_id')" class="text-caption text-rose-600">
             {{ getFieldError("village_id") }}
           </small>
         </div>
@@ -435,7 +442,7 @@ function cancel() {
             :class="getFieldError('postal_code') ? 'border-rose-500' : ''"
             @blur="v$.postal_code.$touch()"
           />
-          <small v-if="getFieldError('postal_code')" class="text-caption !text-rose-600">
+          <small v-if="getFieldError('postal_code')" class="text-caption text-rose-600">
             {{ getFieldError("postal_code") }}
           </small>
         </div>
@@ -518,7 +525,7 @@ function cancel() {
             :key="match.id_customer"
             class="px-4 py-3 border border-slate-200 rounded-md"
           >
-            <p class="text-body font-semibold">{{ match.company_name }}</p>
+            <p class="text-body-strong">{{ match.company_name }}</p>
             <p class="mt-0.5 text-caption text-slate-500">Marketing: {{ match.marketing?.name || "-" }}</p>
           </div>
         </div>

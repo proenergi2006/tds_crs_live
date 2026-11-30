@@ -1,74 +1,3 @@
-<script setup lang="ts">
-import { watch, reactive, computed, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import SimpleBar from "simplebar";
-import Lucide from "@/components/Base/Lucide";
-import { useAccount } from "@/composables/useAccount";
-import { useImpersonation } from "@/composables/useImpersonation";
-import { useMenuStore } from "@/stores/menu";
-import { useThemeStore } from "@/stores/theme";
-import { useAuthStore } from "@/stores/auth";
-import { twMerge } from "@/utils/tw-merge";
-import "@/assets/css/vendors/simplebar.css";
-import "@/assets/css/components/mobile-menu.css";
-import defaultLogoUrl from "@/assets/images/logo.png";
-import agenLogoUrl from "@/assets/images/logo-proenergi.png";
-import {
-  type FormattedMenu,
-  nestedMenu,
-  linkTo,
-  enter,
-  leave,
-} from "./mobile-menu";
-
-const route = useRoute();
-const router = useRouter();
-let formattedMenu = reactive<Array<FormattedMenu | "divider">>([]);
-const setFormattedMenu = (
-  computedFormattedMenu: Array<FormattedMenu | "divider">
-) => {
-  Object.assign(formattedMenu, computedFormattedMenu);
-};
-const themeStore = useThemeStore();
-const menuStore = useMenuStore();
-const authStore = useAuthStore();
-const menu = computed(() =>
-  nestedMenu(menuStore.menu(themeStore.theme.layout), route)
-);
-
-const { userName, userEmail, onLogout } = useAccount();
-const { isImpersonating, adminName, remainingLabel, leaveLoading, leaveImpersonation } = useImpersonation();
-
-const isAgenRole = computed(() =>
-  authStore.user?.brand === 'proenergi'
-);
-const appName = computed(() =>
-  isAgenRole.value ? "Agen TDS" : "Tri Daya Selaras"
-);
-const currentLogo = computed(() =>
-  isAgenRole.value ? agenLogoUrl : defaultLogoUrl
-);
-
-const activeMobileMenu = ref(false);
-const setActiveMobileMenu = (active: boolean) => {
-  activeMobileMenu.value = active;
-};
-
-const scrollableRef = ref<HTMLDivElement>();
-
-watch(menu, () => {
-  setFormattedMenu(menu.value);
-});
-
-onMounted(() => {
-  if (scrollableRef.value) {
-    new SimpleBar(scrollableRef.value);
-  }
-
-  setFormattedMenu(menu.value);
-});
-</script>
-
 <template>
   <div
     :class="[
@@ -79,18 +8,25 @@ onMounted(() => {
       activeMobileMenu && 'mobile-menu--active',
     ]"
   >
-    <div class="h-[70px] px-3 sm:px-8 flex items-center">
+    <div data-login-panel="topbar" class="h-[70px] px-3 sm:px-8 flex items-center">
       <a href="" class="flex items-center gap-3 mr-auto min-w-0">
         <div
-          class="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[13px] bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]"
+          :class="[
+            'flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[13px]',
+            showsTdsMark ? 'bg-white' : 'bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]',
+          ]"
+          :data-login-logo="showsTdsMark ? '' : undefined"
         >
           <img
+            v-if="isAgenRole"
+            data-login-logo
             alt="Application Logo"
             class="w-8 h-8 object-contain"
-            :src="currentLogo"
+            :src="agenLogoUrl"
           />
+          <BrandMark v-else-if="showsTdsMark" class="w-8 h-8" />
         </div>
-        <div class="flex min-w-0 flex-col leading-tight">
+        <div data-login-brand-text class="flex min-w-0 flex-col leading-tight">
           <span
             class="font-semibold truncate"
             :class="isAgenRole
@@ -329,3 +265,72 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { watch, reactive, computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import SimpleBar from "simplebar";
+import Lucide from "@/components/Base/Lucide";
+import BrandMark from "@/components/Brand/BrandMark.vue";
+import { useAccount } from "@/composables/useAccount";
+import { useImpersonation } from "@/composables/useImpersonation";
+import { useMenuStore } from "@/stores/menu";
+import { useThemeStore } from "@/stores/theme";
+import { useAuthStore } from "@/stores/auth";
+import { twMerge } from "@/utils/tw-merge";
+import "@/assets/css/vendors/simplebar.css";
+import "@/assets/css/components/mobile-menu.css";
+import agenLogoUrl from "@/assets/images/logo-proenergi.png";
+import {
+  type FormattedMenu,
+  nestedMenu,
+  linkTo,
+  enter,
+  leave,
+} from "./mobile-menu";
+
+const route = useRoute();
+const router = useRouter();
+let formattedMenu = reactive<Array<FormattedMenu | "divider">>([]);
+const setFormattedMenu = (
+  computedFormattedMenu: Array<FormattedMenu | "divider">
+) => {
+  Object.assign(formattedMenu, computedFormattedMenu);
+};
+const themeStore = useThemeStore();
+const menuStore = useMenuStore();
+const authStore = useAuthStore();
+const menu = computed(() =>
+  nestedMenu(menuStore.menu(themeStore.theme.layout), route)
+);
+
+const { userName, userEmail, onLogout } = useAccount();
+const { isImpersonating, adminName, remainingLabel, leaveLoading, leaveImpersonation } = useImpersonation();
+
+const isAgenRole = computed(() =>
+  authStore.user?.brand === 'proenergi'
+);
+const showsTdsMark = computed(() => Boolean(authStore.user) && !isAgenRole.value);
+const appName = computed(() =>
+  isAgenRole.value ? "Agen TDS" : "Tri Daya Selaras"
+);
+
+const activeMobileMenu = ref(false);
+const setActiveMobileMenu = (active: boolean) => {
+  activeMobileMenu.value = active;
+};
+
+const scrollableRef = ref<HTMLDivElement>();
+
+watch(menu, () => {
+  setFormattedMenu(menu.value);
+});
+
+onMounted(() => {
+  if (scrollableRef.value) {
+    new SimpleBar(scrollableRef.value);
+  }
+
+  setFormattedMenu(menu.value);
+});
+</script>

@@ -23,7 +23,7 @@ const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
     table?.hover &&
-      "[&:hover_td]:bg-slate-100 [&:hover_td]:dark:bg-darkmode-300 [&:hover_td]:dark:bg-opacity-50",
+      "[&:hover_td]:bg-slate-50 [&:hover_td]:dark:bg-darkmode-300 [&:hover_td]:dark:bg-opacity-50",
     table?.striped &&
       "[&:nth-of-type(odd)_td]:bg-slate-100 [&:nth-of-type(odd)_td]:dark:bg-darkmode-300 [&:nth-of-type(odd)_td]:dark:bg-opacity-50",
     typeof attrs.class === "string" && attrs.class,

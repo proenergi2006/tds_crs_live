@@ -1,13 +1,10 @@
-import { formatNumber } from '@/utils/format'
+import { formatNumber, VOLUME_UNIT } from '@/utils/format'
 import type {
   PoCustomerItem,
   PoCustomerTotals,
   SalesConfirmationDetail,
-  SalesConfirmationQuotation,
   SalesConfirmationQuotationItem,
 } from '@/types'
-
-import { VOLUME_UNIT } from './format'
 
 export type PaymentKind = 'CBD' | 'COD' | 'CREDIT'
 
@@ -98,50 +95,16 @@ function paymentsDiffer(quotation: NormalizedPayment | null, po: NormalizedPayme
   return quotation.days !== null && po.days !== null && quotation.days !== po.days
 }
 
-function matchScore(quotation: SalesConfirmationQuotationItem, po: PoCustomerItem): number {
-  const sameQuantity = Math.abs(Number(po.quantity_quoted) - Number(quotation.quantity)) < VOLUME_TOLERANCE
-  const samePrice = Math.abs(Number(po.unit_price) - Number(quotation.unit_price)) < VOLUME_TOLERANCE
-  const sameSize = (po.product?.size ?? '') === (quotation.ukuran ?? '')
-
-  return (sameQuantity ? 4 : 0) + (samePrice ? 2 : 0) + (sameSize ? 1 : 0)
-}
-
-// Item Quotation di payload tidak membawa id, jadi pasangannya dicari lewat nama produk lalu qty/harga/ukuran.
-function matchPoItem(
-  quotation: SalesConfirmationQuotationItem,
-  poItems: PoCustomerItem[],
-  used: Set<number>,
-): PoCustomerItem | null {
-  let best: PoCustomerItem | null = null
-  let bestScore = -1
-
-  poItems.forEach(po => {
-    if (used.has(po.id) || (po.product?.name ?? null) !== (quotation.produk ?? null)) return
-
-    const score = matchScore(quotation, po)
-    if (score > bestScore) {
-      best = po
-      bestScore = score
-    }
-  })
-
-  return best
-}
-
 export function buildItemRows(detail: SalesConfirmationDetail): ItemRow[] {
   const quotationItems = detail.quotation?.items ?? []
-  const poItems = detail.poc.items
-  const used = new Set<number>()
+  const poItems = detail.po_customer.items
 
-  const rows = quotationItems.map((quotation, index): ItemRow => {
-    const matched = matchPoItem(quotation, poItems, used)
-    if (matched) used.add(matched.id)
-
-    const po = matched && Number(matched.volume) > 0 ? matched : null
+  const rows = quotationItems.map((quotation): ItemRow => {
+    const po = poItems.find(item => item.quotation_item_id === quotation.id && Number(item.volume) > 0) ?? null
     const partial = po !== null && Number(po.volume) < Number(quotation.quantity) - VOLUME_TOLERANCE
 
     return {
-      key: `q-${index}`,
+      key: `q-${quotation.id}`,
       name: quotation.produk || '-',
       quotation,
       po,
@@ -149,8 +112,9 @@ export function buildItemRows(detail: SalesConfirmationDetail): ItemRow[] {
     }
   })
 
+  const matched = new Set(rows.flatMap(row => (row.po ? [row.po.id] : [])))
   poItems
-    .filter(item => Number(item.volume) > 0 && !used.has(item.id))
+    .filter(item => Number(item.volume) > 0 && !matched.has(item.id))
     .forEach(po => rows.push({ key: `p-${po.id}`, name: po.product?.name || '-', quotation: null, po, state: 'full' }))
 
   return rows
@@ -159,7 +123,7 @@ export function buildItemRows(detail: SalesConfirmationDetail): ItemRow[] {
 export function buildComparison(detail: SalesConfirmationDetail): Comparison {
   const rows = buildItemRows(detail)
   const quotationPayment = normalizeQuotationPayment(detail.quotation?.tipe_pembayaran, detail.quotation?.repayment_hari)
-  const poPayment = normalizePoPayment(detail.poc.tipe_bayar, detail.poc.termin_hari)
+  const poPayment = normalizePoPayment(detail.po_customer.payment_type, detail.po_customer.payment_term_days)
   const approvedTop = detail.credit?.approved_top != null ? Number(detail.credit.approved_top) : null
   const paymentDiffers = paymentsDiffer(quotationPayment, poPayment)
   const poDays = poPayment?.kind === 'CREDIT' ? poPayment.days : null
@@ -225,21 +189,6 @@ export function buildComparison(detail: SalesConfirmationDetail): Comparison {
   ]
 
   return { rows, differences, checked, paymentDiffers, quotationPayment, poPayment }
-}
-
-export function quotationTotals(quotation: SalesConfirmationQuotation | undefined): ScTotals {
-  const dpp = Number(quotation?.dpp ?? 0)
-  const total = Number(quotation?.total_harga_ppn ?? dpp)
-
-  return {
-    volume: Number(quotation?.total_volume ?? 0),
-    material: Number(quotation?.subtotal_material ?? 0),
-    transport: Number(quotation?.transport_total ?? 0),
-    dpp,
-    ppnRate: Number(quotation?.ppn_rate ?? 0),
-    ppn: Math.round((total - dpp) * 100) / 100,
-    total,
-  }
 }
 
 export function poTotals(totals: PoCustomerTotals): ScTotals {

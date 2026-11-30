@@ -7,13 +7,13 @@ export const accessControlSection: NavSection = {
   items: [
     {
       icon: "UserCog",
-      pageName: "role-overview",
+      pageName: "roles.index",
       title: "Role",
       permission: "admin.users.manage",
     },
     {
       icon: "KeyRound",
-      pageName: "permission-overview",
+      pageName: "permissions.index",
       title: "Permission",
       permission: "admin.users.manage",
     },
@@ -31,6 +31,18 @@ export const configSection: NavSection = {
   title: "Config",
   icon: "Settings",
   items: [
+    {
+      icon: "History",
+      pageName: "monitoring-activity-logs",
+      title: "Activity Log",
+      permission: "admin.activity-log.view",
+    },
+    {
+      icon: "Hash",
+      pageName: "monitoring-document-sequences",
+      title: "Document Numbering",
+      permission: "admin.document-sequence.view",
+    },
     {
       icon: "ScrollText",
       pageName: "monitoring-app-logs",

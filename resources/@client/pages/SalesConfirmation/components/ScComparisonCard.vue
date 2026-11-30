@@ -1,7 +1,7 @@
 <template>
   <section aria-label="Perbandingan Quotation dan PO Customer"
     class="grid grid-cols-1 md:grid-cols-2 bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden">
-    <div class="grid min-w-0 md:[grid-row:span_5] md:[grid-template-rows:subgrid]">
+    <div class="grid min-w-0 md:[grid-row:span_4] md:[grid-template-rows:subgrid]">
       <header class="flex justify-between items-center gap-2 bg-slate-50 px-4 py-3">
         <h2 class="text-card-title">Quotation</h2>
         <a v-if="quotationHref" :href="quotationHref" target="_blank" rel="noopener"
@@ -12,23 +12,19 @@
       </header>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
-        <ScDetailList :items="quotationDetailItems">
+        <DetailList :items="quotationDetailItems" label-width="120px" :collapse-empty="false">
           <template #value-payment>
             {{ quotationPaymentText }}
-            <span v-if="quotationPaymentRaw" class="font-normal text-caption">({{ quotationPaymentRaw }})</span>
+            <span v-if="quotationPaymentRaw" class="text-caption">({{ quotationPaymentRaw }})</span>
           </template>
           <template #value-location="{ item }">
             <span class="whitespace-pre-line">{{ item.value ?? '-' }}</span>
           </template>
-        </ScDetailList>
+        </DetailList>
       </div>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
         <ScItemsTable :rows="comparison.rows" side="quotation" />
-      </div>
-
-      <div class="px-4 py-3 border-slate-100 border-t min-w-0">
-        <ScTotals :totals="quotationSummary" />
       </div>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
@@ -51,7 +47,7 @@
       </div>
     </div>
 
-    <div class="grid min-w-0 md:border-slate-300 md:border-l md:[grid-row:span_5] md:[grid-template-rows:subgrid]">
+    <div class="grid min-w-0 md:border-slate-300 md:border-l md:[grid-row:span_4] md:[grid-template-rows:subgrid]">
       <header class="flex justify-between items-center gap-2 bg-slate-50 px-4 py-3">
         <h2 class="text-card-title">PO Customer</h2>
         <a v-if="poCustomerHref" :href="poCustomerHref" target="_blank" rel="noopener"
@@ -62,7 +58,7 @@
       </header>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
-        <ScDetailList :items="poCustomerDetailItems">
+        <DetailList :items="poCustomerDetailItems" label-width="120px" :collapse-empty="false">
           <template #value-payment>
             <template v-if="comparison.paymentDiffers">
               <span class="bg-amber-50 rounded-sm ring-[3px] ring-amber-50">{{ poPaymentText }}</span>
@@ -70,7 +66,7 @@
             </template>
             <template v-else>{{ poPaymentText }}</template>
           </template>
-        </ScDetailList>
+        </DetailList>
       </div>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
@@ -78,13 +74,9 @@
       </div>
 
       <div class="px-4 py-3 border-slate-100 border-t min-w-0">
-        <ScTotals :totals="poSummary" />
-      </div>
-
-      <div class="px-4 py-3 border-slate-100 border-t min-w-0">
         <span class="block mb-1.5 text-form-label">File PO customer</span>
         <ScFileRow v-if="poFileUrl" :name="poFileName" :url="poFileUrl"
-          :download-name="detail.poc.lampiran_poc_ori" />
+          :download-name="detail.po_customer.customer_po_file_name" />
         <div v-else class="p-3 border border-slate-300 border-dashed rounded-lg text-body text-center">
           Tidak ada lampiran
         </div>
@@ -97,14 +89,13 @@
 import { computed } from 'vue'
 
 import Lucide from '@/components/Base/Lucide'
+import DetailList from '@/components/SystemDesign/Data/DetailList.vue'
 import { formatDate, formatDateTime } from '@/utils/format'
 import type { SalesConfirmationDetail } from '@/types'
 
-import { formatPayment, poTotals, quotationTotals, type Comparison, type ScTotals as ScTotalsData } from '../comparison'
-import ScDetailList from './ScDetailList.vue'
+import { formatPayment, type Comparison } from '../comparison'
 import ScFileRow from './ScFileRow.vue'
 import ScItemsTable from './ScItemsTable.vue'
-import ScTotals from './ScTotals.vue'
 
 const props = defineProps<{
   detail: SalesConfirmationDetail
@@ -114,10 +105,6 @@ const props = defineProps<{
 }>()
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des']
-
-const quotationSummary = computed<ScTotalsData>(() => quotationTotals(props.detail.quotation))
-
-const poSummary = computed<ScTotalsData>(() => poTotals(props.detail.poc.totals))
 
 const priceValidity = computed<string>(() => {
   const quotation = props.detail.quotation
@@ -134,7 +121,8 @@ const priceValidity = computed<string>(() => {
 const deliveryLabel = computed<string>(() => {
   const quotation = props.detail.quotation
   const type = String(quotation?.type_pengiriman ?? '').trim().toLowerCase()
-  return type.charAt(0).toUpperCase() + type.slice(1) || '-'
+  const typeLabel = type.charAt(0).toUpperCase() + type.slice(1)
+  return [typeLabel, String(quotation?.metode ?? '').trim()].filter(Boolean).join(' · ') || '-'
 })
 
 const rawQuotationPayment = computed<string>(() => {
@@ -160,7 +148,7 @@ const quotationPaymentRaw = computed<string>(() =>
 const poPaymentText = computed<string>(() => {
   const payment = props.comparison.poPayment
   if (payment) return formatPayment(payment)
-  return props.detail.poc.tipe_bayar_label ?? props.detail.poc.tipe_bayar ?? '-'
+  return props.detail.po_customer.payment_type_label ?? props.detail.po_customer.payment_type ?? '-'
 })
 
 const quotationDetailItems = computed(() => {
@@ -176,33 +164,34 @@ const quotationDetailItems = computed(() => {
 })
 
 const poCustomerDetailItems = computed(() => {
-  const order = props.detail.poc
+  const order = props.detail.po_customer
   return [
-    { label: 'No. PO customer', value: order.nomor_poc || '-' },
-    { label: 'Tanggal PO', value: formatDate(order.tanggal_poc) },
-    { label: 'Dibuat oleh', value: [order.created_by, formatDateTime(order.created_time)].filter(Boolean).join(' · ') || '-' },
+    { label: 'No. PO customer', value: order.customer_po_number || '-' },
+    { label: 'Tanggal PO', value: formatDate(order.customer_po_date) || '-' },
+    { label: 'Dibuat oleh', value: [order.creator?.name, formatDateTime(order.created_at)].filter(Boolean).join(' · ') || '-' },
     { key: 'payment', label: 'Pembayaran', value: poPaymentText.value },
-    { label: 'Tanggal pasok', value: formatDate(order.supply_date) },
+    { label: 'Estimasi kirim', value: formatDate(order.estimated_delivery_date) || '-' },
   ]
 })
 
 const quotationApprovals = computed<Array<{ label: string; text: string; status: string }>>(() =>
   (props.detail.quotation?.approvals ?? []).map(step => {
     const label = step.step_name || `Langkah ${step.step_order}`
-    const status = step.status ?? ''
-    if (status === 'approved') {
+    if (step.status === 'approved') {
       const date = formatDate(step.acted_at)
-      return { label, text: step.actor_name ? `${step.actor_name} · ${date}` : date, status }
+      return { label, text: step.actor_name ? `${step.actor_name} · ${date}` : date, status: step.status }
     }
-    if (status === 'rejected') return { label, text: 'Ditolak', status }
-    return { label, text: 'Menunggu', status }
+    if (step.status === 'rejected') return { label, text: 'Ditolak', status: step.status }
+    return { label, text: 'Menunggu', status: step.status }
   }),
 )
 
 const poFileUrl = computed<string | null>(() => {
-  const path = props.detail.poc.lampiran_poc
+  const path = props.detail.po_customer.customer_po_file_path
   return path ? `/storage/${path}` : null
 })
 
-const poFileName = computed<string>(() => props.detail.poc.lampiran_poc_ori || props.detail.poc.lampiran_poc || '')
+const poFileName = computed<string>(
+  () => props.detail.po_customer.customer_po_file_name || props.detail.po_customer.customer_po_file_path || '',
+)
 </script>

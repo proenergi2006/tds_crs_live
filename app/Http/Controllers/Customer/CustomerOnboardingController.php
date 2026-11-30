@@ -167,6 +167,7 @@ class CustomerOnboardingController extends Controller
                 'name'            => $document->file_name,
                 'url'             => Storage::disk('public')->url($document->file_path),
                 'document_number' => $document->document_number,
+                'file_exists'     => $document->fileExists(),
             ])
             ->values()
             ->all();
@@ -177,10 +178,11 @@ class CustomerOnboardingController extends Controller
         return $customer->documents
             ->filter(fn (CustomerDocument $document) => $document->id_document_type === null)
             ->map(fn (CustomerDocument $document) => [
-                'id'    => $document->id_document,
-                'name'  => $document->file_name,
-                'url'   => Storage::disk('public')->url($document->file_path),
-                'label' => $document->document_name,
+                'id'          => $document->id_document,
+                'name'        => $document->file_name,
+                'url'         => Storage::disk('public')->url($document->file_path),
+                'label'       => $document->document_name,
+                'file_exists' => $document->fileExists(),
             ])
             ->values()
             ->all();

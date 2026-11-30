@@ -1,8 +1,4 @@
-/**
- * Buka tab baru + tampilkan loading state. Panggil sinkron dari event klik
- * (bukan setelah await) supaya tidak diblokir popup blocker.
- */
-export function openPdfLoadingTab(): Window | null {
+export function openLoadingTab(loadingText = 'Menyiapkan dokumen...'): Window | null {
   const tab = window.open('', '_blank')
   if (!tab) return null
 
@@ -31,8 +27,35 @@ export function openPdfLoadingTab(): Window | null {
   </style>`)
   tab.document.body.innerHTML = `<div class="wrap">
     <div class="spinner"></div>
-    <div>Menyiapkan dokumen PDF...</div>
+    <div>${loadingText}</div>
   </div>`
 
   return tab
+}
+
+export function openPdfLoadingTab(): Window | null {
+  return openLoadingTab('Menyiapkan dokumen PDF...')
+}
+
+export function downloadPdfBlob(data: BlobPart, contentDisposition: string | undefined, fallbackFilename: string): void {
+  const encoded = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+  const plain = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1]
+
+  let filename = plain || fallbackFilename
+  if (encoded) {
+    try {
+      filename = decodeURIComponent(encoded)
+    } catch {
+      filename = plain || fallbackFilename
+    }
+  }
+
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

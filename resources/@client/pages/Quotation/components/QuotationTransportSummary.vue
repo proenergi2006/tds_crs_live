@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { QuotationTransport, TransportBasis, TransportMode } from '@/types'
+import { formatCurrency } from '@/utils/format'
 import { transportLegLabel } from '../status'
 
 withDefaults(
@@ -22,10 +23,6 @@ function areaLabel(area: QuotationTransport['transport_area']): string | null {
   return parts.length ? parts.join(' - ') : null
 }
 
-function formatMoney(v: string | number | null | undefined): string {
-  if (v === null || v === undefined || v === '') return '-'
-  return `Rp. ${Number(v).toLocaleString('id-ID')}`
-}
 </script>
 
 <template>
@@ -59,16 +56,16 @@ function formatMoney(v: string | number | null | undefined): string {
           <template v-if="showInternals">
             <div class="col-span-6 md:col-span-1 text-right">
               <div class="text-form-label">COGS/m³</div>
-              <div class="mt-1 text-body">{{ formatMoney(row.rate) }}</div>
+              <div class="mt-1 text-body tabular-nums">{{ formatCurrency(row.rate) }}</div>
             </div>
             <div class="col-span-6 md:col-span-1 text-right">
               <div class="text-form-label">Margin/m³</div>
-              <div class="mt-1 text-body">{{ formatMoney(row.margin) }}</div>
+              <div class="mt-1 text-body tabular-nums">{{ formatCurrency(row.margin) }}</div>
             </div>
           </template>
           <div class="col-span-6 text-right" :class="showInternals ? 'md:col-span-1' : 'md:col-span-3'">
             <div class="text-form-label">Harga/m³</div>
-            <div class="mt-1 text-body">{{ formatMoney(row.price) }}</div>
+            <div class="mt-1 text-body tabular-nums">{{ formatCurrency(row.price) }}</div>
           </div>
         </div>
       </div>

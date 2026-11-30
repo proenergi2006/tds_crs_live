@@ -6,13 +6,6 @@ export const masterDataSection: NavSection = {
   icon: "Database",
   items: [
     {
-      icon: "Store",
-      pageName: "vendors-list",
-      title: "Vendor",
-      activePageNames: ["vendors-create", "vendors-edit"],
-      permission: "master-data.view",
-    },
-    {
       icon: "Anchor",
       pageName: "terminals-list",
       title: "Terminal",
@@ -20,39 +13,64 @@ export const masterDataSection: NavSection = {
     },
     {
       icon: "Package",
-      pageName: "produks-list",
+      pageName: "products.index",
       title: "Product",
       permission: "master-data.view",
       children: [
         {
           icon: "Scale",
-          pageName: "satuan",
+          pageName: "units.index",
           title: "Unit",
           permission: "master-data.view",
         },
         {
           icon: "Ruler",
-          pageName: "ukuran",
+          pageName: "sizes.index",
           title: "Size",
           permission: "master-data.view",
         },
         {
           icon: "Shapes",
-          pageName: "jenis-produk-list",
+          pageName: "product-types.index",
           title: "Product Type",
           permission: "master-data.view",
         },
       ],
     },
     {
+      icon: "Store",
+      title: "Procurement",
+      children: [
+        {
+          icon: "Store",
+          pageName: "suppliers.index",
+          title: "Supplier",
+          permission: ["master-data.view", "master-data.manage"],
+        },
+      ],
+    },
+    {
+      icon: "Truck",
+      title: "Logistics",
+      children: [
+        { icon: "Building", pageName: "transporters-list", title: "Transporter", permission: "logistik.master.manage" },
+        { icon: "Truck", pageName: "trucks-list", title: "Truck", permission: "logistik.master.manage" },
+        { icon: "Ship", pageName: "vessels-list", title: "Vessel", permission: "logistik.master.manage" },
+        { icon: "HardHat", pageName: "personnels-list", title: "Personnel", permission: "logistik.master.manage" },
+        { icon: "Map", pageName: "transport-areas-list", title: "Transport Area", permission: "logistik.master.manage" },
+        { icon: "Container", pageName: "volumes-list", title: "Volume", permission: "logistik.master.manage" },
+        { icon: "Coins", pageName: "transport-tariffs-list", title: "Transport Tariff", permission: ["logistik.master.manage", "logistik.transport-tariff.view"] },
+      ],
+    },
+    {
       icon: "Building2",
-      pageName: "cabang",
+      pageName: "branches.index",
       title: "Branch",
       permission: "master-data.cabang.manage",
     },
     {
       icon: "Globe",
-      pageName: "master-address",
+      pageName: "addresses.index",
       title: "Address",
       permission: "master-data.address.view",
     },

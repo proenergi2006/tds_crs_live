@@ -27,7 +27,6 @@
     'delivery'     => 'Delivery Method',
     'handover'     => 'Handover Point',
     'tolerance'    => 'Shrinkage Tolerance',
-    'toleranceDefault' => '1% of total delivered quantity',
     'issuedBy'     => 'Issued by',
     'contact'      => 'Contact person',
     'appendix'     => 'APPENDIX',
@@ -58,7 +57,6 @@
     'delivery'     => 'Metode Pengiriman',
     'handover'     => 'Titik Serah Terima',
     'tolerance'    => 'Toleransi Penyusutan',
-    'toleranceDefault' => '1% dari total jumlah pengiriman',
     'issuedBy'     => 'Diterbitkan oleh',
     'contact'      => 'Narahubung',
     'appendix'     => 'LAMPIRAN',
@@ -109,9 +107,9 @@
     $termRows[] = [$t['handover'], new \Illuminate\Support\HtmlString(nl2br(e($quotation->keterangan)))];
   }
   $decimalSeparator = $isEn ? '.' : ',';
-  $toleranceValue = (float) $quotation->toleransi_penyusutan > 0
+  $toleranceValue = $quotation->toleransi_penyusutan !== null
     ? rtrim(rtrim(number_format((float) $quotation->toleransi_penyusutan, 2, $decimalSeparator, ''), '0'), $decimalSeparator) . ' %'
-    : $t['toleranceDefault'];
+    : '-';
   $termRows[] = [$t['tolerance'], $toleranceValue];
 
   $showLogoRight = $logoRight && ! $isPolimer;

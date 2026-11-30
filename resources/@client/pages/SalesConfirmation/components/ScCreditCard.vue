@@ -1,5 +1,5 @@
 <template>
-  <ScCard title="Posisi kredit">
+  <CardSection title="Posisi kredit">
     <template v-if="gateType !== 'cbd_cod'" #action>
       <Badge :variant="remaining < 0 ? 'soft-danger' : 'soft-success'">
         {{ remaining < 0 ? 'Melebihi limit' : 'Limit cukup' }}
@@ -52,7 +52,7 @@
           <Lucide icon="ChevronRight" class="w-4 h-4 text-slate-500 group-open:rotate-90 transition-transform" />
           Umur piutang
         </span>
-        <span class="font-normal text-caption">{{ overdueSummary }}</span>
+        <span class="text-caption">{{ overdueSummary }}</span>
       </summary>
 
       <div class="px-3 pb-2.5">
@@ -72,7 +72,7 @@
         </div>
       </div>
     </details>
-  </ScCard>
+  </CardSection>
 </template>
 
 <script setup lang="ts">
@@ -80,12 +80,11 @@ import { computed } from 'vue'
 
 import Lucide from '@/components/Base/Lucide'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import type { ArBucketKey, SalesConfirmationDetail } from '@/types'
 
 import { AR_BUCKETS } from '../credit'
-import { formatCurrencyShort } from '../format'
-import ScCard from './ScCard.vue'
 
 type Credit = SalesConfirmationDetail['credit']
 
@@ -163,7 +162,7 @@ const gate = computed(() => {
 const overdueSummary = computed<string>(() => {
   const overdue = AR_BUCKETS.slice(1).reduce((sum, bucket) => sum + props.buckets[bucket.key], 0)
   return overdue > 0
-    ? `lewat jatuh tempo ${formatCurrencyShort(overdue)}`
+    ? `lewat jatuh tempo ${formatCurrency(overdue, { format: 'short' })}`
     : 'tidak ada yang lewat jatuh tempo'
 })
 

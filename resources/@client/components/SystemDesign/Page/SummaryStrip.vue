@@ -1,0 +1,154 @@
+<template>
+  <div
+    class="gap-px grid grid-cols-2 bg-slate-200 shadow-sm border border-slate-200 rounded-xl overflow-hidden md:[grid-template-columns:repeat(var(--strip-cols),minmax(0,1fr))]"
+    :style="{ '--strip-cols': cellCount }" :aria-busy="loading">
+    <template v-if="loading">
+      <div v-for="n in loadingCells" :key="n" class="flex flex-col gap-2 bg-white px-4 py-3 min-w-0"
+        :class="hasOddCells && n === loadingCells ? 'col-span-2 md:col-span-1' : ''">
+        <div class="bg-slate-100 rounded w-24 h-3 animate-pulse" />
+        <div class="bg-slate-100 rounded w-16 h-6 animate-pulse" />
+        <div class="bg-slate-100 rounded w-20 h-3 animate-pulse" />
+      </div>
+    </template>
+
+    <template v-else>
+    <component :is="item.to ? RouterLink : 'div'" v-for="(item, index) in shownItems" :key="item.key"
+      v-bind="item.to ? { to: item.to } : {}" class="flex flex-col bg-white px-4 min-w-0" :class="[
+        'py-4 gap-2',
+        hasOddCells && index === shownItems.length - 1 ? 'col-span-2 md:col-span-1' : '',
+        item.to
+          ? 'hover:bg-slate-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40'
+          : '',
+      ]">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="rounded-full w-2 h-2 shrink-0" :class="toneBg(item)" aria-hidden="true" />
+        <span class="flex-1 min-w-0 text-overline truncate">{{ item.label }}</span>
+        <Lucide v-if="item.to" icon="ArrowUpRight" class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+      </div>
+
+      <div class="flex items-baseline gap-2 min-w-0">
+        <div class="num-xl whitespace-nowrap">{{ item.value }}</div>
+
+        <div v-if="item.caption" class="min-w-0 text-caption truncate" :class="item.captionTone === 'danger' ? '!text-rose-600' : ''">
+          {{ item.caption }}
+        </div>
+      </div>
+
+      <template v-if="item.segments">
+        <div class="flex gap-0.5 h-[10px]" aria-hidden="true">
+          <div v-if="segmentsTotal(item) === 0" class="rounded-full w-full h-full" :style="EMPTY_BAR_STYLE" />
+          <template v-else>
+            <div v-for="(segment, index) in visibleSegments(item)" :key="segment.label" class="h-full"
+              :class="TONE_BG_CLASS[segment.tone]"
+              :style="{ flexGrow: segment.value, flexBasis: 0, borderRadius: segmentRadius(index, visibleSegments(item).length) }" />
+          </template>
+        </div>
+
+        <div v-if="item.legend !== false" class="flex justify-between gap-3 mt-2.5 text-caption">
+          <span v-for="segment in item.segments" :key="segment.label" class="inline-flex items-center gap-2 min-w-0">
+            <span class="rounded-full w-2 h-2 shrink-0" :class="TONE_BG_CLASS[segment.tone]" aria-hidden="true" />
+            <span class="truncate">{{ segment.value }} {{ segment.label }}</span>
+          </span>
+        </div>
+      </template>
+
+    </component>
+    </template>
+  </div>
+</template>
+
+<script lang="ts">
+import type { RouteLocationRaw } from "vue-router";
+import { computed } from "vue";
+import { RouterLink } from "vue-router";
+
+import Lucide from "@/components/Base/Lucide";
+
+export type SummaryStripTone = "neutral" | "primary" | "warning" | "danger" | "info";
+
+export type SummaryStripSegmentTone = SummaryStripTone | "muted";
+
+export interface SummaryStripSegment {
+  label: string;
+  value: number;
+  tone: SummaryStripSegmentTone;
+}
+
+export interface SummaryStripItem {
+  key: string;
+  label: string;
+  value: string | number;
+  tone?: SummaryStripTone;
+  caption?: string;
+  captionTone?: "muted" | "danger";
+  segments?: SummaryStripSegment[];
+  legend?: boolean;
+  to?: RouteLocationRaw;
+  visible?: boolean;
+}
+
+export function ratioSegments(value: number, max: number, tone: SummaryStripTone): SummaryStripSegment[] {
+  if (!(max > 0)) return [];
+  const filled = Math.min(Math.max(value, 0), max);
+  return [
+    { label: "terisi", value: filled, tone },
+    { label: "sisa", value: max - filled, tone: "muted" },
+  ];
+}
+</script>
+
+<script setup lang="ts">
+const TONE_BG_CLASS: Record<SummaryStripSegmentTone, string> = {
+  neutral: "bg-slate-400",
+  primary: "bg-primary",
+  warning: "bg-amber-500",
+  danger: "bg-rose-500",
+  info: "bg-indigo-400",
+  muted: "bg-slate-200",
+};
+
+const props = withDefaults(
+  defineProps<{
+    items: SummaryStripItem[];
+    loading?: boolean;
+    loadingCells?: number;
+  }>(),
+  {
+    loading: false,
+    loadingCells: 4,
+  },
+);
+
+const shownItems = computed(() => props.items.filter((item) => item.visible !== false));
+
+const cellCount = computed(() => (props.loading ? props.loadingCells : shownItems.value.length));
+
+const hasOddCells = computed(() => cellCount.value % 2 === 1);
+
+const EMPTY_BAR_STYLE = {
+  backgroundColor: "#f1f5f9",
+  backgroundImage:
+    "repeating-linear-gradient(135deg, #cbd5e1 0, #cbd5e1 1.5px, transparent 1.5px, transparent 6px)",
+};
+
+function segmentsTotal(item: SummaryStripItem): number {
+  return (item.segments ?? []).reduce((sum, segment) => sum + segment.value, 0);
+}
+
+function visibleSegments(item: SummaryStripItem) {
+  return (item.segments ?? []).filter((segment) => segment.value > 0);
+}
+
+const OUTER_RADIUS = "5px";
+const INNER_RADIUS = "2px";
+
+function segmentRadius(index: number, count: number): string {
+  const left = index === 0 ? OUTER_RADIUS : INNER_RADIUS;
+  const right = index === count - 1 ? OUTER_RADIUS : INNER_RADIUS;
+  return `${left} ${right} ${right} ${left}`;
+}
+
+function toneBg(item: SummaryStripItem): string {
+  return TONE_BG_CLASS[item.tone ?? "neutral"];
+}
+</script>
