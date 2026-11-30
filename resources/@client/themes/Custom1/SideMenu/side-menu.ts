@@ -1,8 +1,6 @@
 import { type NavItem, type NavSection, type VisibleNavSection } from "@/stores/menu";
 import { slideUp, slideDown } from "@/utils/helper";
 
-export const GRAND_TOTAL_BADGE_KEY = "Verifikasi";
-
 export interface ActivePath {
   itemKey?: string;
 }
@@ -166,7 +164,6 @@ export const filterSectionsByQuery = (
 
 export const getMenuBadge = (badgeKey: string | undefined, counts: MenuBadgeCounts): number => {
   if (!badgeKey) return 0;
-  if (badgeKey === GRAND_TOTAL_BADGE_KEY) return counts.total;
 
   return counts.breakdown[badgeKey] ?? 0;
 };

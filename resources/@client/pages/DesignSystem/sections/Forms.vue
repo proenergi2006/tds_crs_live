@@ -1,25 +1,3 @@
-<script setup lang="ts">
-import { ref } from "vue";
-
-import { FormCheck, FormInput, FormLabel, FormSelect, FormSwitch, FormTextarea } from "@/components/Base/Form";
-import TomSelect from "@/components/Base/TomSelect";
-import DateField from "@/components/SystemDesign/Form/DateField.vue";
-import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
-import RadioCard from "@/components/SystemDesign/Form/RadioCard.vue";
-import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
-import RichTextField from "@/components/SystemDesign/Form/RichTextField.vue";
-import ShowcaseSection from "../components/ShowcaseSection.vue";
-
-const textValue = ref("");
-const dateValue = ref("");
-const radioValue = ref("A");
-const switchValue = ref(true);
-const checkboxValue = ref(true);
-const file = ref<File | null>(null);
-const tomSelectValue = ref<string[]>([]);
-const richTextValue = ref("");
-</script>
-
 <template>
   <ShowcaseSection id="forms" title="Form Components"
     description="Input dasar dari Base/Form + field komposit dari SystemDesign/Form. State error pakai class .input-error/.input-error-text (theme-aware, dipakai komponen SystemDesign/Form/*Field.vue) — ini yang dijadikan acuan resmi ke depan.">
@@ -129,6 +107,12 @@ const richTextValue = ref("");
     </div>
 
     <div>
+      <h3 class="mb-3 text-overline">Document (Nomor + Berkas)</h3>
+      <DocumentField v-model:number="documentNumber" v-model:file="documentFile" label="NPWP"
+        number-label="Nomor NPWP" number-placeholder="Nomor NPWP" accept=".pdf,.jpg,.png" />
+    </div>
+
+    <div>
       <h3 class="mb-3 text-overline">Rich Text (CKEditor)</h3>
       <RichTextField v-model="richTextValue" label="Catatan" />
       <p class="mt-1 text-caption">Dipakai untuk Financial Review Admin Finance di Verification/Customer/Detail.vue.
@@ -137,3 +121,28 @@ const richTextValue = ref("");
     </div>
   </ShowcaseSection>
 </template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+
+import { FormCheck, FormInput, FormLabel, FormSelect, FormSwitch, FormTextarea } from "@/components/Base/Form";
+import TomSelect from "@/components/Base/TomSelect";
+import DateField from "@/components/SystemDesign/Form/DateField.vue";
+import DocumentField from "@/components/SystemDesign/Form/DocumentField.vue";
+import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
+import RadioCard from "@/components/SystemDesign/Form/RadioCard.vue";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
+import RichTextField from "@/components/SystemDesign/Form/RichTextField.vue";
+import ShowcaseSection from "../components/ShowcaseSection.vue";
+
+const textValue = ref("");
+const dateValue = ref("");
+const radioValue = ref("A");
+const switchValue = ref(true);
+const checkboxValue = ref(true);
+const file = ref<File | null>(null);
+const documentNumber = ref("");
+const documentFile = ref<File | null>(null);
+const tomSelectValue = ref<string[]>([]);
+const richTextValue = ref("");
+</script>

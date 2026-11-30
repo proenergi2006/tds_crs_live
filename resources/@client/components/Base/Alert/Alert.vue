@@ -115,31 +115,31 @@ const outlineDark = [
 
 // Soft Color
 const softPrimary = [
-  "bg-primary/10 border-primary/20 text-primary", // Default
-  "dark:bg-primary/10 dark:border-primary/30", // Dark mode
+  "bg-primary/10 border-primary/20 text-primary border-l-4 border-l-primary", // Default
+  "dark:bg-primary/10 dark:border-primary/30 dark:border-l-primary", // Dark mode
 ];
 const softSecondary = [
-  "bg-slate-100 border-slate-300 text-slate-500", // Default
+  "bg-slate-100 border-slate-300 text-slate-500 border-l-4 border-l-slate-400", // Default
   "dark:bg-darkmode-100/20 dark:border-darkmode-100/30 dark:text-slate-300", // Dark mode
 ];
 const softSuccess = [
-  "bg-success/10 border-success/20 text-success", // Default
-  "dark:bg-success/10 dark:border-success/30", // Dark mode
+  "bg-success/10 border-success/20 text-success border-l-4 border-l-success", // Default
+  "dark:bg-success/10 dark:border-success/30 dark:border-l-success", // Dark mode
 ];
 const softWarning = [
-  "bg-warning/10 border-warning/20 text-warning", // Default
-  "dark:bg-warning/10 dark:border-warning/30", // Dark mode
+  "bg-warning/10 border-warning/20 text-warning border-l-4 border-l-warning", // Default
+  "dark:bg-warning/10 dark:border-warning/30 dark:border-l-warning", // Dark mode
 ];
 const softPending = [
-  "bg-pending/10 border-pending/20 text-pending", // Default
-  "dark:bg-pending/10 dark:border-pending/30", // Dark mode
+  "bg-pending/10 border-pending/20 text-pending border-l-4 border-l-pending", // Default
+  "dark:bg-pending/10 dark:border-pending/30 dark:border-l-pending", // Dark mode
 ];
 const softDanger = [
-  "bg-danger/10 border-danger/20 text-danger", // Default
-  "dark:bg-danger/10 dark:border-danger/30", // Dark mode
+  "bg-danger/10 border-danger/20 text-danger border-l-4 border-l-danger", // Default
+  "dark:bg-danger/10 dark:border-danger/30 dark:border-l-danger", // Dark mode
 ];
 const softDark = [
-  "bg-slate-100 border-slate-300 text-slate-700", // Default
+  "bg-slate-100 border-slate-300 text-slate-700 border-l-4 border-l-slate-600", // Default
   "dark:bg-darkmode-800/30 dark:border-darkmode-800/60 dark:text-slate-300", // Dark mode
 ];
 

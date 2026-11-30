@@ -13,6 +13,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        slate: { 50: "#f6f9f7", 100: "#edf3ef", 200: "#dde6e0", 300: "#c6d3cb" },
         theme: { 1: "rgb(var(--color-theme-1) / <alpha-value>)", 2: "rgb(var(--color-theme-2) / <alpha-value>)" },
         primary: "rgb(var(--color-primary) / <alpha-value>)",
         secondary: "rgb(var(--color-secondary) / <alpha-value>)",
@@ -37,8 +38,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        ubuntu: ["Ubuntu", "ui-sans-serif", "system-ui", "sans-serif"],
-        lexend: ["Lexend", "ui-sans-serif", "system-ui", "sans-serif"],
+        outfit: ["Noto Sans", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       container: { center: true },
       maxWidth: { "1/4": "25%", "1/2": "50%", "3/4": "75%" },

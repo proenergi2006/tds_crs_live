@@ -1,0 +1,29 @@
+.table-frozen-edge::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 8px;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(15, 23, 42, 0.05), transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+  .table-frozen-edge::before {
+    opacity: 0;
+    animation: table-frozen-edge-fade linear both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+@keyframes table-frozen-edge-fade {
+  0%,
+  96% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

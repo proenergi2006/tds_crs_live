@@ -1,3 +1,28 @@
+<template>
+  <div>
+    <Button v-if="props.copyButton" variant="outline-secondary" :class="buttonComputedClass"
+      v-bind="_.omit(attrs, 'class')" @click="
+        () => {
+          copyCode();
+        }
+      ">
+      <Lucide icon="File" class="mr-2 w-4 h-4" /> {{ copyText }}
+    </Button>
+    <div ref="highlightRef" :class="highlightComputedClass">
+      <pre class="relative grid">
+        <code :class="codePreviewComputedClass">
+          <slot></slot>
+        </code>
+        <textarea
+          ref="copySourceEl"
+          :value="copySource"
+          class="absolute -mt-1 -ml-1 p-0 w-0 h-0"
+        ></textarea>
+      </pre>
+    </div>
+  </div>
+</template>
+
 <script lang="ts">
 export default {
   inheritAttrs: false,
@@ -47,7 +72,7 @@ const codePreviewComputedClass = computed(() =>
   twMerge([
     "text-xs leading-relaxed [&.hljs]:bg-slate-50 [&.hljs]:px-5 [&.hljs]:py-4",
     "[&.hljs]:dark:text-slate-200 [&.hljs]:dark:bg-darkmode-700 [&.hljs_.hljs-string]:dark:text-slate-200 [&.hljs_.hljs-tag]:dark:text-slate-200 [&.hljs_.hljs-name]:dark:text-emerald-500 [&.hljs_.hljs-attr]:dark:text-sky-500",
-    "before:content-['HTML'] before:font-lexend before:font-medium before:px-4 before:py-2 before:block before:absolute before:top-0 before:right-0 before:rounded-bl before:bg-slate-200 before:bg-opacity-70 before:dark:bg-darkmode-400",
+    "before:content-['HTML'] before:font-outfit before:font-medium before:px-4 before:py-2 before:block before:absolute before:top-0 before:right-0 before:rounded-bl before:bg-slate-200 before:bg-opacity-70 before:dark:bg-darkmode-400",
     "[&.javascript]:before:content-['JS']",
     props.type,
   ])
@@ -85,28 +110,3 @@ onMounted(() => {
   }
 });
 </script>
-
-<template>
-  <div>
-    <Button v-if="props.copyButton" variant="outline-secondary" :class="buttonComputedClass"
-      v-bind="_.omit(attrs, 'class')" @click="
-        () => {
-          copyCode();
-        }
-      ">
-      <Lucide icon="File" class="mr-2 w-4 h-4" /> {{ copyText }}
-    </Button>
-    <div ref="highlightRef" :class="highlightComputedClass">
-      <pre class="relative grid">
-        <code :class="codePreviewComputedClass">
-          <slot></slot>
-        </code>
-        <textarea
-          ref="copySourceEl"
-          :value="copySource"
-          class="absolute -mt-1 -ml-1 p-0 w-0 h-0"
-        ></textarea>
-      </pre>
-    </div>
-  </div>
-</template>

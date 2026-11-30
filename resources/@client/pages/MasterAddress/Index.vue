@@ -1,3 +1,76 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="intro-y flex flex-col gap-4">
+      <PageHeader variant="index" title="Master Address"
+        description="Jelajahi data referensi provinsi, kabupaten/kota, kecamatan, desa/kelurahan.">
+      </PageHeader>
+
+      <CardSection title="Jelajahi Wilayah" description="Klik baris untuk melihat data di bawahnya.">
+        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+          :min-width="`${(ancestors.length + 1) * 200 + 128}px`"
+          :empty="paginatedRows.length === 0 && currentLevel === 'province'" :colspan="ancestors.length + 2"
+          :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+          :total-pages="totalPages" :search-placeholder="levelLabels[currentLevel].search"
+          loading-text="Memuat data wilayah..." :empty-description="levelLabels[currentLevel].empty"
+          @page-change="goToPage">
+          <template #head>
+            <Table.Th v-for="ancestor in ancestors" :key="ancestor.level">
+              {{ levelLabels[ancestor.level].title }}
+            </Table.Th>
+            <Table.Th :class="{ 'column-enter': columnEntering }">{{ levelLabels[currentLevel].title }}</Table.Th>
+            <Table.Th v-if="currentLevel === 'village'" class="w-32" :class="{ 'column-enter': columnEntering }">Kode Pos</Table.Th>
+            <Table.Th v-else class="w-12" />
+          </template>
+
+          <template #body>
+            <Table.Tr v-if="paginatedRows.length === 0">
+              <Table.Td v-for="ancestor in ancestors" :key="ancestor.level" class="cursor-pointer bg-primary/5 align-top"
+                :title="`Kembali ke daftar ${levelLabels[ancestor.level].title}`" @click.stop="ancestor.back">
+                <button type="button"
+                  class="flex w-full items-center justify-between gap-2 text-left text-body-strong text-primary"
+                  :aria-label="`Kembali ke daftar ${levelLabels[ancestor.level].title}`">
+                  <span class="line-clamp-2" :title="ancestor.name">{{ ancestor.name }}</span>
+                  <Lucide icon="X" class="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </Table.Td>
+              <Table.Td colspan="2" class="py-14 text-center text-body" :class="{ 'column-enter': columnEntering }">
+                {{ levelLabels[currentLevel].empty }}
+              </Table.Td>
+            </Table.Tr>
+
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id"
+              :class="[currentLevel !== 'village' ? 'cursor-pointer transition hover:bg-slate-50' : '', item.id === pendingRowId ? '[&>td]:!bg-primary/10' : '']"
+              @click="handleRowClick(item)">
+              <template v-if="idx === 0">
+                <Table.Td v-for="ancestor in ancestors" :key="ancestor.level" :rowspan="bodyRowspan"
+                  class="cursor-pointer bg-primary/5 align-top"
+                  :title="`Kembali ke daftar ${levelLabels[ancestor.level].title}`" @click.stop="ancestor.back">
+                  <button type="button"
+                    class="flex w-full items-center justify-between gap-2 text-left text-body-strong text-primary"
+                    :aria-label="`Kembali ke daftar ${levelLabels[ancestor.level].title}`">
+                    <span class="line-clamp-2" :title="ancestor.name">{{ ancestor.name }}</span>
+                    <Lucide icon="X" class="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                </Table.Td>
+              </template>
+              <Table.Td :class="{ 'column-enter': columnEntering }">
+                {{ item.name }}
+              </Table.Td>
+              <Table.Td v-if="currentLevel === 'village'" class="text-slate-600"
+                :class="{ 'column-enter': columnEntering }">
+                {{ item.postal_code || '-' }}
+              </Table.Td>
+              <Table.Td v-else class="text-center">
+                <Lucide icon="ChevronRight" class="inline h-4 w-4 text-slate-400" />
+              </Table.Td>
+            </Table.Tr>
+          </template>
+        </DataList>
+      </CardSection>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { debounce } from 'lodash'
@@ -20,26 +93,27 @@ interface RegionRow {
 
 type RegionLevel = 'province' | 'regency' | 'district' | 'village'
 
+interface RegionSelection {
+  province: RegionRow | null
+  regency: RegionRow | null
+  district: RegionRow | null
+}
+
 const { error } = useNotification()
 
-const summaryStats = [
-  { label: 'Provinsi', value: 38, icon: 'Flag' as const },
-  { label: 'Kabupaten/Kota', value: 514, icon: 'Building2' as const },
-  { label: 'Kecamatan', value: 7285, icon: 'MapPin' as const },
-  { label: 'Desa/Kelurahan', value: 83762, icon: 'Home' as const },
-]
-
-/* State: drill-down selection */
 const selectedProvince = ref<RegionRow | null>(null)
 const selectedRegency = ref<RegionRow | null>(null)
 const selectedDistrict = ref<RegionRow | null>(null)
 
-/* State: data list (CSR per level) */
 const allRows = ref<RegionRow[]>([])
 const searchQuery = ref('')
 const perPage = ref(50)
 const currentPage = ref(1)
 const loading = ref(false)
+const columnEntering = ref(false)
+let columnEnterTimer: ReturnType<typeof setTimeout> | undefined
+const pendingRowId = ref<RegionRow['id'] | null>(null)
+let latestRequest = 0
 
 const currentLevel = computed<RegionLevel>(() => {
   if (selectedDistrict.value) return 'village'
@@ -71,30 +145,22 @@ const levelLabels: Record<RegionLevel, { title: string; empty: string; search: s
   },
 }
 
-const breadcrumbs = computed(() => {
-  const crumbs: { label: string; onClick?: () => void }[] = [
-    { label: 'Provinsi', onClick: selectedProvince.value ? goToRoot : undefined },
-  ]
+const ancestors = computed(() => {
+  const list: { level: RegionLevel; name: string; back: () => void }[] = []
 
   if (selectedProvince.value) {
-    crumbs.push({
-      label: selectedProvince.value.name,
-      onClick: selectedRegency.value ? goToProvince : undefined,
-    })
+    list.push({ level: 'province', name: selectedProvince.value.name, back: goToRoot })
   }
 
   if (selectedRegency.value) {
-    crumbs.push({
-      label: selectedRegency.value.name,
-      onClick: selectedDistrict.value ? goToRegency : undefined,
-    })
+    list.push({ level: 'regency', name: selectedRegency.value.name, back: goToProvince })
   }
 
   if (selectedDistrict.value) {
-    crumbs.push({ label: selectedDistrict.value.name })
+    list.push({ level: 'district', name: selectedDistrict.value.name, back: goToRegency })
   }
 
-  return crumbs
+  return list
 })
 
 const filteredRows = computed(() => {
@@ -116,41 +182,55 @@ const paginatedRows = computed(() => {
   return filteredRows.value.slice(start, start + perPage.value)
 })
 
+const bodyRowspan = computed(() => Math.max(1, paginatedRows.value.length))
+
 onMounted(() => {
-  fetchCurrentLevel()
+  navigate({ province: null, regency: null, district: null }, { animate: false })
 })
 
 watch(searchQuery, debounce(resetToFirstPage, 300))
 watch(perPage, resetToFirstPage)
 
-async function fetchCurrentLevel() {
+async function navigate(next: RegionSelection, options: { animate?: boolean; pendingRowId?: RegionRow['id'] } = {}) {
+  const request = ++latestRequest
+  pendingRowId.value = options.pendingRowId ?? null
   loading.value = true
 
   try {
-    const api = createResourceApi(buildEndpoint())
-    const { data } = await api.getAll()
+    const { data } = await createResourceApi(buildEndpoint(next)).getAll()
 
+    if (request !== latestRequest) return
+
+    selectedProvince.value = next.province
+    selectedRegency.value = next.regency
+    selectedDistrict.value = next.district
     allRows.value = Array.isArray(data?.data) ? data.data : []
-    currentPage.value = 1
+    resetListState()
+
+    if (options.animate ?? true) playColumnEnter()
   } catch (e: any) {
-    allRows.value = []
+    if (request !== latestRequest) return
+
     error('Gagal memuat data', e.response?.data?.message ?? 'Terjadi kesalahan saat memuat data wilayah.')
   } finally {
-    loading.value = false
+    if (request === latestRequest) {
+      loading.value = false
+      pendingRowId.value = null
+    }
   }
 }
 
-function buildEndpoint(): string {
-  switch (currentLevel.value) {
-    case 'regency':
-      return `/provinces/${selectedProvince.value!.id}/regencies`
-    case 'district':
-      return `/regencies/${selectedRegency.value!.id}/districts`
-    case 'village':
-      return `/districts/${selectedDistrict.value!.id}/villages`
-    default:
-      return '/provinces'
-  }
+function playColumnEnter() {
+  clearTimeout(columnEnterTimer)
+  columnEntering.value = true
+  columnEnterTimer = setTimeout(() => (columnEntering.value = false), 300)
+}
+
+function buildEndpoint(selection: RegionSelection): string {
+  if (selection.district) return `/districts/${selection.district.id}/villages`
+  if (selection.regency) return `/regencies/${selection.regency.id}/districts`
+  if (selection.province) return `/provinces/${selection.province.id}/regencies`
+  return '/provinces'
 }
 
 function resetToFirstPage() {
@@ -168,45 +248,27 @@ function goToPage(page: number) {
 }
 
 function selectProvince(row: RegionRow) {
-  selectedProvince.value = row
-  selectedRegency.value = null
-  selectedDistrict.value = null
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: row, regency: null, district: null }, { pendingRowId: row.id })
 }
 
 function selectRegency(row: RegionRow) {
-  selectedRegency.value = row
-  selectedDistrict.value = null
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: selectedProvince.value, regency: row, district: null }, { pendingRowId: row.id })
 }
 
 function selectDistrict(row: RegionRow) {
-  selectedDistrict.value = row
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: selectedProvince.value, regency: selectedRegency.value, district: row }, { pendingRowId: row.id })
 }
 
 function goToRoot() {
-  selectedProvince.value = null
-  selectedRegency.value = null
-  selectedDistrict.value = null
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: null, regency: null, district: null })
 }
 
 function goToProvince() {
-  selectedRegency.value = null
-  selectedDistrict.value = null
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: selectedProvince.value, regency: null, district: null })
 }
 
 function goToRegency() {
-  selectedDistrict.value = null
-  resetListState()
-  fetchCurrentLevel()
+  navigate({ province: selectedProvince.value, regency: selectedRegency.value, district: null })
 }
 
 function handleRowClick(row: RegionRow) {
@@ -216,79 +278,26 @@ function handleRowClick(row: RegionRow) {
 }
 </script>
 
-<template>
-  <div class="page-content-wrapper">
-    <div class="intro-y flex flex-col gap-4">
-      <!-- Page Header -->
-      <PageHeader title="Master Address"
-        description="Jelajahi data referensi provinsi, kabupaten/kota, kecamatan, desa/kelurahan." />
+<style scoped>
+@keyframes column-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
 
-      <!-- Summary Stats -->
-      <CardSection title="Ringkasan Data"
-        description="Jumlah baris per level, per data hasil migrasi (bukan hitungan real-time)." icon="BarChart3">
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div v-for="stat in summaryStats" :key="stat.label"
-            class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Lucide :icon="stat.icon" class="h-5 w-5" />
-            </div>
-            <div>
-              <div class="num-sm text-lg font-semibold text-slate-800">
-                {{ stat.value.toLocaleString('id-ID') }}
-              </div>
-              <div class="text-body text-slate-500">
-                {{ stat.label }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </CardSection>
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 
-      <!-- Drill-down Browser -->
-      <CardSection title="Jelajahi Wilayah" description="Klik baris untuk melihat data di bawahnya." icon="Globe">
-        <div class="mb-4 flex flex-wrap items-center gap-1 text-body">
-          <template v-for="(crumb, idx) in breadcrumbs" :key="idx">
-            <button v-if="crumb.onClick" type="button" class="text-primary hover:underline" @click="crumb.onClick">
-              {{ crumb.label }}
-            </button>
-            <span v-else class="font-semibold text-slate-700">{{ crumb.label }}</span>
+.column-enter {
+  animation: column-enter 220ms ease-out both;
+}
 
-            <Lucide v-if="idx < breadcrumbs.length - 1" icon="ChevronRight" class="h-3.5 w-3.5 text-slate-400" />
-          </template>
-        </div>
-
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-          :empty="paginatedRows.length === 0" :colspan="3" :show-footer="true" :show-toolbar="true"
-          :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
-          :search-placeholder="levelLabels[currentLevel].search" loading-text="Memuat data wilayah..."
-          :empty-description="levelLabels[currentLevel].empty" @page-change="goToPage">
-          <template #head>
-            <Table.Th class="w-12">No</Table.Th>
-            <Table.Th>{{ levelLabels[currentLevel].title }}</Table.Th>
-            <Table.Th v-if="currentLevel === 'village'">Kode Pos</Table.Th>
-            <Table.Th v-else class="w-12" />
-          </template>
-
-          <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id"
-              :class="currentLevel !== 'village' ? 'cursor-pointer transition hover:bg-slate-50' : ''"
-              @click="handleRowClick(item)">
-              <Table.Td class="num-sm text-center">
-                {{ (currentPage - 1) * perPage + idx + 1 }}.
-              </Table.Td>
-              <Table.Td>
-                {{ item.name }}
-              </Table.Td>
-              <Table.Td v-if="currentLevel === 'village'" class="text-slate-600">
-                {{ item.postal_code || '-' }}
-              </Table.Td>
-              <Table.Td v-else class="text-center">
-                <Lucide icon="ChevronRight" class="inline h-4 w-4 text-slate-400" />
-              </Table.Td>
-            </Table.Tr>
-          </template>
-        </DataList>
-      </CardSection>
-    </div>
-  </div>
-</template>
+@media (prefers-reduced-motion: reduce) {
+  .column-enter {
+    animation: none;
+  }
+}
+</style>

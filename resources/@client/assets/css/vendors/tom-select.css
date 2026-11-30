@@ -25,6 +25,9 @@
             }
         }
     }
+    &.ts-wrapper {
+        background-color: white;
+    }
     &.ts-wrapper.disabled {
         background-color: theme("colors.slate.100");
     }
@@ -68,12 +71,7 @@
     }
 }
 
-/* .ts-dropdown sengaja TIDAK dinest di dalam .tom-select -- saat dropdownParent:
-   'body' dipakai, tom-select.js memindahkan .ts-dropdown jadi direct child
-   <body>, keluar dari .tom-select/.ts-wrapper sepenuhnya. Selector bersyarat
-   ".tom-select .ts-dropdown" tidak match lagi di kondisi itu dan stylingnya
-   diam-diam hilang (fallback ke tampilan default tom-select.js). Unscope
-   supaya styling tetap konsisten di kedua mode (nested maupun di-body). */
+/* Tidak dinest di .tom-select: dropdownParent 'body' memindahkan .ts-dropdown keluar dari wrapper. */
 .ts-dropdown {
     left: -1px;
     right: -1px;
@@ -113,6 +111,13 @@
     .selected {
         color: white;
         background-color: theme("colors.primary");
+        /* Render opsi memberi warna teks eksplisit yang tak terbaca di atas latar primary. */
+        * {
+            color: inherit;
+        }
+        .text-caption {
+            opacity: 0.85;
+        }
     }
     [data-selectable] .highlight {
         color: white;
@@ -120,7 +125,6 @@
     }
 }
 
-/* Dropdown di-append ke body (via dropdownParent: 'body') — perlu z-index tinggi agar tidak tertutup stacking context layout */
 body > .ts-dropdown {
     z-index: 9999;
 }
@@ -159,8 +163,6 @@ body > .ts-dropdown {
         border-color: theme("colors.darkmode.800");
         background-color: theme("colors.darkmode.800");
     }
-    /* Sama seperti versi light-mode di atas -- tidak dinest di dalam .tom-select
-       supaya tetap match saat dropdown dipindah ke <body> lewat dropdownParent. */
     .ts-dropdown {
         color: theme("colors.slate.300");
         border-color: theme("colors.darkmode.800");

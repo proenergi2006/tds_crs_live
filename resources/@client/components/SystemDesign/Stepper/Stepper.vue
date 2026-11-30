@@ -1,16 +1,89 @@
+<template>
+  <ol v-if="direction === 'vertical'" class="m-0 p-0 list-none">
+    <li v-for="(step, index) in steps" :key="index" class="relative flex"
+      :class="[sz.gap, index < steps.length - 1 && sz.stepGap]"
+      :aria-current="step.status === 'active' ? 'step' : undefined">
+      <span v-if="index < steps.length - 1" class="bottom-0.5 absolute bg-slate-200 w-px"
+        :class="[sz.lineTop, sz.lineLeft]" aria-hidden="true" />
+
+      <span :class="twMerge(markerClass(step.status, sz.marker), step.milestone && 'ring-4 ring-primary/20')">
+        <Lucide v-if="step.icon" :icon="step.icon" :class="sz.iconInner" />
+        <Lucide v-else-if="step.status === 'completed'" icon="Check" :class="sz.iconInner" />
+        <Lucide v-else-if="step.status === 'rejected'" icon="X" :class="sz.iconInner" />
+        <template v-else>{{ index + 1 }}</template>
+      </span>
+
+      <div class="space-y-0.5 min-w-0">
+        <p v-if="showLabel" class="text-overline">{{ getStepLabel(step, index) }}</p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <p :class="twMerge(titleClass(step.status), step.milestone && '!text-primary')">{{ step.title }}</p>
+          <span v-if="showStatusBadge" :class="badgeClass(step.status)">{{ getStatusText(step) }}</span>
+        </div>
+
+        <p v-if="captionOf(step)" :class="sz.descText">{{ captionOf(step) }}</p>
+
+        <p v-if="step.note"
+          :class="step.noteTone
+            ? twMerge('mt-1 px-2.5 py-1.5 rounded-md break-words whitespace-pre-line', sz.noteText, noteToneClass(step.noteTone))
+            : twMerge('mt-1 bg-slate-50 px-2.5 py-1.5 border-slate-300 border-l-[3px] rounded-r-md break-words whitespace-pre-line', sz.noteText, step.milestone && 'border-primary bg-primary/10 font-semibold')">
+          {{ step.note }}
+        </p>
+      </div>
+    </li>
+  </ol>
+
+  <div v-else class="flex items-start w-full">
+    <div v-for="(step, index) in steps" :key="index" class="flex flex-col flex-1 items-center min-w-0"
+      :aria-current="step.status === 'active' ? 'step' : undefined">
+      <div class="flex items-center w-full">
+        <div v-if="index > 0" class="flex-1 h-px"
+          :class="isConnectorFilled(steps[index - 1]) ? 'bg-primary' : 'bg-slate-200'" />
+        <div v-else class="flex-1" />
+
+        <component :is="step.tooltip ? Tippy : 'div'" :key="step.tooltip ?? 'plain'"
+          v-bind="step.tooltip ? { content: step.tooltip, as: 'div' } : {}" class="flex shrink-0">
+          <span :class="markerClass(step.status, sz.marker)">
+            <Lucide v-if="step.icon" :icon="step.icon" :class="sz.iconInner" />
+            <Lucide v-else-if="step.status === 'completed'" icon="Check" :class="sz.iconInner" />
+            <Lucide v-else-if="step.status === 'rejected'" icon="X" :class="sz.iconInner" />
+            <template v-else>{{ index + 1 }}</template>
+          </span>
+        </component>
+
+        <div v-if="index < steps.length - 1" class="flex-1 h-px"
+          :class="isConnectorFilled(step) ? 'bg-primary' : 'bg-slate-200'" />
+        <div v-else class="flex-1" />
+      </div>
+
+      <div class="space-y-0.5 mt-2 px-1 text-center">
+        <p v-if="showLabel" class="text-overline">{{ getStepLabel(step, index) }}</p>
+        <p :class="titleClass(step.status)">{{ step.title }}</p>
+        <p v-if="captionOf(step)" :class="sz.descText">{{ captionOf(step) }}</p>
+        <span v-if="showStatusBadge" :class="twMerge('mt-1', badgeClass(step.status))">{{ getStatusText(step) }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue';
 import { twMerge } from "@/utils/tw-merge";
 import Lucide, { type Icon } from '@/components/Base/Lucide/Lucide.vue';
+import Tippy from '@/components/Base/Tippy';
 
 export interface StepItem {
   title: string;
   description?: string;
+  note?: string;
+  noteTone?: 'success' | 'danger' | 'warning';
+  milestone?: boolean;
   status: 'completed' | 'active' | 'pending' | 'rejected';
   icon?: Icon;
   label?: string;
   statusText?: string;
   timestamp?: string;
+  tooltip?: string;
 }
 
 interface StepperProps {
@@ -24,56 +97,44 @@ interface StepperProps {
 const props = withDefaults(defineProps<StepperProps>(), {
   direction: 'vertical',
   size: 'md',
-  showStatusBadge: true,
+  showStatusBadge: false,
   showLabel: false,
 });
 
 const sz = computed(() => {
   const configs = {
     sm: {
-      iconWrapV: 'h-6 w-6',
-      iconWrapH: 'h-7 w-7',
+      marker: 'h-5 w-5 text-[10px]',
       iconInner: 'h-3 w-3',
-      dot: 'h-1.5 w-1.5',
-      numText: 'text-[10px]',
-      gap: 'gap-3',
-      contentPt: 'pt-0.5',
-      connectorGap: 'min-h-6',
-      labelText: 'text-[9px]',
-      titleText: 'text-xs',
-      descText: 'text-[10px]',
-      badgePad: 'px-1.5 py-0.5',
-      badgeText: 'text-[9px]',
+      gap: 'gap-2.5',
+      stepGap: 'pb-3',
+      lineTop: 'top-[22px]',
+      lineLeft: 'left-[9px]',
+      titleText: 'text-[13px] font-semibold',
+      descText: 'text-[11px] text-slate-500',
+      noteText: 'text-xs',
     },
     md: {
-      iconWrapV: 'h-8 w-8',
-      iconWrapH: 'h-9 w-9',
-      iconInner: 'h-4 w-4',
-      dot: 'h-2 w-2',
-      numText: 'text-xs',
-      gap: 'gap-4',
-      contentPt: 'pt-0.5',
-      connectorGap: 'min-h-8',
-      labelText: 'text-[10px]',
-      titleText: 'text-sm',
-      descText: 'text-xs',
-      badgePad: 'px-2 py-0.5',
-      badgeText: 'text-[10px]',
+      marker: 'h-[22px] w-[22px] text-xs',
+      iconInner: 'h-3 w-3',
+      gap: 'gap-3',
+      stepGap: 'pb-3.5',
+      lineTop: 'top-[26px]',
+      lineLeft: 'left-[10px]',
+      titleText: 'text-body-strong',
+      descText: 'text-caption',
+      noteText: 'text-body',
     },
     lg: {
-      iconWrapV: 'h-10 w-10',
-      iconWrapH: 'h-12 w-12',
-      iconInner: 'h-5 w-5',
-      dot: 'h-2.5 w-2.5',
-      numText: 'text-sm',
-      gap: 'gap-5',
-      contentPt: 'pt-1',
-      connectorGap: 'min-h-10',
-      labelText: 'text-xs',
-      titleText: 'text-base',
-      descText: 'text-sm',
-      badgePad: 'px-2.5 py-1',
-      badgeText: 'text-xs',
+      marker: 'h-7 w-7 text-sm',
+      iconInner: 'h-4 w-4',
+      gap: 'gap-4',
+      stepGap: 'pb-5',
+      lineTop: 'top-[32px]',
+      lineLeft: 'left-[13px]',
+      titleText: 'text-base font-semibold',
+      descText: 'text-sm text-slate-500',
+      noteText: 'text-body',
     },
   } as const;
 
@@ -87,42 +148,47 @@ function getStepLabel(step: StepItem, index: number): string {
 function getStatusText(step: StepItem): string {
   if (step.statusText) return step.statusText;
   if (step.status === 'completed') return 'DONE';
-  if (step.status === 'active') return 'ACTIVE';
+  if (step.status === 'active') return 'MENUNGGU';
   if (step.status === 'rejected') return 'DITOLAK';
   return 'PENDING';
 }
 
-function circleClass(status: StepItem['status'], wrapSize: string): string {
+function markerClass(status: StepItem['status'], markerSize: string): string {
   return twMerge(
-    'flex shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-300',
-    wrapSize,
-    status === 'completed' && 'border-success bg-success text-white step-pop',
-    status === 'active' && 'relative border-success bg-white text-success step-pop',
-    status === 'pending' && 'border-slate-200 bg-white text-slate-400',
-    status === 'rejected' && 'border-rose-500 bg-rose-500 text-white step-pop',
+    'relative z-[1] flex shrink-0 items-center justify-center rounded-full',
+    markerSize,
+    status === 'completed' && 'bg-primary text-white',
+    status === 'active' && 'border-2 border-primary bg-white text-primary',
+    status === 'pending' && 'bg-slate-100 text-slate-500',
+    status === 'rejected' && 'bg-danger/10 text-danger',
   );
 }
 
 function titleClass(status: StepItem['status']): string {
   return twMerge(
-    'font-ubuntu font-bold transition-colors duration-300',
     sz.value.titleText,
-    status === 'completed' && 'text-slate-700',
-    status === 'active' && 'text-slate-800',
-    status === 'pending' && 'text-slate-400',
-    status === 'rejected' && 'text-rose-600',
+    status === 'pending' && '!text-slate-500',
+    status === 'rejected' && '!text-danger',
   );
+}
+
+function captionOf(step: StepItem): string {
+  return [step.description, step.timestamp].filter(Boolean).join(' · ');
+}
+
+function noteToneClass(tone: NonNullable<StepItem['noteTone']>): string {
+  if (tone === 'success') return 'bg-emerald-50 border border-emerald-200 text-emerald-800';
+  if (tone === 'danger') return 'bg-rose-50 border border-rose-200 text-rose-800';
+  return 'bg-amber-50 border border-amber-200 text-amber-800';
 }
 
 function badgeClass(status: StepItem['status']): string {
   return twMerge(
-    'inline-flex items-center gap-1 rounded font-ubuntu font-semibold uppercase tracking-wide transition-colors duration-300',
-    sz.value.badgePad,
-    sz.value.badgeText,
-    status === 'completed' && 'bg-emerald-100 text-emerald-700',
-    status === 'active' && 'bg-primary/10 text-success',
+    'inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+    status === 'completed' && 'bg-primary/10 text-primary',
+    status === 'active' && 'bg-pending/10 text-pending',
     status === 'pending' && 'bg-slate-100 text-slate-500',
-    status === 'rejected' && 'bg-rose-100 text-rose-700',
+    status === 'rejected' && 'bg-danger/10 text-danger',
   );
 }
 
@@ -130,138 +196,3 @@ function isConnectorFilled(step: StepItem): boolean {
   return step.status === 'completed';
 }
 </script>
-
-<template>
-  <div v-if="direction === 'vertical'" class="flex flex-col">
-    <div v-for="(step, index) in steps" :key="index" class="flex" :class="sz.gap">
-      <div class="flex flex-col items-center">
-        <div :class="circleClass(step.status, sz.iconWrapV)">
-          <span v-if="step.status === 'active'" class="step-pulse-ring text-success" aria-hidden="true" />
-          <Lucide v-if="step.icon" :icon="step.icon" :class="sz.iconInner" />
-          <Lucide v-else-if="step.status === 'completed'" icon="CheckCheck" :class="sz.iconInner" />
-          <Lucide v-else-if="step.status === 'active'" icon="Loader2" :class="sz.iconInner" />
-          <Lucide v-else-if="step.status === 'rejected'" icon="X" :class="sz.iconInner" />
-          <span v-else :class="twMerge('font-ubuntu font-bold', sz.numText)">{{ index + 1 }}</span>
-        </div>
-
-        <div v-if="index < steps.length - 1" class="w-1.5 flex-1 transition-colors duration-500"
-          :class="[sz.connectorGap, isConnectorFilled(step) ? 'bg-success' : 'bg-slate-200']" />
-      </div>
-
-      <div :class="['flex flex-1 items-start justify-between gap-3', sz.contentPt]">
-        <div class="min-w-0">
-          <p v-if="showLabel"
-            :class="twMerge('mb-0.5 font-ubuntu font-bold uppercase tracking-widest text-slate-400', sz.labelText)">
-            {{ getStepLabel(step, index) }}
-          </p>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <p :class="titleClass(step.status)">{{ step.title }}</p>
-
-            <span v-if="showStatusBadge" :class="badgeClass(step.status)">
-              <Lucide v-if="step.status === 'completed'" icon="Check" class="h-3 w-3" />
-              <span v-else-if="step.status === 'active'" class="h-1.5 w-1.5 rounded-full bg-current" />
-              <Lucide v-else-if="step.status === 'rejected'" icon="X" class="h-3 w-3" />
-              {{ getStatusText(step) }}
-            </span>
-          </div>
-
-          <p v-if="step.description" :class="twMerge('mt-0.5 text-slate-500', sz.descText)">
-            {{ step.description }}
-          </p>
-        </div>
-
-        <span v-if="step.timestamp" :class="twMerge('shrink-0 whitespace-nowrap pt-0.5 text-slate-400', sz.descText)">
-          {{ step.timestamp }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <div v-else class="flex w-full items-start">
-    <div v-for="(step, index) in steps" :key="index" class="flex flex-1 min-w-0 flex-col items-center">
-      <div class="flex w-full items-center">
-        <div v-if="index > 0" class="h-0.5 flex-1 transition-colors duration-500"
-          :class="isConnectorFilled(steps[index - 1]) ? 'bg-success' : 'bg-slate-200'" />
-        <div v-else class="flex-1" />
-
-        <div :class="circleClass(step.status, sz.iconWrapH)">
-          <span v-if="step.status === 'active'" class="step-pulse-ring text-success" aria-hidden="true" />
-          <Lucide v-if="step.icon" :icon="step.icon" :class="sz.iconInner" />
-          <Lucide v-else-if="step.status === 'completed'" icon="Check" :class="sz.iconInner" />
-          <span v-else-if="step.status === 'active'" :class="twMerge('rounded-full bg-success', sz.dot)" />
-          <Lucide v-else-if="step.status === 'rejected'" icon="X" :class="sz.iconInner" />
-          <span v-else :class="twMerge('font-ubuntu font-bold', sz.numText)">{{ index + 1 }}</span>
-        </div>
-
-        <div v-if="index < steps.length - 1" class="h-0.5 flex-1 transition-colors duration-500"
-          :class="isConnectorFilled(step) ? 'bg-success' : 'bg-slate-200'" />
-        <div v-else class="flex-1" />
-      </div>
-
-      <div class="mt-2 text-center">
-        <p v-if="showLabel"
-          :class="twMerge('font-ubuntu font-bold uppercase tracking-widest text-slate-400', sz.labelText)">
-          {{ getStepLabel(step, index) }}
-        </p>
-        <p :class="titleClass(step.status)">{{ step.title }}</p>
-        <p v-if="step.description" :class="twMerge('mt-0.5 text-slate-500', sz.descText)">
-          {{ step.description }}
-        </p>
-        <span v-if="step.timestamp" :class="twMerge('mt-0.5 block text-slate-400', sz.descText)">
-          {{ step.timestamp }}
-        </span>
-        <span v-if="showStatusBadge" :class="twMerge('mt-1.5', badgeClass(step.status))">
-          <Lucide v-if="step.status === 'completed'" icon="Check" class="h-3 w-3" />
-          <span v-else-if="step.status === 'active'" class="h-1.5 w-1.5 rounded-full bg-current" />
-          <Lucide v-else-if="step.status === 'rejected'" icon="X" class="h-3 w-3" />
-          {{ getStatusText(step) }}
-        </span>
-      </div>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.step-pulse-ring {
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  border: 2px dashed currentColor;
-  animation: step-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes step-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(1.12);
-    opacity: 0.35;
-  }
-}
-
-.step-pop {
-  animation: step-pop 0.35s ease-out;
-}
-
-@keyframes step-pop {
-  0% {
-    transform: scale(0.85);
-  }
-  60% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .step-pulse-ring,
-  .step-pop {
-    animation: none;
-  }
-}
-</style>

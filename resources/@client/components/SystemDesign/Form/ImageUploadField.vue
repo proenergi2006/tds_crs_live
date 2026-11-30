@@ -1,3 +1,99 @@
+<template>
+  <div class="space-y-2">
+    <div v-if="label || hint" class="flex flex-col gap-1">
+      <label v-if="label" class="text-form-label">
+        {{ label }}
+      </label>
+
+      <p v-if="hint" class="text-caption">
+        {{ hint }}
+      </p>
+    </div>
+
+    <div class="rounded-lg border border-slate-200 bg-white p-3 transition"
+      :class="[
+        displayError ? 'input-error' : 'hover:border-slate-300',
+        disabled ? 'opacity-70' : '',
+      ]">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2"
+            :disabled="disabled" @click="openPicker">
+            <Lucide icon="Upload" class="h-4 w-4" />
+            {{ chooseText }}
+          </Button>
+
+          <input ref="inputRef" type="file" class="hidden" :accept="accept" :multiple="multiple"
+            :disabled="disabled" @change="onFileChange" />
+        </div>
+
+        <div class="text-caption">
+          {{ acceptedText }} - Maks {{ maxSizeMb }}MB
+        </div>
+      </div>
+
+      <div v-if="hasFiles" class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+        <div v-for="file in visibleExistingFiles" :key="file.id ?? file.name" class="flex flex-col gap-1">
+          <div class="relative">
+            <div v-if="brokenExisting.has(file.id ?? file.name)"
+              class="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-rose-200 bg-rose-50 text-rose-600">
+              <Lucide icon="AlertTriangle" class="h-5 w-5" />
+              <span class="text-body-strong !text-rose-700">File rusak</span>
+              <span class="text-caption !text-rose-600">Unggah ulang</span>
+            </div>
+            <img v-else :src="file.url" :alt="file.name" class="h-24 w-full rounded-md object-cover"
+              @error="markBroken(file)" />
+
+            <button type="button"
+              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
+              :disabled="disabled" @click="removeExisting(file)">
+              <Lucide icon="X" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <p class="truncate text-caption" :title="file.name">
+            {{ file.name }}
+          </p>
+
+          <FormInput v-if="withCaption" :model-value="existingCaptionValue(file)" form-input-size="sm"
+            placeholder="Keterangan" :disabled="disabled"
+            @update:model-value="(value) => updateExistingCaption(file, String(value ?? ''))" />
+        </div>
+
+        <div v-for="(file, index) in selectedFiles" :key="`${file.name}-${file.lastModified}-${index}`"
+          class="flex flex-col gap-1">
+          <div class="relative">
+            <img :src="objectUrls.get(file)" :alt="file.name" class="h-24 w-full rounded-md object-cover" />
+
+            <button type="button"
+              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
+              :disabled="disabled" @click="removeSelected(index)">
+              <Lucide icon="X" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <p class="truncate text-caption" :title="file.name">
+            {{ file.name }} <span v-if="formatSize(file.size)">- {{ formatSize(file.size) }}</span>
+          </p>
+
+          <FormInput v-if="withCaption" :model-value="newCaptionValue(file)" form-input-size="sm"
+            placeholder="Keterangan" :disabled="disabled"
+            @update:model-value="(value) => updateNewCaption(file, String(value ?? ''))" />
+        </div>
+      </div>
+
+      <p v-else
+        class="text-body mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3">
+        {{ emptyText }}
+      </p>
+    </div>
+
+    <p v-if="displayError" class="input-error-text">
+      {{ displayError }}
+    </p>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -85,9 +181,6 @@ const acceptedText = computed(() => {
 
 const displayError = computed(() => props.error || localError.value)
 
-/* Object URL lifecycle: dibikin per file baru, di-revoke begitu file itu
-   hilang dari selectedFiles atau pas component unmount, biar blob URL-nya
-   gak numpuk jadi memory leak. */
 const objectUrls = ref<Map<File, string>>(new Map())
 
 watch(
@@ -117,17 +210,10 @@ onBeforeUnmount(() => {
   }
 })
 
-/* Caption lokal per thumbnail, opsional lewat withCaption. Komponen ini gak
-   nyimpen caption-nya sendiri di state parent -- cuma emit update:caption,
-   parent yang urus penyimpanannya. */
 const existingCaptions = ref<Map<string | number, string>>(new Map())
 const newCaptions = ref<Map<File, string>>(new Map())
 
 function existingCaptionValue(file: ExistingImage) {
-  // Map ini cuma nyimpen edit yang kejadian di sesi ini. Kalau belum pernah
-  // diketik ulang, jatuhkan ke caption awal dari server (file.caption) --
-  // bukan '' langsung, soalnya itu yang bikin caption tersimpan hilang
-  // begitu reload.
   const key = file.id ?? file.name
   return existingCaptions.value.has(key) ? existingCaptions.value.get(key)! : (file.caption ?? '')
 }
@@ -144,6 +230,12 @@ function newCaptionValue(file: File) {
 function updateNewCaption(file: File, value: string) {
   newCaptions.value.set(file, value)
   emit('update:caption', file, value)
+}
+
+const brokenExisting = ref<Set<string | number>>(new Set())
+
+function markBroken(file: ExistingImage) {
+  brokenExisting.value.add(file.id ?? file.name)
 }
 
 function openPicker() {
@@ -215,92 +307,3 @@ function formatSize(bytes?: number) {
   return `${size.toFixed(size >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
 </script>
-
-<template>
-  <div class="space-y-2">
-    <div v-if="label || hint" class="flex flex-col gap-1">
-      <label v-if="label" class="text-form-label">
-        {{ label }}
-      </label>
-
-      <p v-if="hint" class="text-caption">
-        {{ hint }}
-      </p>
-    </div>
-
-    <div class="rounded-lg border border-slate-200 bg-white p-3 transition"
-      :class="[
-        displayError ? 'input-error' : 'hover:border-slate-300',
-        disabled ? 'opacity-70' : '',
-      ]">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2"
-            :disabled="disabled" @click="openPicker">
-            <Lucide icon="Upload" class="h-4 w-4" />
-            {{ chooseText }}
-          </Button>
-
-          <input ref="inputRef" type="file" class="hidden" :accept="accept" :multiple="multiple"
-            :disabled="disabled" @change="onFileChange" />
-        </div>
-
-        <div class="text-caption">
-          {{ acceptedText }} - Maks {{ maxSizeMb }}MB
-        </div>
-      </div>
-
-      <div v-if="hasFiles" class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
-        <div v-for="file in visibleExistingFiles" :key="file.id ?? file.name" class="flex flex-col gap-1">
-          <div class="relative">
-            <img :src="file.url" :alt="file.name" class="h-24 w-full rounded-md object-cover" />
-
-            <button type="button"
-              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
-              :disabled="disabled" @click="removeExisting(file)">
-              <Lucide icon="X" class="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <p class="truncate text-caption" :title="file.name">
-            {{ file.name }}
-          </p>
-
-          <FormInput v-if="withCaption" :model-value="existingCaptionValue(file)" form-input-size="sm"
-            placeholder="Keterangan" :disabled="disabled"
-            @update:model-value="(value) => updateExistingCaption(file, String(value ?? ''))" />
-        </div>
-
-        <div v-for="(file, index) in selectedFiles" :key="`${file.name}-${file.lastModified}-${index}`"
-          class="flex flex-col gap-1">
-          <div class="relative">
-            <img :src="objectUrls.get(file)" :alt="file.name" class="h-24 w-full rounded-md object-cover" />
-
-            <button type="button"
-              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
-              :disabled="disabled" @click="removeSelected(index)">
-              <Lucide icon="X" class="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <p class="truncate text-caption" :title="file.name">
-            {{ file.name }} <span v-if="formatSize(file.size)">- {{ formatSize(file.size) }}</span>
-          </p>
-
-          <FormInput v-if="withCaption" :model-value="newCaptionValue(file)" form-input-size="sm"
-            placeholder="Keterangan" :disabled="disabled"
-            @update:model-value="(value) => updateNewCaption(file, String(value ?? ''))" />
-        </div>
-      </div>
-
-      <p v-else
-        class="text-body mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3">
-        {{ emptyText }}
-      </p>
-    </div>
-
-    <p v-if="displayError" class="input-error-text">
-      {{ displayError }}
-    </p>
-  </div>
-</template>
