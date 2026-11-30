@@ -1,47 +1,3 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import logoUrl from '@/assets/images/putih-tulisan-atas.png'
-import logoUrl2 from '@/assets/images/tds-crs-new.png'
-
-interface StepMeta {
-  title: string
-  hasError?: boolean
-}
-
-const props = withDefaults(
-  defineProps<{
-    steps: StepMeta[]
-    currentStep: number
-    isLastStep: boolean
-    submitting?: boolean
-  }>(),
-  {
-    submitting: false,
-  },
-)
-
-defineEmits<{
-  (e: 'back'): void
-  (e: 'next'): void
-  (e: 'submit'): void
-}>()
-
-type StepStatus = 'completed' | 'active' | 'pending'
-
-function stepStatus(idx: number): StepStatus {
-  if (idx + 1 < props.currentStep) return 'completed'
-  if (idx + 1 === props.currentStep) return 'active'
-  return 'pending'
-}
-
-const progressPercent = computed(() => {
-  if (props.steps.length <= 1) return props.currentStep >= props.steps.length ? 100 : 0
-  return ((props.currentStep - 1) / (props.steps.length - 1)) * 100
-})
-</script>
-
 <template>
   <div class="flex h-full flex-col">
     <div class="flex items-center justify-between gap-3 bg-slate-900 px-5 py-4">
@@ -68,7 +24,7 @@ const progressPercent = computed(() => {
               ]">
               <Lucide v-if="step.hasError" icon="AlertTriangle" class="h-3.5 w-3.5" />
               <Lucide v-else-if="stepStatus(idx) === 'completed'" icon="Check" class="h-3.5 w-3.5" />
-              <span v-else class="font-ubuntu text-xs font-bold">{{ idx + 1 }}</span>
+              <span v-else class="font-outfit text-xs font-bold">{{ idx + 1 }}</span>
             </span>
             <div v-if="idx < props.steps.length - 1" class="w-0.5 flex-1 py-1"
               :class="stepStatus(idx) === 'completed' ? 'bg-white' : 'bg-slate-700'" style="min-height: 1.25rem" />
@@ -122,3 +78,47 @@ const progressPercent = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import Button from '@/components/Base/Button'
+import Lucide from '@/components/Base/Lucide'
+import logoUrl from '@/assets/images/putih-tulisan-atas.png'
+import logoUrl2 from '@/assets/images/tds-crs-new.png'
+
+interface StepMeta {
+  title: string
+  hasError?: boolean
+}
+
+const props = withDefaults(
+  defineProps<{
+    steps: StepMeta[]
+    currentStep: number
+    isLastStep: boolean
+    submitting?: boolean
+  }>(),
+  {
+    submitting: false,
+  },
+)
+
+defineEmits<{
+  (e: 'back'): void
+  (e: 'next'): void
+  (e: 'submit'): void
+}>()
+
+type StepStatus = 'completed' | 'active' | 'pending'
+
+function stepStatus(idx: number): StepStatus {
+  if (idx + 1 < props.currentStep) return 'completed'
+  if (idx + 1 === props.currentStep) return 'active'
+  return 'pending'
+}
+
+const progressPercent = computed(() => {
+  if (props.steps.length <= 1) return props.currentStep >= props.steps.length ? 100 : 0
+  return ((props.currentStep - 1) / (props.steps.length - 1)) * 100
+})
+</script>

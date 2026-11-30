@@ -1,5 +1,5 @@
 <template>
-  <ScCard title="Kesesuaian dengan Quotation" content-class="!p-0">
+  <CardSection title="Kesesuaian dengan Quotation" flush>
     <template #action>
       <Badge :variant="differences.length ? 'soft-secondary' : 'soft-success'">
         {{ differences.length ? `${differences.length} perbedaan` : 'Sesuai Quotation' }}
@@ -37,7 +37,7 @@
         <span class="text-caption">Harga per item disalin dari Quotation saat PO Customer dibuat.</span>
       </div>
     </template>
-  </ScCard>
+  </CardSection>
 </template>
 
 <script setup lang="ts">
@@ -45,9 +45,9 @@ import { computed } from 'vue'
 
 import Lucide from '@/components/Base/Lucide'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 
 import type { Difference } from '../comparison'
-import ScCard from './ScCard.vue'
 
 const props = defineProps<{
   differences: Difference[]

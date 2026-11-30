@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\QuotationVerifierRole;
 use App\Enums\SalesConfirmationStatus;
+use App\Http\Resources\Traits\PresentsApprovalSteps;
 use App\Models\CustomerAdminArnya;
 use App\Models\SalesConfirmation;
 use App\Models\SalesConfirmationApproval;
@@ -14,6 +14,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class SalesConfirmationDetailResource extends JsonResource
 {
+    use PresentsApprovalSteps;
+
     public function __construct(
         $resource,
         private readonly array $detail,
@@ -34,25 +36,25 @@ class SalesConfirmationDetailResource extends JsonResource
         $disposisi = (int) ($sc?->getRawOriginal('disposisi') ?? SalesConfirmationStatus::PendingAdmin->value);
         $when      = $sc?->lastupdate_time
             ?? $sc?->created_time
-            ?? $this->created_time
+            ?? $this->created_at
             ?? now();
 
         $marketing = $quotation?->marketing_name
             ?? $quotation?->marketing
             ?? $quotation?->created_by
-            ?? ($this->created_by ?? '-');
+            ?? ($this->creator?->name ?? '-');
 
         return [
-            'poc' => [
-                'id_poc'           => $this->id_poc,
-                'nomor_poc'        => $this->nomor_poc,
-                'tanggal_poc'      => $this->tanggal_poc,
-                'supply_date'      => $this->supply_date,
-                'tipe_bayar'       => $this->tipe_bayar?->value,
-                'tipe_bayar_label' => $this->tipe_bayar?->label(),
-                'termin_hari'      => $this->termin_hari,
-                ...$this->detail['poc'],
-                'items'            => PoCustomerItemResource::collection($this->items->sortBy('id')->values()),
+            'po_customer' => [
+                'id'                      => $this->id,
+                'customer_po_number'      => $this->customer_po_number,
+                'customer_po_date'        => $this->customer_po_date,
+                'estimated_delivery_date' => $this->estimated_delivery_date,
+                'payment_type'            => $this->payment_type?->value,
+                'payment_type_label'      => $this->payment_type?->label(),
+                'payment_term_days'       => $this->payment_term_days,
+                ...$this->detail['po_customer'],
+                'items'                   => PoCustomerItemResource::collection($this->items->sortBy('id')->values()),
             ],
             'customer' => [
                 'id_customer'   => $this->customer?->id_customer,
@@ -68,7 +70,7 @@ class SalesConfirmationDetailResource extends JsonResource
             'credit' => $this->detail['credit'],
             'arnya' => [
                 'id_arnya'            => $arnya?->id_arnya,
-                'id_customer'         => $this->id_customer,
+                'id_customer'         => $this->customer_id,
                 'outstanding_current' => (float) ($arnya->outstanding_current ?? 0),
                 'overdue_1_30'        => (float) ($arnya->overdue_1_30 ?? 0),
                 'overdue_31_60'       => (float) ($arnya->overdue_31_60 ?? 0),
@@ -113,16 +115,7 @@ class SalesConfirmationDetailResource extends JsonResource
             'current_step_order' => $cycle->current_step_order,
             'can_decide'         => $this->salesConfirmation->isAwaitingDecision()
                 && $request->user()->can('decideSalesConfirmation', $this->resource),
-            'steps'              => $cycle->steps->sortBy('step_order')->map(fn ($step) => [
-                'step_order'    => $step->step_order,
-                'step_name'     => $step->templateStep?->step_name
-                    ?? QuotationVerifierRole::tryFrom((int) $step->id_role)?->label()
-                    ?? $step->role?->name,
-                'status'        => $step->status?->value,
-                'actor_name'    => $step->actor->name ?? null,
-                'acted_at'      => optional($step->acted_at)->toISOString(),
-                'decision_note' => $step->decision_note,
-            ])->values(),
+            'steps'              => $this->approvalSteps($cycle),
         ];
     }
 }

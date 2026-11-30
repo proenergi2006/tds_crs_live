@@ -22,8 +22,7 @@ class SubmitQuotationAction
     public function __construct(
         private readonly ResolveQuotationVerifierAction $resolveVerifier,
         private readonly DocumentApprovalService $approvalService
-    ) {
-    }
+    ) {}
 
     public function execute(Quotation $quotation, string $verificationUrl): string
     {
@@ -32,7 +31,7 @@ class SubmitQuotationAction
         }
 
         if (! $quotation->isValidOn(now())) {
-            throw new BusinessRuleException('Masa berlaku penawaran tidak mencakup hari ini. Ubah periode ke periode aktif sebelum diajukan.');
+            throw new BusinessRuleException('Masa berlaku penawaran tidak valid. Ubah periode ke periode aktif sebelum diajukan.');
         }
 
         $this->assertTransportPricingReady($quotation);
@@ -87,7 +86,7 @@ class SubmitQuotationAction
     {
         $quotation->loadMissing('items');
 
-        $withSnapshot = $quotation->items->filter(fn ($item) => $item->transport_snapshot !== null);
+        $withSnapshot = $quotation->items->filter(fn($item) => $item->transport_snapshot !== null);
 
         if ($withSnapshot->isEmpty()) {
             return;
@@ -122,8 +121,8 @@ class SubmitQuotationAction
         return User::role($verifier->value)
             ->whereNotNull('email')
             ->pluck('email')
-            ->map(fn ($e) => trim((string) $e))
-            ->filter(fn ($e) => $e !== '' && filter_var($e, FILTER_VALIDATE_EMAIL))
+            ->map(fn($e) => trim((string) $e))
+            ->filter(fn($e) => $e !== '' && filter_var($e, FILTER_VALIDATE_EMAIL))
             ->unique()
             ->values()
             ->all();

@@ -2,14 +2,12 @@
 
 namespace App\Actions\SalesConfirmation;
 
+use App\Actions\Approval\ResolveBusinessUnitApproverRolesAction;
 use App\Enums\PoCustomerScProcessState;
-use App\Enums\QuotationBrand;
-use App\Enums\QuotationVerifierRole;
 use App\Enums\SalesConfirmationStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomerAdminArnya;
 use App\Models\PoCustomer;
-use App\Models\Quotation;
 use App\Models\SalesConfirmation;
 use App\Models\SalesConfirmationApproval;
 use App\Services\Approval\DocumentApprovalService;
@@ -17,25 +15,29 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class SaveSalesConfirmationAction
 {
-    public function __construct(private readonly DocumentApprovalService $approvalService) {}
+    public function __construct(
+        private readonly DocumentApprovalService $approvalService,
+        private readonly ResolveBusinessUnitApproverRolesAction $approverRoles
+    ) {}
 
     public function execute(
-        PoCustomer $po,
+        PoCustomer $poCustomer,
         array $data,
         string $pic,
         array $newFiles = [],
         array $removedPaths = []
     ): SalesConfirmation {
-        $idCustomer = $po->id_customer;
+        $idCustomer = $poCustomer->customer_id;
         $removedFromList = [];
         $storedNew = [];
 
         try {
             $sc = DB::transaction(function () use (
-                $po,
+                $poCustomer,
                 $data,
                 $pic,
                 $idCustomer,
@@ -44,15 +46,15 @@ class SaveSalesConfirmationAction
                 &$removedFromList,
                 &$storedNew
             ) {
-                $this->assertSubmittable($po);
+                $this->assertSubmittable($poCustomer);
 
                 $arnya = CustomerAdminArnya::where('id_customer', $idCustomer)->first();
-                $limit = (float) ($po->customer?->current_credit_limit ?? 0);
+                $limit = (float) ($poCustomer->customer?->current_credit_limit ?? 0);
 
                 $adminSummary = trim((string) ($data['admin_summary'] ?? ''));
 
                 $sc = SalesConfirmation::updateOrCreate(
-                    ['po_customer_id' => $po->id_poc],
+                    ['po_customer_id' => $poCustomer->id],
                     [
                         'id_customer'     => $idCustomer,
                         'credit_limit'    => $limit,
@@ -95,15 +97,15 @@ class SaveSalesConfirmationAction
                 $hasRunningApproval = $this->approvalService->activeCycle($sc) !== null;
 
                 if (! $hasRunningApproval) {
-                    $po->loadMissing('quotation');
-                    $approverRoleIds = $this->resolveApproverRoleIds($po->quotation);
+                    $poCustomer->loadMissing('quotation');
+                    $approverRoleIds = $this->approverRoles->execute('sales_confirmation', $poCustomer->quotation);
 
                     $this->approvalService->startCycleForRoles($sc, $approverRoleIds);
                 }
 
                 return $sc->refresh();
             });
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->deleteFiles(array_column($storedNew, 'path'));
 
             throw $e;
@@ -114,48 +116,22 @@ class SaveSalesConfirmationAction
         return $sc;
     }
 
-    /** Urutan array = urutan step approval, sumber config/approvals.php. */
-    private function resolveApproverRoleIds(Quotation $quotation): array
+    private function assertSubmittable(PoCustomer $poCustomer): void
     {
-        $key = $this->resolveBusinessUnit($quotation);
+        $lockedPoCustomer = PoCustomer::whereKey($poCustomer->getKey())->lockForUpdate()->firstOrFail();
 
-        $approverKeys = config("approvals.sales_confirmation.{$key}");
-
-        if (! is_array($approverKeys) || $approverKeys === []) {
-            throw new \LogicException("Approver Sales Confirmation untuk business unit '{$key}' belum dikonfigurasi.");
-        }
-
-        return array_map(
-            fn(string $approverKey) => QuotationVerifierRole::fromApproverKey($approverKey)->value,
-            array_values($approverKeys)
-        );
-    }
-
-    private function resolveBusinessUnit(Quotation $quotation): string
-    {
-        return match (true) {
-            $quotation->brand === QuotationBrand::Proenergi => 'proenergi',
-            $quotation->isPolimer()                         => 'tds_polimer',
-            default                                         => 'tds_crushed_stone',
-        };
-    }
-
-    private function assertSubmittable(PoCustomer $po): void
-    {
-        $lockedPo = PoCustomer::whereKey($po->getKey())->lockForUpdate()->firstOrFail();
-
-        if ($lockedPo->sc_process_state !== PoCustomerScProcessState::Cleared) {
+        if ($lockedPoCustomer->sc_process_state !== PoCustomerScProcessState::Cleared) {
             throw new BusinessRuleException('PO Customer belum lolos gerbang Sales Confirmation.');
         }
 
-        $existing = SalesConfirmation::where('po_customer_id', $po->id_poc)->lockForUpdate()->first();
+        $existing = SalesConfirmation::where('po_customer_id', $poCustomer->id)->lockForUpdate()->first();
 
         if ($existing?->disposisi === SalesConfirmationStatus::InApproval) {
             throw new BusinessRuleException('Sales Confirmation sedang dalam proses approval.');
         }
 
         if ($existing?->disposisi === SalesConfirmationStatus::Confirmed) {
-            throw new BusinessRuleException('Sales Confirmation ini sudah dikonfirmasi.');
+            throw new BusinessRuleException('Sales Confirmation ini sudah disetujui.');
         }
     }
 

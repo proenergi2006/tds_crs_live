@@ -68,7 +68,7 @@ class StoreQuotationRequest extends FormRequest
             'repayment_hari'       => 'nullable|numeric|min:0',
 
             'order_method'         => 'nullable|string|max:100',
-            'toleransi_penyusutan' => 'nullable|numeric|min:0',
+            'toleransi_penyusutan' => 'required|numeric|min:0',
             'lokasi_pengiriman'    => 'nullable|string|max:255',
             'metode'               => 'nullable|string|max:100',
             'refund'               => 'nullable|numeric|min:0',

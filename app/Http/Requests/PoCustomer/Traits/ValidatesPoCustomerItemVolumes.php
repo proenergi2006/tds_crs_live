@@ -5,7 +5,7 @@ namespace App\Http\Requests\PoCustomer\Traits;
 use App\Models\Quotation;
 use Illuminate\Validation\Validator;
 
-trait ValidatesPoCustomerItems
+trait ValidatesPoCustomerItemVolumes
 {
     private function itemRules(): array
     {

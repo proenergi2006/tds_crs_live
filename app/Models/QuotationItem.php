@@ -68,6 +68,6 @@ class QuotationItem extends Model
 
     public function poCustomerItems(): HasMany
     {
-        return $this->hasMany(PoCustomerItem::class, 'quotation_item_id');
+        return $this->hasMany(PoCustomerItem::class);
     }
 }

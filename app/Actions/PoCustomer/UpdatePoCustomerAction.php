@@ -2,63 +2,65 @@
 
 namespace App\Actions\PoCustomer;
 
-use App\Actions\PoCustomer\Traits\ManagesPoCustomerItems;
+use App\Actions\PoCustomer\Traits\StoresPoCustomerAttachment;
+use App\Actions\PoCustomer\Traits\SyncsPoCustomerItems;
+use App\Enums\PoCustomerPaymentType;
 use App\Enums\PoCustomerScProcessState;
 use App\Enums\QuotationStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\PoCustomer;
 use App\Models\Quotation;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class UpdatePoCustomerAction
 {
-    use ManagesPoCustomerItems;
+    use StoresPoCustomerAttachment;
+    use SyncsPoCustomerItems;
 
     public function execute(
-        PoCustomer $po,
+        PoCustomer $poCustomer,
         array $validated,
-        ?UploadedFile $lampiran,
-        string $updatedBy,
-        string $ip
+        ?UploadedFile $customerPoFile,
+        User $user
     ): PoCustomer {
-        $newAttachment = $lampiran ? $this->storeAttachment($lampiran) : null;
+        $newAttachment = $customerPoFile ? $this->storeAttachment($customerPoFile) : null;
         $oldPath       = null;
 
         try {
-            $updated = DB::transaction(function () use ($po, $validated, $newAttachment, $updatedBy, $ip, &$oldPath) {
-                $locked = PoCustomer::whereKey($po->getKey())->lockForUpdate()->firstOrFail();
+            $updated = DB::transaction(function () use ($poCustomer, $validated, $newAttachment, $user, &$oldPath) {
+                $locked = PoCustomer::whereKey($poCustomer->getKey())->lockForUpdate()->firstOrFail();
 
                 if ($locked->is_locked) {
                     throw new BusinessRuleException('PO Customer sudah terkunci dan tidak bisa diubah.');
                 }
 
-                $data = Arr::except($validated, ['lampiran_poc', 'items', 'quotation_id']);
+                if ($locked->deliveryPlans()->exists()) {
+                    throw new BusinessRuleException('PO Customer sudah memiliki Delivery Plan sehingga item tidak bisa diubah.');
+                }
 
-                $data['termin_hari'] = $validated['tipe_bayar'] === 'CREDIT' ? $validated['termin_hari'] : null;
+                $data = Arr::except($validated, ['customer_po_file', 'items', 'quotation_id']);
+
+                $data['payment_term_days'] = $validated['payment_type'] === PoCustomerPaymentType::Credit->value
+                    ? $validated['payment_term_days']
+                    : null;
 
                 $targetId         = (int) ($validated['quotation_id'] ?? $locked->quotation_id);
                 $quotationChanged = $targetId !== (int) $locked->quotation_id;
                 $replacement      = $quotationChanged ? $this->lockReplacement($targetId) : null;
                 $quotationItems   = ($replacement ?? $locked->quotation)->items()->orderBy('id')->get();
 
-                $this->assertItemInvariants(
-                    $quotationItems,
-                    $validated['items'],
-                    $quotationChanged ? [] : $locked->items()->pluck('volume', 'quotation_item_id')->all()
-                );
-
                 if ($quotationChanged) {
                     $data['quotation_id'] = $targetId;
                     $data['ppn_rate']     = $replacement->ppn_rate;
-                    $data['harga_poc']    = null;
-                    $data['produk_poc']   = null;
                 }
 
                 if ($newAttachment) {
-                    $oldPath = $locked->lampiran_poc;
+                    $oldPath = $locked->customer_po_file_path;
                     $data    = [...$data, ...$newAttachment];
                 }
 
@@ -66,26 +68,21 @@ class UpdatePoCustomerAction
                     $data['sc_process_state'] = null;
                 }
 
-                $data['lastupdate_time'] = now();
-                $data['lastupdate_by']   = $updatedBy;
-                $data['lastupdate_ip']   = $ip;
+                $data['updated_by'] = $user->id;
 
                 $locked->update($data);
 
                 if ($quotationChanged) {
                     $locked->items()->delete();
-                    $this->createItems($locked, $quotationItems, $validated['items']);
-                } else {
-                    $this->updateItemVolumes($locked, $validated['items']);
                 }
 
-                $this->syncVolumePoc($locked);
+                $this->syncItems($locked, $quotationItems, $validated['items']);
 
                 return $locked->refresh();
             });
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             if ($newAttachment) {
-                Storage::disk('public')->delete($newAttachment['lampiran_poc']);
+                Storage::disk('public')->delete($newAttachment['customer_po_file_path']);
             }
 
             throw $e;

@@ -1,4 +1,244 @@
-﻿<script setup lang="ts">
+<template>
+  <FormPage :title="pageTitle" :description="pageDescription" size="full" :loading="loading || pageLoading"
+    :error="formError" :submit-text="submitText" submit-icon="Save" @cancel="cancel" @submit="submitForm">
+    <template #action>
+      <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2" @click="cancel">
+        <Lucide icon="ArrowLeft" class="w-4 h-4" />
+        Kembali
+      </Button>
+    </template>
+
+    <template #header>
+      <div class="gap-4 grid grid-cols-12">
+        <div class="col-span-4">
+          <FormLabel class="block !mb-1 text-form-label">Periode Harga</FormLabel>
+          <DateRangeInline v-model="periodRange" :error="periodRangeError" :auto-default="false"
+            :disabled="!canSetCogs" />
+        </div>
+
+        <div class="col-span-4">
+          <FormLabel class="block !mb-1 text-form-label">Catatan Periode</FormLabel>
+          <FormTextarea v-model="period.notes" rows="4" placeholder="Catatan untuk periode ini (opsional)" />
+        </div>
+
+        <div class="col-span-4">
+          <FormLabel class="block !mb-1 text-form-label">Lampiran</FormLabel>
+          <FileUploadField :model-value="newAttachments" multiple :existing-files="existingAttachmentsForUpload"
+            accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5" choose-text="Pilih lampiran" empty-text="Belum ada lampiran"
+            @update:model-value="handleAttachmentsSelected" @remove-existing="handleRemoveExistingAttachment"
+            @error="(msg: string) => notifyError('Gagal', msg)" />
+        </div>
+      </div>
+    </template>
+
+    <div class="space-y-5">
+      <div class="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-3">
+        <div>
+          <h3 class="text-section-title">Daftar Harga Produk</h3>
+          <p class="mt-1 text-body">
+            Semua baris akan memakai periode yang sama dari bagian atas.
+          </p>
+        </div>
+
+        <div v-if="canAddRows" class="flex flex-col items-end">
+          <Button type="button" variant="outline-primary" class="inline-flex items-center gap-2" @click="addRow">
+            <Lucide icon="Plus" class="w-4 h-4" />
+            Tambah Baris
+          </Button>
+          <div class="mt-1 text-body">
+            Tambahkan baris baru untuk input harga produk lain.
+          </div>
+        </div>
+      </div>
+
+      <div class="border border-slate-200 rounded-lg overflow-x-auto">
+        <table class="divide-y divide-slate-200 min-w-full">
+          <thead class="bg-slate-50">
+            <tr>
+              <th v-if="showRowNumber" class="px-4 py-3 w-14 text-form-label text-left">
+                No
+              </th>
+              <th class="px-4 py-3 text-form-label text-left">
+                Cabang
+              </th>
+              <th class="px-4 py-3 text-form-label text-left">
+                Produk
+              </th>
+              <th v-if="showCogsColumn" class="px-4 py-3 text-form-label text-right">
+                Harga COGS
+                <RequiredAsterisk v-if="!isReadonly('cogs_price')" />
+              </th>
+              <th v-if="showMarginColumn" class="px-4 py-3 text-form-label text-right">
+                Margin
+                <RequiredAsterisk v-if="!isReadonly('margin_material_amount')" />
+              </th>
+              <th v-if="showPriceListColumn" class="px-4 py-3 text-form-label text-left">
+                Price List
+              </th>
+              <th v-if="showApprovalColumn" class="px-4 py-3 text-form-label text-left">
+                Harga Approval
+              </th>
+              <th class="px-4 py-3 text-form-label text-left">
+                Catatan
+              </th>
+              <th v-if="canAddRows" class="px-4 py-3 w-20 text-form-label text-center">
+                Aksi
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="bg-white divide-y divide-slate-200">
+            <tr v-for="(row, index) in rows" :key="index" class="hover:bg-slate-50 transition">
+              <td v-if="showRowNumber" class="px-4 py-3 num-sm align-top">
+                {{ index + 1 }}.
+              </td>
+
+              <td class="px-4 py-3 align-top">
+                <FormSelect :id="`cabang-${index}`" v-model="row.branch_id" class="min-w-[180px]"
+                  :class="getRowFieldError(index, 'branch_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
+                  <option disabled value="">-- Pilih Cabang --</option>
+                  <option v-for="cabang in cabangOptions" :key="cabang.id_cabang" :value="cabang.id_cabang">
+                    {{ cabang.nama_cabang }}
+                  </option>
+                </FormSelect>
+                <small v-if="getRowFieldError(index, 'branch_id')" class="text-caption !text-rose-600">
+                  {{ getRowFieldError(index, 'branch_id') }}
+                </small>
+              </td>
+
+              <td class="px-4 py-3 align-top">
+                <FormSelect :id="`produk-${index}`" v-model="row.product_id" class="min-w-[280px]"
+                  :class="getRowFieldError(index, 'product_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
+                  <option disabled value="">-- Pilih Produk --</option>
+                  <option v-for="produk in produks" :key="produk.id_produk" :value="produk.id_produk">
+                    {{ produk.nama_produk }} ({{ produk.ukuran?.nama_ukuran }} {{ produk.ukuran?.satuan?.nama_satuan }})
+                  </option>
+                </FormSelect>
+                <small v-if="getRowFieldError(index, 'product_id')" class="text-caption !text-rose-600">
+                  {{ getRowFieldError(index, 'product_id') }}
+                </small>
+              </td>
+
+              <td v-if="showCogsColumn" class="px-4 py-3 align-top">
+                <div class="space-y-2 min-w-[150px]">
+                  <NumberField format="currency" :model-value="row.cogs_price" placeholder="0" :readonly="isReadonly('cogs_price')"
+                    :error="getRowFieldError(index, 'cogs_price')"
+                    @update:model-value="updateMoney(row, 'cogs_price', $event)" />
+                  <div>
+                    <div class="flex gap-3">
+                      <FormCheck>
+                        <FormCheck.Input :id="`cogs-basis-loco-${index}`" type="radio" value="loco"
+                          v-model="row.cogs_basis" :disabled="isReadonly('cogs_price')" />
+                        <FormCheck.Label :htmlFor="`cogs-basis-loco-${index}`">Loco</FormCheck.Label>
+                      </FormCheck>
+                      <FormCheck>
+                        <FormCheck.Input :id="`cogs-basis-franco-${index}`" type="radio" value="franco"
+                          v-model="row.cogs_basis" :disabled="isReadonly('cogs_price')" />
+                        <FormCheck.Label :htmlFor="`cogs-basis-franco-${index}`">Franco</FormCheck.Label>
+                      </FormCheck>
+                    </div>
+                    <small v-if="getRowFieldError(index, 'cogs_basis')" class="text-caption !text-rose-600">
+                      {{ getRowFieldError(index, 'cogs_basis') }}
+                    </small>
+                  </div>
+                </div>
+              </td>
+
+              <td v-if="showMarginColumn" class="px-4 py-3 align-top">
+                <NumberField format="currency" :model-value="row.margin_material_amount" class="min-w-[150px]" placeholder="0"
+                  :readonly="isReadonly('margin_material_amount')" :error="getRowFieldError(index, 'margin_material_amount')"
+                  @update:model-value="updateMoney(row, 'margin_material_amount', $event)" />
+              </td>
+
+              <td v-if="showPriceListColumn" class="px-4 py-3 align-top">
+                <div class="space-y-2 min-w-[190px]">
+                  <div v-if="visibleMoneyFields.includes('price_list')"
+                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
+                    <span class="text-overline">TDS</span>
+                    <div>
+                      <NumberField format="currency" :model-value="row.price_list" placeholder="0" readonly />
+                    </div>
+                  </div>
+
+                  <div v-if="visibleMoneyFields.includes('price_list_pe')"
+                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
+                    <span class="text-overline">
+                      PE
+                      <RequiredAsterisk v-if="canSetPriceList" />
+                    </span>
+                    <div>
+                      <NumberField format="currency" :model-value="row.price_list_pe" placeholder="0"
+                        :readonly="isReadonly('price_list_pe')" :error="getRowFieldError(index, 'price_list_pe')"
+                        @update:model-value="updateMoney(row, 'price_list_pe', $event)" />
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td v-if="showApprovalColumn" class="px-4 py-3 align-top">
+                <div class="space-y-2 min-w-[190px]">
+                  <div v-if="visibleMoneyFields.includes('bm_price')"
+                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
+                    <span class="text-overline">
+                      BM
+                      <RequiredAsterisk v-if="canSetPriceList" />
+                    </span>
+                    <div>
+                      <NumberField format="currency" :model-value="row.bm_price" placeholder="0" :readonly="isReadonly('bm_price')"
+                        :error="getRowFieldError(index, 'bm_price')"
+                        @update:model-value="updateMoney(row, 'bm_price', $event)" />
+                    </div>
+                  </div>
+
+                  <div v-if="visibleMoneyFields.includes('om_price')"
+                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
+                    <span class="text-overline">
+                      OM
+                      <RequiredAsterisk v-if="canSetPriceList" />
+                    </span>
+                    <div>
+                      <NumberField format="currency" :model-value="row.om_price" placeholder="0" :readonly="isReadonly('om_price')"
+                        :error="getRowFieldError(index, 'om_price')"
+                        @update:model-value="updateMoney(row, 'om_price', $event)" />
+                    </div>
+                  </div>
+
+                  <div v-if="visibleMoneyFields.includes('ceo_price')"
+                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
+                    <span class="text-overline">
+                      CEO
+                      <RequiredAsterisk v-if="canSetPriceList" />
+                    </span>
+                    <div>
+                      <NumberField format="currency" :model-value="row.ceo_price" placeholder="0" :readonly="isReadonly('ceo_price')"
+                        :error="getRowFieldError(index, 'ceo_price')"
+                        @update:model-value="updateMoney(row, 'ceo_price', $event)" />
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-4 py-3 align-top">
+                <FormTextarea :id="`catatan-${index}`" v-model="row.notes" rows="1" auto-resize class="min-w-[220px]"
+                  placeholder="Catatan" />
+              </td>
+
+              <td v-if="canAddRows" class="px-4 py-3 text-center align-top">
+                <Button v-if="rows.length > 1" type="button" variant="soft-danger" rounded
+                  class="!shadow-none !p-0 !w-8 !h-8" title="Hapus" @click="removeRow(index)">
+                  <Lucide icon="Trash2" class="w-4 h-4" />
+                </Button>
+                <span v-else class="text-slate-300">-</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </FormPage>
+</template>
+
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVuelidate } from '@vuelidate/core'
@@ -9,13 +249,14 @@ import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
-import CurrencyField from '@/components/SystemDesign/Form/CurrencyField.vue'
+import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
 import DateRangeInline from '@/components/SystemDesign/Form/DateRangeInline.vue'
 import FileUploadField from '@/components/SystemDesign/Form/FileUploadField.vue'
 import { FormCheck, FormLabel, FormSelect, FormTextarea } from '@/components/Base/Form'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useAuthStore } from '@/stores/auth'
 import { createResourceApi } from '@/utils/resourceApi.js'
+import type { BranchListOption } from '@/types'
 
 type MoneyField =
   | 'price_list'
@@ -59,7 +300,8 @@ const produkApi = createResourceApi('/produks')
 const hargaId = computed(() => Number(route.params.id || 0))
 const mode = computed<'create' | 'edit'>(() => hargaId.value ? 'edit' : 'create')
 
-const cabangs = ref<any[]>([])
+const cabangs = ref<BranchListOption[]>([])
+const savedBranch = ref<{ id: number; name: string } | null>(null)
 const produks = ref<any[]>([])
 
 const loading = ref(false)
@@ -99,6 +341,15 @@ const periodRange = computed({
 })
 
 const rows = ref<PriceRow[]>([makeEmptyRow()])
+
+const cabangOptions = computed<Pick<BranchListOption, 'id_cabang' | 'nama_cabang'>[]>(() => {
+  const options = cabangs.value.map(cabang => ({ id_cabang: cabang.id_cabang, nama_cabang: cabang.nama_cabang }))
+  const saved = savedBranch.value
+  if (saved && !options.some(option => option.id_cabang === saved.id)) {
+    options.push({ id_cabang: saved.id, nama_cabang: `${saved.name} (nonaktif)` })
+  }
+  return options
+})
 
 const canSetCogs = computed(() => auth.can('product-price.manage'))
 const canSetPriceList = computed(() => auth.can('product-price.verify'))
@@ -241,7 +492,7 @@ async function initForm() {
 async function fetchDropdowns() {
   try {
     const [cabangRes, produkRes] = await Promise.all([
-      cabangApi.getAll({ as_list: true }),
+      cabangApi.getAll({ as_list: 1 }),
       produkApi.getAll({ as_list: true }),
     ])
 
@@ -260,6 +511,7 @@ async function fetchHarga() {
     period.start_date = item.price_period?.start_date || ''
     period.end_date = item.price_period?.end_date || ''
     periodId.value = item.price_period?.id ?? null
+    savedBranch.value = item.branch ?? null
     rows.value = [rowFromData(item)]
 
     if (periodId.value) {
@@ -486,243 +738,3 @@ function cancel() {
   router.push({ name: 'product-prices' })
 }
 </script>
-
-<template>
-  <FormPage :title="pageTitle" :description="pageDescription" size="full" :loading="loading || pageLoading"
-    :error="formError" :submit-text="submitText" submit-icon="Save" @cancel="cancel" @submit="submitForm">
-    <template #action>
-      <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2" @click="cancel">
-        <Lucide icon="ArrowLeft" class="w-4 h-4" />
-        Kembali
-      </Button>
-    </template>
-
-    <template #header>
-      <div class="gap-4 grid grid-cols-12">
-        <div class="col-span-4">
-          <FormLabel class="block !mb-1 text-form-label">Periode Harga</FormLabel>
-          <DateRangeInline v-model="periodRange" :error="periodRangeError" :auto-default="false"
-            :disabled="!canSetCogs" />
-        </div>
-
-        <div class="col-span-4">
-          <FormLabel class="block !mb-1 text-form-label">Catatan Periode</FormLabel>
-          <FormTextarea v-model="period.notes" rows="4" placeholder="Catatan untuk periode ini (opsional)" />
-        </div>
-
-        <div class="col-span-4">
-          <FormLabel class="block !mb-1 text-form-label">Lampiran</FormLabel>
-          <FileUploadField :model-value="newAttachments" multiple :existing-files="existingAttachmentsForUpload"
-            accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5" choose-text="Pilih lampiran" empty-text="Belum ada lampiran"
-            @update:model-value="handleAttachmentsSelected" @remove-existing="handleRemoveExistingAttachment"
-            @error="(msg: string) => notifyError('Gagal', msg)" />
-        </div>
-      </div>
-    </template>
-
-    <div class="space-y-5">
-      <div class="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-3">
-        <div>
-          <h3 class="text-section-title">Daftar Harga Produk</h3>
-          <p class="mt-1 text-body">
-            Semua baris akan memakai periode yang sama dari bagian atas.
-          </p>
-        </div>
-
-        <div v-if="canAddRows" class="flex flex-col items-end">
-          <Button type="button" variant="outline-primary" class="inline-flex items-center gap-2" @click="addRow">
-            <Lucide icon="Plus" class="w-4 h-4" />
-            Tambah Baris
-          </Button>
-          <div class="mt-1 text-body">
-            Tambahkan baris baru untuk input harga produk lain.
-          </div>
-        </div>
-      </div>
-
-      <div class="border border-slate-200 rounded-lg overflow-x-auto">
-        <table class="divide-y divide-slate-200 min-w-full">
-          <thead class="bg-slate-50">
-            <tr>
-              <th v-if="showRowNumber" class="px-4 py-3 w-14 text-form-label text-left">
-                No
-              </th>
-              <th class="px-4 py-3 text-form-label text-left">
-                Cabang
-              </th>
-              <th class="px-4 py-3 text-form-label text-left">
-                Produk
-              </th>
-              <th v-if="showCogsColumn" class="px-4 py-3 text-form-label text-right">
-                Harga COGS
-                <RequiredAsterisk v-if="!isReadonly('cogs_price')" />
-              </th>
-              <th v-if="showMarginColumn" class="px-4 py-3 text-form-label text-right">
-                Margin
-                <RequiredAsterisk v-if="!isReadonly('margin_material_amount')" />
-              </th>
-              <th v-if="showPriceListColumn" class="px-4 py-3 text-form-label text-left">
-                Price List
-              </th>
-              <th v-if="showApprovalColumn" class="px-4 py-3 text-form-label text-left">
-                Harga Approval
-              </th>
-              <th class="px-4 py-3 text-form-label text-left">
-                Catatan
-              </th>
-              <th v-if="canAddRows" class="px-4 py-3 w-20 text-form-label text-center">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-
-          <tbody class="bg-white divide-y divide-slate-200">
-            <tr v-for="(row, index) in rows" :key="index" class="hover:bg-slate-50 transition">
-              <td v-if="showRowNumber" class="px-4 py-3 num-sm align-top">
-                {{ index + 1 }}.
-              </td>
-
-              <td class="px-4 py-3 align-top">
-                <FormSelect :id="`cabang-${index}`" v-model="row.branch_id" class="min-w-[180px]"
-                  :class="getRowFieldError(index, 'branch_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
-                  <option disabled value="">-- Pilih Cabang --</option>
-                  <option v-for="cabang in cabangs" :key="cabang.id_cabang" :value="cabang.id_cabang">
-                    {{ cabang.nama_cabang }}
-                  </option>
-                </FormSelect>
-                <small v-if="getRowFieldError(index, 'branch_id')" class="text-caption !text-rose-600">
-                  {{ getRowFieldError(index, 'branch_id') }}
-                </small>
-              </td>
-
-              <td class="px-4 py-3 align-top">
-                <FormSelect :id="`produk-${index}`" v-model="row.product_id" class="min-w-[280px]"
-                  :class="getRowFieldError(index, 'product_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
-                  <option disabled value="">-- Pilih Produk --</option>
-                  <option v-for="produk in produks" :key="produk.id_produk" :value="produk.id_produk">
-                    {{ produk.nama_produk }} ({{ produk.ukuran?.nama_ukuran }} {{ produk.ukuran?.satuan?.nama_satuan }})
-                  </option>
-                </FormSelect>
-                <small v-if="getRowFieldError(index, 'product_id')" class="text-caption !text-rose-600">
-                  {{ getRowFieldError(index, 'product_id') }}
-                </small>
-              </td>
-
-              <td v-if="showCogsColumn" class="px-4 py-3 align-top">
-                <div class="space-y-2 min-w-[150px]">
-                  <CurrencyField :model-value="row.cogs_price" placeholder="0" :readonly="isReadonly('cogs_price')"
-                    :error="getRowFieldError(index, 'cogs_price')"
-                    @update:model-value="updateMoney(row, 'cogs_price', $event)" />
-                  <div>
-                    <div class="flex gap-3">
-                      <FormCheck>
-                        <FormCheck.Input :id="`cogs-basis-loco-${index}`" type="radio" value="loco"
-                          v-model="row.cogs_basis" :disabled="isReadonly('cogs_price')" />
-                        <FormCheck.Label :htmlFor="`cogs-basis-loco-${index}`">Loco</FormCheck.Label>
-                      </FormCheck>
-                      <FormCheck>
-                        <FormCheck.Input :id="`cogs-basis-franco-${index}`" type="radio" value="franco"
-                          v-model="row.cogs_basis" :disabled="isReadonly('cogs_price')" />
-                        <FormCheck.Label :htmlFor="`cogs-basis-franco-${index}`">Franco</FormCheck.Label>
-                      </FormCheck>
-                    </div>
-                    <small v-if="getRowFieldError(index, 'cogs_basis')" class="text-caption !text-rose-600">
-                      {{ getRowFieldError(index, 'cogs_basis') }}
-                    </small>
-                  </div>
-                </div>
-              </td>
-
-              <td v-if="showMarginColumn" class="px-4 py-3 align-top">
-                <CurrencyField :model-value="row.margin_material_amount" class="min-w-[150px]" placeholder="0"
-                  :readonly="isReadonly('margin_material_amount')" :error="getRowFieldError(index, 'margin_material_amount')"
-                  @update:model-value="updateMoney(row, 'margin_material_amount', $event)" />
-              </td>
-
-              <td v-if="showPriceListColumn" class="px-4 py-3 align-top">
-                <div class="space-y-2 min-w-[190px]">
-                  <div v-if="visibleMoneyFields.includes('price_list')"
-                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
-                    <span class="text-overline">TDS</span>
-                    <div>
-                      <CurrencyField :model-value="row.price_list" placeholder="0" readonly />
-                    </div>
-                  </div>
-
-                  <div v-if="visibleMoneyFields.includes('price_list_pe')"
-                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
-                    <span class="text-overline">
-                      PE
-                      <RequiredAsterisk v-if="canSetPriceList" />
-                    </span>
-                    <div>
-                      <CurrencyField :model-value="row.price_list_pe" placeholder="0"
-                        :readonly="isReadonly('price_list_pe')" :error="getRowFieldError(index, 'price_list_pe')"
-                        @update:model-value="updateMoney(row, 'price_list_pe', $event)" />
-                    </div>
-                  </div>
-                </div>
-              </td>
-
-              <td v-if="showApprovalColumn" class="px-4 py-3 align-top">
-                <div class="space-y-2 min-w-[190px]">
-                  <div v-if="visibleMoneyFields.includes('bm_price')"
-                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
-                    <span class="text-overline">
-                      BM
-                      <RequiredAsterisk v-if="canSetPriceList" />
-                    </span>
-                    <div>
-                      <CurrencyField :model-value="row.bm_price" placeholder="0" :readonly="isReadonly('bm_price')"
-                        :error="getRowFieldError(index, 'bm_price')"
-                        @update:model-value="updateMoney(row, 'bm_price', $event)" />
-                    </div>
-                  </div>
-
-                  <div v-if="visibleMoneyFields.includes('om_price')"
-                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
-                    <span class="text-overline">
-                      OM
-                      <RequiredAsterisk v-if="canSetPriceList" />
-                    </span>
-                    <div>
-                      <CurrencyField :model-value="row.om_price" placeholder="0" :readonly="isReadonly('om_price')"
-                        :error="getRowFieldError(index, 'om_price')"
-                        @update:model-value="updateMoney(row, 'om_price', $event)" />
-                    </div>
-                  </div>
-
-                  <div v-if="visibleMoneyFields.includes('ceo_price')"
-                    class="items-center gap-2 grid grid-cols-[42px_minmax(0,1fr)]">
-                    <span class="text-overline">
-                      CEO
-                      <RequiredAsterisk v-if="canSetPriceList" />
-                    </span>
-                    <div>
-                      <CurrencyField :model-value="row.ceo_price" placeholder="0" :readonly="isReadonly('ceo_price')"
-                        :error="getRowFieldError(index, 'ceo_price')"
-                        @update:model-value="updateMoney(row, 'ceo_price', $event)" />
-                    </div>
-                  </div>
-                </div>
-              </td>
-
-              <td class="px-4 py-3 align-top">
-                <FormTextarea :id="`catatan-${index}`" v-model="row.notes" rows="1" auto-resize class="min-w-[220px]"
-                  placeholder="Catatan" />
-              </td>
-
-              <td v-if="canAddRows" class="px-4 py-3 text-center align-top">
-                <Button v-if="rows.length > 1" type="button" variant="soft-danger" rounded
-                  class="!shadow-none !p-0 !w-8 !h-8" title="Hapus" @click="removeRow(index)">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-                <span v-else class="text-slate-300">-</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </FormPage>
-</template>

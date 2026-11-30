@@ -1,3 +1,112 @@
+<template>
+  <FormModal :open="open" :title="modalTitle" size="lg" :loading="submitting" :error="formError"
+    :submit-text="modalSubmitText" :submit-icon="modalSubmitIcon" @close="emit('close')" @submit="handleSubmit">
+    <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[220px] text-slate-500">
+      <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
+      <span class="text-body">Memuat konteks Unblock...</span>
+    </div>
+
+    <div v-else-if="!context" class="flex flex-col justify-center items-center gap-2 min-h-[220px] text-center">
+      <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
+        <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
+      </div>
+      <p class="text-body">Konteks Unblock tidak dapat dimuat.</p>
+    </div>
+
+    <div v-else class="space-y-5">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <div class="text-body-strong">{{ context.po_customer.customer_po_number ?? "-" }}</div>
+          <div class="text-caption text-slate-500">
+            {{ context.po_customer.customer?.company_name || "-" }} · {{ context.po_customer.customer?.customer_code ||
+            "-" }}
+          </div>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label"
+          :class="poCustomerStatusBadgeClass(context.po_customer.status_key)">
+          {{ context.po_customer.status_label || "-" }}
+        </span>
+      </div>
+
+      <div class="bg-slate-900 shadow-lg p-6 rounded-lg text-white">
+        <div class="mb-4">
+          <p class="!text-slate-400 text-caption">Penyebab PO Customer Terblokir</p>
+          <h3 class="!text-white text-section-title">Ringkasan Paparan Risiko Kredit</h3>
+        </div>
+
+        <div class="gap-4 grid grid-cols-2 sm:grid-cols-5">
+          <div>
+            <div class="!text-slate-400 text-form-label">Credit Limit</div>
+            <div class="mt-1 !text-white num-sm">{{ formatCurrency(context.po_customer.current_credit_limit) }}</div>
+          </div>
+          <div>
+            <div class="!text-slate-400 text-form-label">Outstanding AR</div>
+            <div class="mt-1 !text-white num-sm">{{ formatCurrency(context.po_customer.exposure) }}</div>
+          </div>
+          <div>
+            <div class="!text-slate-400 text-form-label">Sisa Headroom</div>
+            <div class="mt-1 !text-white num-sm">{{ formatCurrency(context.po_customer.headroom) }}</div>
+          </div>
+          <div>
+            <div class="!text-slate-400 text-form-label">Nilai PO Customer Ini</div>
+            <div class="mt-1 !text-white num-sm">{{ formatCurrency(context.po_customer.nilai_order) }}</div>
+          </div>
+          <div v-if="creditExposureStats && creditExposureStats.deficit > 0">
+            <div class="!text-rose-400 text-form-label">Defisit/Exceeded</div>
+            <div class="mt-1 !text-rose-400 num-sm">{{ formatCurrency(creditExposureStats.deficit) }}</div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <div class="flex bg-slate-700 rounded-full w-full h-2.5 overflow-hidden">
+            <div class="bg-amber-500 h-full" :style="{ width: `${creditExposureStats?.exposurePercent ?? 0}%` }" />
+            <div class="bg-blue-500 h-full" :style="{ width: `${creditExposureStats?.coveredPercent ?? 0}%` }" />
+            <div class="bg-rose-500 h-full" :style="{ width: `${creditExposureStats?.exceededPercent ?? 0}%` }" />
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 !text-slate-400 text-caption">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="bg-amber-500 rounded-full w-2 h-2" />
+              Outstanding AR
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="bg-blue-500 rounded-full w-2 h-2" />
+              Tertutup Headroom
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="bg-rose-500 rounded-full w-2 h-2" />
+              Melebihi Limit
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="mode === 'submit'" class="space-y-4">
+        <p class="text-body text-slate-600">
+          Headroom kredit customer lebih kecil dari nilai order. Ajukan pelepasan blokir dengan melampirkan
+          dokumen pendukung.
+        </p>
+
+        <div>
+          <div class="mb-1 text-form-label">Alasan (opsional)</div>
+          <FormTextarea id="unblock-reason" v-model="submitForm.reason.value" :rows="3"
+            placeholder="Alasan pengajuan Unblock" :disabled="submitForm.submitting.value" />
+        </div>
+
+        <FileUploadField :multiple="true" v-model="submitForm.attachments.value" label="Dokumen Pendukung"
+          accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="2" :error="submitForm.uploadError.value"
+          hint="Minimal 1 file. PDF/JPG/PNG, maks 2MB per file." :disabled="submitForm.submitting.value" />
+      </div>
+
+      <div v-else class="flex flex-col items-center gap-2 bg-slate-50 px-2 py-6 rounded-lg text-center">
+        <div class="flex justify-center items-center bg-slate-100 rounded-full w-14 h-14">
+          <Lucide icon="Lock" class="w-7 h-7 text-slate-400" />
+        </div>
+        <p class="text-body text-slate-600">Pengajuan Unblock hanya dapat dilakukan oleh Admin Finance.</p>
+      </div>
+    </div>
+  </FormModal>
+</template>
+
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import axios from "axios";
@@ -9,18 +118,13 @@ import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { useAuthStore } from "@/stores/auth";
-import { formatCurrency, formatDateTime } from "@/utils/format";
+import { formatCurrency } from "@/utils/format";
 
 import { poCustomerStatusBadgeClass } from "@/pages/PoCustomer/status";
-import {
-  unblockStatusBadgeClass,
-  unblockStepBadgeClass,
-  unblockStepStatusLabel,
-  UNBLOCK_ROLE_ADMIN_FINANCE,
-} from "../status";
+import { UNBLOCK_ROLE_ADMIN_FINANCE } from "../status";
 import type { ApiResponse, UnblockContext, UnblockRequest } from "@/types";
 
-const props = defineProps<{ open: boolean; idPoc: number | null }>();
+const props = defineProps<{ open: boolean; poCustomerId: number | null }>();
 
 const emit = defineEmits<{
   (e: "close"): void;
@@ -40,10 +144,8 @@ const submitForm = {
   submitting: ref(false),
 };
 
-const activeRequest = computed<UnblockRequest | null>(() => context.value?.active_request ?? null);
-
 const mode = computed<"submit" | "readonly">(() => {
-  if (!activeRequest.value && auth.hasRole(UNBLOCK_ROLE_ADMIN_FINANCE) && auth.can("sales-confirmation.manage"))
+  if (auth.hasRole(UNBLOCK_ROLE_ADMIN_FINANCE) && auth.can("sales-confirmation.manage"))
     return "submit";
   return "readonly";
 });
@@ -54,27 +156,27 @@ const creditExposureStats = computed<{
   coveredPercent: number;
   exceededPercent: number;
 } | null>(() => {
-  const po = context.value?.po;
-  if (!po) return null;
+  const order = context.value?.po_customer;
+  if (!order) return null;
 
-  const limit = po.current_credit_limit;
-  const deficit = Math.max(0, po.nilai_order - po.headroom);
+  const limit = order.current_credit_limit;
+  const deficit = Math.max(0, order.nilai_order - order.headroom);
 
   return {
     deficit,
-    exposurePercent: limit > 0 ? (po.exposure / limit) * 100 : 0,
-    coveredPercent: limit > 0 ? (Math.min(po.nilai_order, Math.max(0, po.headroom)) / limit) * 100 : 0,
+    exposurePercent: limit > 0 ? (order.exposure / limit) * 100 : 0,
+    coveredPercent: limit > 0 ? (Math.min(order.nilai_order, Math.max(0, order.headroom)) / limit) * 100 : 0,
     exceededPercent: limit > 0 ? (deficit / limit) * 100 : 0,
   };
 });
 
 const modalTitle = computed<string>(() => {
-  if (mode.value === "submit") return "Ajukan Unblock Kredit";
+  if (mode.value === "submit") return "Unblock Kredit";
   return "Status Pengajuan Unblock";
 });
 
 const modalSubmitText = computed<string>(() => {
-  if (mode.value === "submit") return "Ajukan";
+  if (mode.value === "submit") return "Proses";
   return "Tutup";
 });
 
@@ -84,8 +186,6 @@ const modalSubmitIcon = computed<Icon>(() => {
 });
 
 const submitting = computed<boolean>(() => submitForm.submitting.value);
-
-const readonlyMessage = computed<string>(() => activeRequest.value?.status_label ?? "...");
 
 watch(
   () => props.open,
@@ -101,11 +201,11 @@ watch(
 );
 
 async function fetchContext(): Promise<void> {
-  if (!props.idPoc) return;
+  if (!props.poCustomerId) return;
 
   loading.value = true;
   try {
-    const { data } = await axios.get<ApiResponse<UnblockContext>>(`/api/po-customers/${props.idPoc}/unblock-context`);
+    const { data } = await axios.get<ApiResponse<UnblockContext>>(`/api/po-customers/${props.poCustomerId}/unblock-context`);
     context.value = data.data;
   } catch (e: any) {
     context.value = null;
@@ -142,244 +242,33 @@ async function submitUnblockRequest(): Promise<void> {
     const fd = new FormData();
     fd.append("reason", submitForm.reason.value);
     submitForm.attachments.value.forEach((file) => fd.append("attachments[]", file));
-    const { data } = await axios.post<ApiResponse<UnblockRequest>>(`/api/po-customers/${props.idPoc}/unblock-requests`, fd, {
+    const { data } = await axios.post<ApiResponse<UnblockRequest>>(`/api/po-customers/${props.poCustomerId}/unblock-requests`, fd, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    success("Berhasil", data.message || "Pengajuan Unblock terkirim.");
+    success("Berhasil", data.message || "Unblock disetujui.");
     emit("saved");
     emit("close");
   } catch (e: any) {
     const status = e.response?.status;
-    if (status === 422) {
-      formError.value =
-        Object.values(e.response?.data?.errors ?? {}).flat().join("\n") ||
-        (e.response?.data?.message ?? "Data yang dikirim tidak valid.");
-    } else if (status === 409) {
-      formError.value = e.response?.data?.message ?? "Status pengajuan Unblock sudah berubah.";
-      await fetchContext();
-      emit("saved");
+    const errors: Record<string, string[]> | undefined = e.response?.data?.errors;
+    const message: string | undefined = e.response?.data?.message;
+    if (status === 422 && errors && Object.keys(errors).length > 0) {
+      const attachmentErrors = Object.entries(errors)
+        .filter(([key]) => key === "attachments" || key.startsWith("attachments."))
+        .flatMap(([, messages]) => messages);
+      const otherErrors = Object.entries(errors)
+        .filter(([key]) => key !== "attachments" && !key.startsWith("attachments."))
+        .flatMap(([, messages]) => messages);
+      submitForm.uploadError.value = attachmentErrors.join("\n");
+      formError.value = otherErrors.join("\n") || null;
+    } else if (status === 422 || status === 409) {
+      formError.value = message ?? "Pengajuan Unblock tidak dapat diproses.";
+      if (status === 409) emit("saved");
     } else {
-      formError.value = e.response?.data?.message ?? "Gagal mengirim pengajuan Unblock.";
+      formError.value = message ?? "Gagal mengirim pengajuan Unblock.";
     }
   } finally {
     submitForm.submitting.value = false;
   }
 }
-
-function formatFileSize(bytes?: number | null): string {
-  if (!bytes) return "";
-
-  const units = ["B", "KB", "MB", "GB"];
-  let size = bytes;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(size >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
-}
-
-function unblockStepDotClass(status?: string | null): string {
-  if (status === "approved") return "border-success bg-success text-white";
-  if (status === "rejected") return "border-rose-500 bg-rose-500 text-white";
-  return "border-slate-200 bg-white text-slate-400";
-}
-
-function unblockStepConnectorClass(status?: string | null): string {
-  return status === "approved" ? "bg-success" : "bg-slate-200";
-}
-
-function unblockStepNoteClass(status?: string | null): string {
-  return status === "rejected"
-    ? "bg-rose-50 border border-rose-100 text-rose-700"
-    : "bg-emerald-50 border border-emerald-100 text-emerald-700";
-}
 </script>
-
-<template>
-  <FormModal :open="open" :title="modalTitle" size="lg" :loading="submitting" :error="formError"
-    :submit-text="modalSubmitText" :submit-icon="modalSubmitIcon" @close="emit('close')" @submit="handleSubmit">
-    <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[220px] text-slate-500">
-      <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
-      <span class="text-body">Memuat konteks Unblock...</span>
-    </div>
-
-    <div v-else-if="!context" class="flex flex-col justify-center items-center gap-2 min-h-[220px] text-center">
-      <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
-        <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
-      </div>
-      <p class="text-body">Konteks Unblock tidak dapat dimuat.</p>
-    </div>
-
-    <div v-else class="space-y-5">
-      <div class="flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <div class="text-body-strong">{{ context.po.nomor_poc || "-" }}</div>
-          <div class="text-caption text-slate-500">
-            {{ context.po.customer?.company_name || "-" }} · {{ context.po.customer?.customer_code || "-" }}
-          </div>
-        </div>
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label"
-          :class="poCustomerStatusBadgeClass(context.po.status_key)">
-          {{ context.po.status_label || "-" }}
-        </span>
-      </div>
-
-      <div class="bg-slate-900 shadow-lg p-6 rounded-lg text-white">
-        <div class="mb-4">
-          <p class="text-caption !text-slate-400">Penyebab PO Terblokir</p>
-          <h3 class="text-section-title !text-white">Ringkasan Paparan Risiko Kredit</h3>
-        </div>
-
-        <div class="gap-4 grid grid-cols-2 sm:grid-cols-5">
-          <div>
-            <div class="text-form-label !text-slate-400">Credit Limit</div>
-            <div class="mt-1 num-sm !text-white">{{ formatCurrency(context.po.current_credit_limit) }}</div>
-          </div>
-          <div>
-            <div class="text-form-label !text-slate-400">Outstanding AR</div>
-            <div class="mt-1 num-sm !text-white">{{ formatCurrency(context.po.exposure) }}</div>
-          </div>
-          <div>
-            <div class="text-form-label !text-slate-400">Sisa Headroom</div>
-            <div class="mt-1 num-sm !text-white">{{ formatCurrency(context.po.headroom) }}</div>
-          </div>
-          <div>
-            <div class="text-form-label !text-slate-400">Nilai PO Ini</div>
-            <div class="mt-1 num-sm !text-white">{{ formatCurrency(context.po.nilai_order) }}</div>
-          </div>
-          <div v-if="creditExposureStats && creditExposureStats.deficit > 0">
-            <div class="text-form-label !text-rose-400">Defisit/Exceeded</div>
-            <div class="mt-1 num-sm !text-rose-400">{{ formatCurrency(creditExposureStats.deficit) }}</div>
-          </div>
-        </div>
-
-        <div class="mt-5">
-          <div class="flex bg-slate-700 rounded-full w-full h-2.5 overflow-hidden">
-            <div class="bg-amber-500 h-full" :style="{ width: `${creditExposureStats?.exposurePercent ?? 0}%` }" />
-            <div class="bg-blue-500 h-full" :style="{ width: `${creditExposureStats?.coveredPercent ?? 0}%` }" />
-            <div class="bg-rose-500 h-full" :style="{ width: `${creditExposureStats?.exceededPercent ?? 0}%` }" />
-          </div>
-          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-caption !text-slate-400">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="bg-amber-500 rounded-full w-2 h-2" />
-              Outstanding AR
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="bg-blue-500 rounded-full w-2 h-2" />
-              Tertutup Headroom
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="bg-rose-500 rounded-full w-2 h-2" />
-              Melebihi Limit
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="mode === 'submit'" class="space-y-4">
-        <p class="text-body text-slate-600">
-          Headroom kredit customer lebih kecil dari nilai order. Ajukan pelepasan blokir dengan melampirkan
-          dokumen pendukung.
-        </p>
-
-        <div>
-          <div class="mb-1 text-form-label">Alasan (opsional)</div>
-          <FormTextarea id="unblock-reason" v-model="submitForm.reason.value" :rows="3"
-            placeholder="Alasan pengajuan Unblock" :disabled="submitForm.submitting.value" />
-        </div>
-
-        <FileUploadField :multiple="true" v-model="submitForm.attachments.value" label="Dokumen Pendukung"
-          accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="2" :error="submitForm.uploadError.value"
-          hint="Minimal 1 file. PDF/JPG/PNG, maks 2MB per file." :disabled="submitForm.submitting.value" />
-      </div>
-
-      <div v-else class="space-y-5">
-        <div class="space-y-3">
-          <div class="flex justify-between items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-form-label"
-              :class="unblockStatusBadgeClass(activeRequest?.status)">
-              <span class="bg-current rounded-full w-1.5 h-1.5" />
-              {{ activeRequest?.status_label || "-" }}
-            </span>
-            <span class="text-caption text-slate-500">{{ formatDateTime(activeRequest?.created_at) ?? "-" }}</span>
-          </div>
-
-          <div v-if="activeRequest" class="text-body-strong">
-            {{ activeRequest.requested_by?.name ?? "-" }}
-            <span v-if="activeRequest.requested_by?.role_name">({{ activeRequest.requested_by.role_name }})</span>
-          </div>
-
-          <div v-if="activeRequest?.reason" class="space-y-1">
-            <div class="text-form-label">Alasan Pengajuan</div>
-            <div class="bg-slate-50 px-3 py-2 border border-slate-200 rounded-lg text-body text-slate-600 italic whitespace-pre-line">
-              {{ activeRequest.reason }}
-            </div>
-          </div>
-
-          <div v-if="activeRequest?.attachments?.length" class="space-y-1">
-            <div class="text-form-label">Dokumen Pendukung</div>
-            <div class="space-y-1">
-              <div v-for="att in activeRequest.attachments" :key="att.path"
-                class="flex justify-between items-center gap-2">
-                <a :href="`/storage/${att.path}`" target="_blank" class="flex items-center gap-1.5 text-body-strong text-primary">
-                  <Lucide icon="Paperclip" class="w-4 h-4 text-slate-400" />
-                  {{ att.original_name }}
-                </a>
-                <span v-if="att.size_bytes != null" class="text-caption text-slate-500 shrink-0">
-                  {{ formatFileSize(att.size_bytes) }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="activeRequest" class="pt-4 border-slate-100 border-t">
-            <div class="mb-3 text-form-label">Alur Approval</div>
-            <div class="flex flex-col">
-              <div v-for="(step, index) in activeRequest.approval?.steps ?? []" :key="step.step_order" class="flex gap-3">
-                <div class="flex flex-col items-center">
-                  <div class="flex justify-center items-center border-2 rounded-full w-8 h-8 shrink-0"
-                    :class="unblockStepDotClass(step.status)">
-                    <Lucide v-if="step.status === 'approved'" icon="Check" class="w-4 h-4" />
-                    <Lucide v-else-if="step.status === 'rejected'" icon="X" class="w-4 h-4" />
-                    <span v-else class="text-form-label">{{ index + 1 }}</span>
-                  </div>
-                  <div v-if="index < (activeRequest.approval?.steps?.length ?? 0) - 1" class="flex-1 w-1.5 min-h-8"
-                    :class="unblockStepConnectorClass(step.status)" />
-                </div>
-
-                <div class="flex flex-col flex-1 gap-2 pb-4 last:pb-0">
-                  <div class="flex justify-between items-start gap-2">
-                    <div>
-                      <div class="text-body-strong">{{ step.step_name || `Langkah ${step.step_order}` }}</div>
-                      <div v-if="step.actor_name" class="text-caption text-slate-500">
-                        {{ step.actor_name }} · {{ formatDateTime(step.acted_at) ?? "-" }}
-                      </div>
-                    </div>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-form-label shrink-0"
-                      :class="unblockStepBadgeClass(step.status)">
-                      {{ unblockStepStatusLabel(step.status) }}
-                    </span>
-                  </div>
-
-                  <div v-if="step.decision_note" class="px-3 py-2 rounded-lg text-body" :class="unblockStepNoteClass(step.status)">
-                    Catatan: {{ step.decision_note }}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-col items-center gap-2 px-2 py-6 text-center bg-slate-50 rounded-lg">
-          <div class="flex justify-center items-center bg-slate-100 rounded-full w-14 h-14">
-            <Lucide icon="Lock" class="w-7 h-7 text-slate-400" />
-          </div>
-          <p class="text-body text-slate-600">{{ readonlyMessage }}</p>
-        </div>
-      </div>
-    </div>
-  </FormModal>
-</template>

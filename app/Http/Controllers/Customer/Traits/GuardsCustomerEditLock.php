@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer\Traits;
 
+use App\Http\Responses\ApiResponse;
 use App\Models\Customer;
 use Illuminate\Http\JsonResponse;
 
@@ -13,6 +14,9 @@ trait GuardsCustomerEditLock
             return null;
         }
 
-        return response()->json(['message' => $customer->editLockReason()], 409);
+        return ApiResponse::error(
+            $customer->editLockReason(),
+            409
+        );
     }
 }

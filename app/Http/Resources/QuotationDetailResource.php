@@ -17,12 +17,17 @@ class QuotationDetailResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $canSeeInternals = QuotationVerifierSummary::canSeeInternals($request->user());
+        $visibility      = QuotationVerifierSummary::visibility($request->user());
+        $canSeeInternals = $visibility['internals'];
+        $canSeeCost      = $visibility['cost'];
 
         $data = [
             'id'                   => $this->id,
             'nomor_penawaran'      => $this->nomor_penawaran,
             'status'               => $this->status?->value,
+            ...$this->displayStatusPayload(),
+            'user_id'              => $this->user_id,
+            'has_po_customer'      => $this->hasPoCustomer(),
             'brand'                => $this->brand?->value,
             'brand_label'          => $this->brand?->label(),
             'customer_id'          => $this->customer_id,
@@ -73,9 +78,9 @@ class QuotationDetailResource extends JsonResource
             'nama_cabang' => $this->branch->nama_cabang,
         ] : null;
 
-        $data['transports'] = $this->transportLegs($canSeeInternals);
+        $data['transports'] = $this->transportLegs($canSeeCost);
 
-        $data['items'] = $this->items->map(function ($item) use ($canSeeInternals) {
+        $data['items'] = $this->items->map(function ($item) use ($visibility) {
             $productPrice = $item->productPrice;
 
             $row = [
@@ -87,6 +92,7 @@ class QuotationDetailResource extends JsonResource
                 'transport_price'   => $item->transport_price,
                 'final_price'       => $item->finalPrice(),
                 'final_total'       => $item->finalTotal(),
+                'price_after_refund' => $this->resource->priceAfterRefund($item),
                 'source_branch_id'  => $item->source_branch_id,
                 'product_price_id'  => $item->product_price_id,
                 'price_list'        => $productPrice?->priceListForBrand($this->brand),
@@ -105,18 +111,27 @@ class QuotationDetailResource extends JsonResource
                 ] : null,
             ];
 
-            if ($canSeeInternals) {
+            if ($visibility['internals']) {
+                $row['price_tier'] = $item->price_tier?->value;
+
+                if ($visibility['tier_limit_keys'] !== null) {
+                    $row['tier_limits'] = array_intersect_key([
+                        'price_list' => $productPrice?->priceListForBrand($this->brand),
+                        'bm_price'   => $productPrice?->bm_price,
+                        'om_price'   => $productPrice?->om_price,
+                        'ceo_price'  => $productPrice?->ceo_price,
+                    ], array_flip($visibility['tier_limit_keys']));
+                }
+
+                if ($visibility['below_ceo_limit']) {
+                    $row['below_ceo_limit'] = $this->belowCeoLimit($item);
+                }
+            }
+
+            if ($visibility['cost']) {
                 $marginMaterial  = $this->itemMarginMaterial($item);
                 $marginTransport = $this->itemMarginTransport($item);
 
-                $row['price_tier']         = $item->price_tier?->value;
-                $row['tier_limits']        = [
-                    'price_list' => $productPrice?->priceListForBrand($this->brand),
-                    'bm_price'   => $productPrice?->bm_price,
-                    'om_price'   => $productPrice?->om_price,
-                    'ceo_price'  => $productPrice?->ceo_price,
-                ];
-                $row['below_ceo_limit']    = $this->belowCeoLimit($item);
                 $row['cogs_price']         = $productPrice?->cogs_price;
                 $row['transport_snapshot'] = $item->transport_snapshot;
                 $row['margin_material']    = $marginMaterial;
@@ -129,6 +144,8 @@ class QuotationDetailResource extends JsonResource
             return $row;
         })->all();
 
+        $data['refund_per_unit']   = $this->resource->refundPerUnit();
+        $data['refund_total']      = $this->resource->refundTotal();
         $data['subtotal_material'] = $this->subtotalMaterial();
         $data['transport_total']   = $this->transportTotal();
         $data['dpp']               = $this->dpp();
@@ -139,18 +156,27 @@ class QuotationDetailResource extends JsonResource
         $data = [...$data, ...QuotationVerifierSummary::for($this->resource, $request->user())];
 
         if ($canSeeInternals) {
+            $data['price_tier'] = $this->price_tier?->value;
+        } else {
+            unset($data['verifier_role']);
+        }
+
+        if ($visibility['below_ceo_limit']) {
+            $data['below_ceo_limit'] = $this->items->contains(fn (QuotationItem $item) => $this->belowCeoLimit($item));
+        }
+
+        if ($canSeeCost) {
             $marginMaterialTotal  = $this->marginTotal(fn ($item) => $this->itemMarginMaterial($item));
             $marginTransportTotal = $this->marginTotal(fn ($item) => $this->itemMarginTransport($item));
 
-            $data['price_tier']             = $this->price_tier?->value;
-            $data['below_ceo_limit']        = $this->items->contains(fn (QuotationItem $item) => $this->belowCeoLimit($item));
             $data['margin_material_total']  = $marginMaterialTotal;
             $data['margin_transport_total'] = $marginTransportTotal;
             $data['margin_total']           = $marginMaterialTotal === null || $marginTransportTotal === null
                 ? null
                 : round($marginMaterialTotal + $marginTransportTotal, 2);
-        } else {
-            unset($data['verifier_role']);
+            $data['margin_net_total']       = $data['margin_total'] === null
+                ? null
+                : round($data['margin_total'] - $this->resource->refundTotal(), 2);
         }
 
         $data['approval_attempts'] = $this->approvalAttempts;
@@ -158,11 +184,11 @@ class QuotationDetailResource extends JsonResource
         return $data;
     }
 
-    private function transportLegs(bool $canSeeInternals): array
+    private function transportLegs(bool $canSeeCost): array
     {
         $snapshotLegs = $this->snapshotLegs();
 
-        return $this->transports->map(function ($row) use ($canSeeInternals, $snapshotLegs) {
+        return $this->transports->map(function ($row) use ($canSeeCost, $snapshotLegs) {
             $tariff = $row->transportTariff;
             $area = $tariff?->transportArea;
             $snapshotLeg = $snapshotLegs->get($row->transport_tariff_id);
@@ -186,7 +212,7 @@ class QuotationDetailResource extends JsonResource
                 'price'               => $snapshotLeg['price'] ?? null,
             ];
 
-            if ($canSeeInternals) {
+            if ($canSeeCost) {
                 $leg['rate']   = $snapshotLeg['cogs'] ?? $tariff?->rate;
                 $leg['margin'] = $snapshotLeg['margin'] ?? $tariff?->margin;
             }

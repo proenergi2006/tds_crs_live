@@ -5,7 +5,6 @@ namespace App\Actions\Customer;
 use App\Enums\CustomerAddressType;
 use App\Models\CustomerAddress;
 
-// satu-satunya titik tulis customer_addresses per (customer, type), dipakai untuk head_office, npwp, dan tipe lain lewat updateAddress()
 class UpsertCustomerAddressAction
 {
     public function execute(int $customerId, CustomerAddressType $type, array $data): CustomerAddress

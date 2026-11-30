@@ -1,13 +1,13 @@
 <template>
   <section class="space-y-2 bg-primary/10 p-5 border border-primary/20 rounded-lg" aria-label="Keputusan">
-    <div class="!text-primary text-overline">Perlu keputusan Anda</div>
+    <div class="text-overline !text-primary">Perlu keputusan Anda</div>
     <h2 class="text-card-title">Keputusan {{ stepName }}</h2>
 
     <dl class="gap-x-2 gap-y-1 grid grid-cols-[auto_minmax(0,1fr)] text-body">
       <dt class="font-semibold">Setuju</dt>
       <dd>{{ approveOutcome }}</dd>
       <dt class="font-semibold">Tolak</dt>
-      <dd>Kembali ke Admin Finance.</dd>
+      <dd>Kembali ke Admin Finance; catatan wajib.</dd>
     </dl>
 
     <div class="flex gap-2 pt-1">
@@ -37,6 +37,7 @@
     </div>
     <FormTextarea id="sc-decision-note" v-model="note" :rows="4" :disabled="submitting"
       :placeholder="dialogKind === 'reject' ? 'Apa yang perlu diperbaiki Admin Finance' : 'Catatan untuk Admin Finance dan approver berikutnya'" />
+    <p v-if="noteErrorText" class="mt-1 text-caption text-danger">{{ noteErrorText }}</p>
   </ConfirmDialog>
 </template>
 
@@ -56,10 +57,12 @@ const props = defineProps<{
   stepName: string
   nextStepName: string | null
   submitting: boolean
+  noteError?: string | null
 }>()
 
 const emit = defineEmits<{
   (e: 'submit', payload: { decision: DecisionKind; note: string }): void
+  (e: 'clear-note-error'): void
 }>()
 
 const dialogKind = ref<DecisionKind | null>(null)
@@ -77,20 +80,31 @@ const dialogTitle = computed<string>(() =>
 
 const confirmDisabled = computed<boolean>(() => dialogKind.value === 'reject' && note.value.trim() === '')
 
+const noteErrorText = computed<string | null>(
+  () => props.noteError ?? (dialogKind.value === 'reject' && note.value.trim() === '' ? 'Catatan wajib diisi saat menolak.' : null),
+)
+
 watch(
   () => props.submitting,
   (now, before) => {
-    if (before && !now) dialogKind.value = null
+    if (before && !now && !props.noteError) dialogKind.value = null
   },
 )
+
+watch(note, () => {
+  if (props.noteError) emit('clear-note-error')
+})
 
 function openDialog(kind: DecisionKind): void {
   note.value = ''
   dialogKind.value = kind
+  emit('clear-note-error')
 }
 
 function closeDialog(): void {
-  if (!props.submitting) dialogKind.value = null
+  if (props.submitting) return
+  dialogKind.value = null
+  emit('clear-note-error')
 }
 
 function confirm(): void {

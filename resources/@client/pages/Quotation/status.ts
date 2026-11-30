@@ -1,4 +1,4 @@
-import type { QuotationStatus } from '@/types'
+import type { QuotationDisplayStatus, QuotationRefundDisplay, QuotationRefundSource, QuotationStatus } from '@/types'
 
 export const QUOTATION_STATUS = {
   Draft: 'draft',
@@ -7,30 +7,26 @@ export const QUOTATION_STATUS = {
   Rejected: 'rejected',
 } as const satisfies Record<string, QuotationStatus>
 
-export function quotationStatusLabel(status: string | null | undefined): string {
-  switch (status) {
-    case QUOTATION_STATUS.Draft:
-      return 'Draft'
-    case QUOTATION_STATUS.WaitingVerification:
-      return 'Menunggu Verifikasi'
-    case QUOTATION_STATUS.Approved:
-      return 'Disetujui'
-    case QUOTATION_STATUS.Rejected:
-      return 'Ditolak'
-    default:
-      return '-'
-  }
-}
+export const QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS: { value: QuotationDisplayStatus | ''; label: string }[] = [
+  { value: '', label: 'Semua' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'waiting_verification', label: 'In Review' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'rejected', label: 'Rejected' },
+]
 
-export function quotationStatusBadgeClass(status: string | null | undefined): string {
+export function quotationDisplayStatusBadgeClass(status: string | null | undefined): string {
   switch (status) {
-    case QUOTATION_STATUS.Draft:
+    case 'draft':
       return 'bg-slate-100 text-slate-700'
-    case QUOTATION_STATUS.WaitingVerification:
+    case 'waiting_verification':
       return 'bg-amber-100 text-amber-700'
-    case QUOTATION_STATUS.Approved:
+    case 'approved':
       return 'bg-emerald-100 text-emerald-700'
-    case QUOTATION_STATUS.Rejected:
+    case 'expired':
+      return 'bg-slate-200 text-slate-500 ring-1 ring-inset ring-slate-300'
+    case 'rejected':
       return 'bg-rose-100 text-rose-700'
     default:
       return 'bg-slate-100 text-slate-500'
@@ -82,5 +78,23 @@ export function transportBasisLabel(basis: string | null | undefined): string {
       return 'Franco'
     default:
       return '-'
+  }
+}
+
+export function shrinkageToleranceText(raw: number | string | null | undefined): string {
+  if (raw === null || raw === undefined || raw === '') return '-'
+
+  return `${Number(raw).toLocaleString('id-ID')} %`
+}
+
+export function buildRefundDisplay(quotation: QuotationRefundSource | null | undefined): QuotationRefundDisplay | null {
+  if (!quotation || !(Number(quotation.refund_per_unit) > 0)) return null
+
+  return {
+    perUnit: Number(quotation.refund),
+    otherCost: Number(quotation.other_cost),
+    totalPerUnit: Number(quotation.refund_per_unit),
+    volume: Number(quotation.refund_volume),
+    total: Number(quotation.refund_total),
   }
 }

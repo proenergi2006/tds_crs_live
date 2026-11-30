@@ -1,10 +1,639 @@
-﻿<script setup lang="ts">
+﻿<template>
+  <FormPage :title="isEdit ? 'Edit Quotation' : 'Tambah Quotation'"
+    description="Susun harga produk, pengiriman, dan ketentuan penawaran untuk customer." size="full" layout="sidebar"
+    surface="plain" :show-footer="false" :loading="loading" :disable-submit="isEditingExpiredPeriod"
+    @submit="submitForm">
+    <template #action>
+      <Button type="button" variant="white" class="inline-flex items-center gap-2" @click="goBack">
+        <Lucide icon="ArrowLeft" class="w-4 h-4" />
+        Kembali
+      </Button>
+    </template>
+
+    <template v-if="isEdit || clonedFromNomor" #header>
+      <Alert v-if="isEdit && isEditingExpiredPeriod" variant="soft-danger"
+        class="flex flex-wrap justify-between items-center gap-3 !px-4 !py-3">
+        <span class="text-body leading-5">
+          Periode harga penawaran ini sudah tidak aktif, perubahan tidak dapat disimpan.
+        </span>
+        <Button type="button" variant="danger" class="inline-flex items-center gap-2 shrink-0"
+          @click="openCloneFromCurrentEdit">
+          <Lucide icon="Copy" class="w-4 h-4" />
+          Buat Quotation baru dari ini
+        </Button>
+      </Alert>
+      <Alert v-else-if="isLegacyDraft" variant="soft-warning" class="flex items-start gap-2 !px-4 !py-3">
+        <span class="text-body leading-5">
+          Penawaran lama: harga transport dipertahankan selama produk dan tarif tidak diubah.
+        </span>
+      </Alert>
+      <Alert v-else-if="clonedFromNomor" variant="soft-primary" class="flex items-start gap-2 !px-4 !py-3">
+        <span class="text-body leading-5">
+          Data ini disalin dari penawaran <b>{{ clonedFromNomor }}</b> (periode harganya sudah tidak aktif).
+          Nomor baru akan diberikan saat disimpan, dan item produk sudah dicocokkan ke periode harga yang
+          sedang aktif. Periksa kembali sebelum disimpan.
+        </span>
+      </Alert>
+    </template>
+
+    <CardSection title="Penawaran" description="Customer, source harga dan informasi penerima">
+      <div class="gap-4 grid grid-cols-12">
+        <div class="col-span-12 md:col-span-5">
+
+          <div class="space-y-3">
+            <DocumentNumberField label="Nomor Penawaran" :value="isEdit ? form.nomor_penawaran : null"
+              :pattern="numberPattern" :loading="numberPatternLoading"
+              :hint="isEdit ? '' : 'Nomor final diberikan saat disimpan'" />
+
+            <div>
+              <FormLabel>Periode Harga
+                <RequiredAsterisk />
+              </FormLabel>
+
+              <FormSelect v-if="periodeIsChoice" v-model="selectedPeriodId" class="w-full"
+                :class="inputClass('masa_berlaku')">
+                <option value="" disabled>Pilih periode…</option>
+                <option v-for="p in periodeSelectList" :key="p.id" :value="String(p.id)">
+                  {{ p.label }}{{ p.category === 'upcoming' ? ' · akan datang' : '' }}
+                </option>
+              </FormSelect>
+
+              <div v-else-if="selectedPeriodLabel"
+                class="bg-slate-50 px-3 py-2 border border-slate-200 rounded-md text-body-strong text-slate-700">
+                {{ selectedPeriodLabel }}
+              </div>
+
+              <div v-else class="bg-amber-50 px-3 py-2 border border-amber-200 rounded-md !text-amber-700 text-body">
+                Belum ada periode harga aktif — hubungi Procurement.
+              </div>
+
+              <small v-if="fieldError('masa_berlaku') || fieldError('sampai_dengan')" class="block input-error-text">
+                {{ fieldError('masa_berlaku') || fieldError('sampai_dengan') }}
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-span-12 md:col-span-7">
+          <div class="space-y-3">
+            <div>
+              <FormLabel>Customer
+                <RequiredAsterisk />
+              </FormLabel>
+              <div>
+                <TomSelect v-model="form.customer_id" :options="{
+                  placeholder: 'Pilih Customer...',
+                  dropdownParent: 'body' as const,
+                }" class="w-full" :class="inputClass('customer_id')">
+                  <option v-for="c in customers" :key="c.id_customer" :value="String(c.id_customer)">
+                    {{ c.company_name }}
+                  </option>
+                </TomSelect>
+              </div>
+              <dl v-if="selectedCustomer?.company_address"
+                class="gap-x-2 grid grid-cols-[4.5rem_1fr] mt-1 text-caption">
+                <dt class="text-slate-500">Alamat</dt>
+                <dd class="whitespace-pre-line">{{ selectedCustomer.company_address }}</dd>
+              </dl>
+              <small v-if="fieldError('customer_id')" class="block input-error-text">{{ fieldError('customer_id')
+                }}</small>
+            </div>
+
+            <div v-if="form.customer_id">
+              <FormLabel>Kontak Tujuan
+                <RequiredAsterisk />
+              </FormLabel>
+              <div class="items-stretch gap-2 grid grid-cols-[minmax(0,1fr)_auto]">
+                <div class="flex flex-col justify-center min-w-0">
+                  <div v-if="customerContactsLoading"
+                    class="flex flex-1 items-center gap-2 bg-slate-50 px-3 py-2 border border-slate-200 rounded-md text-body text-slate-500">
+                    <Lucide icon="Loader2" class="w-4 h-4 animate-spin" />
+                    Memuat kontak…
+                  </div>
+                  <div v-else-if="customerContacts.length === 0"
+                    class="flex flex-1 items-center bg-slate-50 px-3 py-2 border border-slate-200 rounded-md text-body text-slate-500">
+                    Belum ada kontak untuk customer ini
+                  </div>
+                  <TomSelect v-else v-model="form.customer_contact_id" :options="{
+                    placeholder: 'Pilih Kontak Tujuan...',
+                    dropdownParent: 'body' as const,
+                  }" class="w-full" :class="inputClass('customer_contact_id')">
+                    <option v-for="c in customerContacts" :key="c.id" :value="String(c.id)">
+                      {{ c.full_name }}{{ c.position ? ` (${c.position})` : '' }}
+                    </option>
+                  </TomSelect>
+                </div>
+                <Button type="button" size="sm"
+                  :variant="customerContacts.length === 0 ? 'primary' : 'outline-primary'"
+                  class="inline-flex items-center gap-2" :disabled="!form.customer_id || customerContactsLoading"
+                  @click="openNewContactForm">
+                  <Lucide icon="PlusCircle" class="w-4 h-4" />
+                  <span class="text-left leading-tight">Tambah<br>Kontak Baru</span>
+                </Button>
+                <div v-if="selectedContact" class="flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-caption">
+                  <span><span class="text-slate-500">Jabatan:</span> {{ selectedContact.position || '-' }}</span>
+                  <span><span class="text-slate-500">Phone:</span> {{ selectedContact.mobile || '-' }}</span>
+                </div>
+                <small v-if="fieldError('customer_contact_id')" class="block col-span-2 input-error-text">{{
+                  fieldError('customer_contact_id') }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </CardSection>
+
+    <CardSection title="Produk & Pengiriman"
+      description="Produk dipilih, pengiriman dan transport, serta harga produk">
+      <div class="flex items-center gap-2 mb-3">
+        <span
+          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">1</span>
+        <h4 class="text-card-title">Produk dipilih</h4>
+      </div>
+      <div
+        class="flex sm:flex-row flex-col justify-between sm:items-center gap-3 mb-4 p-4 border border-slate-200 rounded-xl">
+        <div class="flex-1 min-w-0">
+          <dl class="gap-4 grid grid-cols-1 sm:grid-cols-3">
+            <div class="min-w-0">
+              <dt class="text-form-label">Total produk & volume</dt>
+              <dd class="mt-0.5 text-body-strong">
+                <template v-if="itemsSummary.count">{{ itemsSummary.count }} produk · {{
+                  formatVolume(itemsSummary.volume) }}</template>
+                <template v-else>Belum ada produk</template>
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-form-label">Basis produk jual</dt>
+              <dd class="mt-0.5 text-body-strong">{{ itemsSummary.basisLabel ?? '-' }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-form-label">Source</dt>
+              <dd class="mt-0.5 text-body-strong">{{ itemsSummary.sourceLabel ?? '-' }}</dd>
+            </div>
+          </dl>
+          <small v-if="itemsBasis === 'mixed'" class="block mt-2 input-error-text">
+            Produk loco dan franco tidak boleh dalam satu penawaran.
+          </small>
+          <small v-else-if="itemsBasis === 'missing'" class="block mt-2 input-error-text">
+            Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
+          </small>
+        </div>
+        <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2 whitespace-nowrap"
+          @click="openItemsModal">
+          <Lucide icon="Plus" class="w-4 h-4" />
+          Atur Produk
+        </Button>
+      </div>
+
+      <div class="flex items-center gap-2 mt-4 mb-3 pt-4 border-t border-slate-200">
+        <span
+          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">2</span>
+        <h4 class="text-card-title">Pengiriman & transport</h4>
+      </div>
+      <div class="gap-4 grid grid-cols-12">
+        <div class="col-span-12 md:col-span-6">
+          <div class="space-y-4">
+            <div>
+              <FormLabel>Type Pengiriman
+                <RequiredAsterisk />
+              </FormLabel>
+              <div class="gap-3 grid grid-cols-2">
+                <RadioCard v-for="opt in TYPE_PENGIRIMAN_OPTIONS" :key="opt.value" :model-value="form.type_pengiriman"
+                  :value="opt.value" :title="opt.label" @update:model-value="selectTypePengiriman" />
+              </div>
+              <small v-if="fieldError('type_pengiriman')" class="block input-error-text">{{
+                fieldError('type_pengiriman')
+                }}</small>
+            </div>
+
+            <div>
+              <FormLabel>Metode
+                <RequiredAsterisk />
+              </FormLabel>
+              <div v-if="metodeOptions.length" class="gap-3 grid grid-cols-1 sm:grid-cols-3">
+                <RadioCard v-for="opt in metodeOptions" :key="opt.value" :model-value="form.metode" :value="opt.value"
+                  :title="opt.code" :description="opt.label" :disabled="isMetodeLocked"
+                  @update:model-value="(v) => (form.metode = v)" />
+              </div>
+              <p v-else class="text-caption">Pilih Type Pengiriman terlebih dahulu.</p>
+              <small v-if="fieldError('metode') || serverError('metode')" class="block input-error-text">{{
+                fieldError('metode') || serverError('metode') }}</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+          <div class="space-y-3">
+            <div>
+              <FormLabel>Lokasi Pengiriman</FormLabel>
+              <FormTextarea v-model="form.lokasi_pengiriman" :rows="3" :auto-resize="true"
+                placeholder="Lokasi pengiriman..." />
+            </div>
+
+            <div>
+              <FormLabel>Titik Serah Terima & T&C Bongkar</FormLabel>
+              <FormTextarea v-model="form.keterangan" :rows="3" :auto-resize="true"
+                placeholder="Titik serah terima & T&C bongkar..." />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="itemsBasis !== 'franco'" class="gap-4 grid grid-cols-12 mt-4">
+        <div class="col-span-12">
+          <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+            <h4 class="mb-3 text-overline">Transport</h4>
+
+            <p v-if="itemsBasis === null" class="text-caption">Pilih item penawaran untuk menentukan angkutan.</p>
+            <p v-else-if="itemsBasis === 'mixed'" class="text-rose-600 text-caption">
+              Produk loco dan franco tidak boleh dalam satu penawaran.
+            </p>
+            <p v-else-if="itemsBasis === 'missing'" class="text-rose-600 text-caption">
+              Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
+            </p>
+
+            <template v-else>
+              <div>
+                <div class="flex flex-wrap items-center gap-4">
+                  <span class="text-form-label">Moda:</span>
+                  <FormCheck v-for="type in TRANSPORT_LEG_TYPES" :key="type">
+                    <FormCheck.Input :id="'leg-' + type" type="checkbox" :checked="transportLegs[type].checked"
+                      @change="onLegToggle(type, ($event.target as HTMLInputElement).checked)" />
+                    <FormCheck.Label :htmlFor="'leg-' + type">{{ transportLegLabel(type) }}</FormCheck.Label>
+                  </FormCheck>
+                  <FormCheck>
+                    <FormCheck.Input id="leg-pickup" type="checkbox" :checked="form.transport_mode === 'pickup'"
+                      @change="onPickupToggle(($event.target as HTMLInputElement).checked)" />
+                    <FormCheck.Label htmlFor="leg-pickup">Tanpa biaya transport</FormCheck.Label>
+                  </FormCheck>
+                </div>
+                <small v-if="serverError('transport_mode')" class="block input-error-text">{{
+                  serverError('transport_mode') }}</small>
+                <small v-if="serverError('transports')" class="block input-error-text">{{
+                  serverError('transports') }}</small>
+
+                <div v-for="type in checkedLegTypes" :key="type"
+                  class="bg-white mt-3 p-4 border border-slate-200 rounded-lg">
+                  <h5 class="mb-3 text-form-label">{{ transportLegLabel(type) }}</h5>
+                  <p v-if="!areaOptions(type).length" class="text-rose-600 text-caption">
+                    Belum ada tarif aktif untuk moda ini. Hubungi Logistik.
+                  </p>
+                  <div v-else class="gap-4 grid grid-cols-12">
+                    <div class="col-span-12 md:col-span-4">
+                      <FormLabel>Wilayah Angkut</FormLabel>
+                      <TomSelect v-model="transportLegs[type].transport_area_id" :key="legSelectKey" :options="{
+                        placeholder: 'Pilih Wilayah...',
+                        dropdownParent: 'body' as const,
+                      }" class="w-full">
+                        <option v-for="a in areaOptions(type)" :key="a.value" :value="a.value">{{ a.label }}</option>
+                      </TomSelect>
+                    </div>
+
+                    <div class="col-span-12 md:col-span-4">
+                      <FormLabel>Transportir</FormLabel>
+                      <TomSelect v-model="transportLegs[type].transporter_id"
+                        :key="`${legSelectKey}-${transportLegs[type].transport_area_id}`"
+                        :disabled="!transportLegs[type].transport_area_id" :options="{
+                          placeholder: 'Pilih Transportir...',
+                          dropdownParent: 'body' as const,
+                        }" class="w-full">
+                        <option v-for="t in transporterOptions(type, transportLegs[type].transport_area_id)"
+                          :key="t.value" :value="t.value">{{ t.label }}</option>
+                      </TomSelect>
+                    </div>
+
+                    <div class="col-span-12 md:col-span-4">
+                      <FormLabel>Volume</FormLabel>
+                      <TomSelect v-model="transportLegs[type].volume_id"
+                        :key="`${legSelectKey}-${transportLegs[type].transport_area_id}-${transportLegs[type].transporter_id}`"
+                        :disabled="!transportLegs[type].transporter_id" :options="{
+                          placeholder: 'Pilih Volume...',
+                          dropdownParent: 'body' as const,
+                        }" class="w-full">
+                        <option
+                          v-for="v in volumeOptions(type, transportLegs[type].transport_area_id, transportLegs[type].transporter_id)"
+                          :key="v.value" :value="v.value">{{ v.label }}</option>
+                      </TomSelect>
+                    </div>
+
+                    <div class="col-span-12">
+                      <span class="text-form-label">Harga angkut per m³: </span>
+                      <span v-if="legStatus(type) === 'ready'" class="text-body-strong">
+                        {{ formatCurrency(Number(legTariff(type)?.price ?? 0)) }}
+                      </span>
+                      <span v-else-if="legStatus(type) === 'unavailable'" class="!text-rose-600 text-body">
+                        Tarif belum siap. Margin belum diisi Logistik
+                      </span>
+                      <span v-else class="text-body">-</span>
+                      <p v-if="isEdit && !legSelectionChanged(type) && legStatus(type) !== 'ready'"
+                        class="mt-1 text-caption">
+                        Tarif tersimpan tetap dipakai selama pilihan ini tidak diubah.
+                      </p>
+                      <small v-if="legServerError(type)" class="block input-error-text">{{ legServerError(type)
+                        }}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 mt-4 mb-3 pt-4 border-t border-slate-200">
+        <span
+          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">3</span>
+        <h4 class="text-card-title">Harga produk</h4>
+      </div>
+      <div class="-mx-4 overflow-x-auto">
+        <table class="divide-y divide-slate-200 w-full min-w-[960px]">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 w-12 text-form-label text-center">No</th>
+              <th class="px-4 py-3 text-form-label text-left">Produk</th>
+              <th class="px-4 py-3 w-28 text-form-label text-right">Volume</th>
+              <th class="px-4 py-3 w-48 text-form-label text-right whitespace-nowrap">Harga Material/m³</th>
+              <th class="px-4 py-3 w-40 text-form-label text-right whitespace-nowrap">Transport/m³</th>
+              <th class="px-4 py-3 w-40 text-form-label text-right whitespace-nowrap">Harga Final/m³</th>
+              <th class="px-4 py-3 w-44 text-form-label text-right">Subtotal</th>
+            </tr>
+          </thead>
+
+          <tbody class="bg-white divide-y divide-slate-200">
+            <template v-for="(item, idx) in form.items" :key="idx">
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3 text-center num-sm">{{ idx + 1 }}.</td>
+                <td class="px-4 py-3">
+                  <span v-if="item.source_name"
+                    class="inline-block bg-slate-100 mb-1 px-2 rounded-full text-caption">Source: {{ item.source_name
+                    }}</span>
+                  <div class="flex items-start gap-1.5">
+                    <span class="text-body-strong">{{ produkName(item.product_id) }}</span>
+                    <Tippy v-if="itemsBasis === 'mixed' || itemsBasis === 'missing'"
+                      :content="item.cogs_basis ? `Basis harga: ${transportBasisLabel(item.cogs_basis)}` : 'Belum ada basis harga (loco/franco)'"
+                      as="span" class="inline-flex mt-0.5 text-danger cursor-help shrink-0">
+                      <Lucide icon="AlertCircle" class="w-4 h-4" />
+                    </Tippy>
+                  </div>
+                  <div v-if="produkSize(item.product_id)" class="text-caption">{{ produkSize(item.product_id) }}</div>
+                </td>
+                <td class="px-4 py-3 text-right num-sm">
+                  <NumberField v-if="itemsEditable" v-model="item.quantity" :min="0" :decimals="2"
+                    :error="itemFieldError(idx, 'quantity')" />
+                  <template v-else>{{ Number(item.quantity).toLocaleString('id-ID') }}</template>
+                </td>
+                <td class="px-4 py-3 text-right num-sm">
+                  <Tippy v-if="itemsEditable && Number(item.harga_price_list) > 0"
+                    :content="`Harga price list: ${formatCurrency(item.harga_price_list)}`" as="div">
+                    <NumberField format="currency" v-model="item.unit_price" :error="itemFieldError(idx, 'unit_price')" />
+                  </Tippy>
+                  <NumberField format="currency" v-else-if="itemsEditable" v-model="item.unit_price"
+                    :error="itemFieldError(idx, 'unit_price')" />
+                  <template v-else>{{ formatCurrency(item.unit_price || 0) }}</template>
+                </td>
+                <td class="px-4 py-3 text-right num-sm">
+                  <template v-if="itemTransportPrice(item) !== null">{{ formatCurrency(itemTransportPrice(item) ?? 0)
+                    }}</template>
+                  <span v-else-if="requiresFreshPricing && itemsBasis === 'franco'" class="text-rose-600 text-caption">
+                    Margin transport belum diisi Logistik
+                  </span>
+                  <template v-else>—</template>
+                </td>
+                <td class="px-4 py-3 text-right num-sm">
+                  {{ itemFinalPrice(item) === null ? '—' : formatCurrency(itemFinalPrice(item) ?? 0) }}
+                </td>
+                <td class="px-4 py-3 text-right num-sm">
+                  {{ itemFinalTotal(item) === null ? '—' : formatCurrency(itemFinalTotal(item) ?? 0) }}
+                </td>
+              </tr>
+              <tr v-if="itemServerError(idx)">
+                <td></td>
+                <td colspan="6" class="px-4 pb-3">
+                  <small class="block input-error-text">{{ itemServerError(idx) }}</small>
+                </td>
+              </tr>
+            </template>
+            <tr v-if="form.items.length === 0">
+              <td colspan="7" class="px-4 py-6 !text-slate-500 text-body text-center">
+                Belum ada produk.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <small v-if="serverError('items')" class="block mt-2 input-error-text">{{ serverError('items') }}</small>
+
+      <div class="mt-4 pt-4 border-t border-slate-200">
+        <h4 class="mb-3 text-overline">Refund & biaya lain</h4>
+        <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
+          <NumberField format="currency" v-model="form.refund" label="Refund" suffix="/ m³" />
+          <NumberField format="currency" v-model="form.other_cost" label="Other cost" suffix="/ m³" />
+        </div>
+      </div>
+    </CardSection>
+
+    <CardSection title="Ketentuan" description="Pembayaran serta pengiriman dan mutu">
+      <div class="gap-4 grid grid-cols-12">
+        <div class="col-span-12 md:col-span-6">
+          <div class="space-y-3">
+            <h4 class="text-overline">Pembayaran</h4>
+            <div class="gap-4 grid grid-cols-12">
+              <div class="col-span-12" :class="isProenergi ? 'md:col-span-6' : ''">
+                <FormLabel>Tipe Pembayaran
+                  <RequiredAsterisk />
+                </FormLabel>
+                <FormSelect v-model="form.tipe_pembayaran" class="w-full" :class="inputClass('tipe_pembayaran')">
+                  <option value="" disabled>Pilih…</option>
+                  <option value="COD">COD</option>
+                  <option value="CBD">CBD</option>
+                  <option value="TOP 7">TOP 7</option>
+                  <option value="TOP 14">TOP 14</option>
+                  <option v-if="activeBrand === 'tds'" value="TOP 30">TOP 30</option>
+                  <option value="CUSTOM">CUSTOM</option>
+                </FormSelect>
+                <small v-if="fieldError('tipe_pembayaran')" class="block input-error-text">{{
+                  fieldError('tipe_pembayaran')
+                  }}</small>
+              </div>
+
+              <div v-if="isProenergi" class="col-span-12 md:col-span-6">
+                <FormLabel>Acuan Pembayaran</FormLabel>
+                <FormSelect v-model="form.acuan_pembayaran" class="w-full">
+                  <option value="" disabled>Pilih…</option>
+                  <option value="After loading">After loading</option>
+                  <option value="Before loading">Before loading</option>
+                  <option value="After unloading">After unloading</option>
+                  <option value="Before unloading">Before unloading</option>
+                  <option value="After invoice received">After invoice received</option>
+                </FormSelect>
+              </div>
+            </div>
+
+            <transition name="fade">
+              <div v-if="form.tipe_pembayaran === 'CUSTOM'"
+                class="mt-4">
+                <h4 class="mb-3 text-overline">Detail Pembayaran Custom</h4>
+                <div class="flex flex-col gap-4">
+                  <div>
+                    <FormLabel>Down Payment (%)</FormLabel>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <NumberField class="w-20" v-model="form.dp_persen" placeholder="100" suffix="%" :min="0"
+                        :max="100" :decimals="0" :error="fieldError('dp_persen')" />
+                      <span class="text-body">After</span>
+                      <FormInput v-model="form.dp_keterangan" type="text" class="flex-1 min-w-40"
+                        placeholder="PO / 7 days" />
+                    </div>
+                    <small v-if="fieldError('dp_persen')" class="block input-error-text">{{
+                      fieldError('dp_persen')
+                      }}</small>
+                  </div>
+
+                  <div>
+                    <FormLabel>Repayment (%)</FormLabel>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <FormInput v-model="form.repayment_persen" type="text" inputmode="numeric" placeholder="80"
+                        class="w-20 text-right" :class="inputClass('repayment_persen')"
+                        @input="formatNumeric(form, 'repayment_persen', $event)" />
+                      <span class="text-body">% TOP</span>
+                      <FormInput v-model="form.repayment_hari" type="text" inputmode="numeric" placeholder="7"
+                        class="w-20 text-right" @input="formatNumeric(form, 'repayment_hari', $event)" />
+                      <span class="text-body">days</span>
+                    </div>
+                    <small v-if="fieldError('repayment_persen')" class="block input-error-text">{{
+                      fieldError('repayment_persen')
+                      }}</small>
+                  </div>
+                </div>
+                <p class="mt-2 text-caption">Contoh: <b>DP 20% after PO</b>, <b>Repayment 80% TOP 7 days</b>.
+                </p>
+              </div>
+            </transition>
+          </div>
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+          <div class="space-y-3">
+            <h4 class="text-overline">Pengiriman & mutu</h4>
+            <div class="flex flex-col gap-4">
+              <div>
+                <FormLabel>Metode Pemesanan</FormLabel>
+                <FormInput v-model="form.order_method" type="text" placeholder="Metode pemesanan…" />
+              </div>
+
+              <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
+                <div>
+                  <FormLabel>Abrasi</FormLabel>
+                  <FormInput v-model="form.abrasi" type="text" placeholder="Contoh isian: 0-5%" />
+                </div>
+
+                <div>
+                  <FormLabel>Toleransi Penyusutan
+                    <RequiredAsterisk />
+                  </FormLabel>
+                  <NumberField v-model="form.toleransi_penyusutan" nullable suffix="%" :min="0" :decimals="2"
+                    placeholder="Contoh isian: 1" :error="fieldError('toleransi_penyusutan')" />
+                </div>
+
+                <p v-if="isZeroTolerance" class="flex items-start gap-1.5 sm:col-span-2 !text-amber-600 text-caption">
+                  <Lucide icon="AlertTriangle" class="mt-px w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Yakin toleransi penyusutannya 0%? Seluruh susut akan ditanggung penjual.
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </CardSection>
+
+    <CardSection title="Catatan & Syarat" description="Informasi tambahan penawaran">
+      <div class="space-y-4">
+        <div>
+          <FormLabel>Catatan</FormLabel>
+          <FormTextarea v-model="form.catatan" :rows="3" placeholder="Catatan tambahan…" />
+        </div>
+
+        <div>
+          <FormLabel>Syarat & Ketentuan</FormLabel>
+          <FormTextarea v-model="form.syarat_ketentuan" :rows="5" placeholder="Syarat dan ketentuan…" />
+        </div>
+      </div>
+    </CardSection>
+
+    <ConfirmDialog :open="recalcConfirmOpen" title="Hitung Ulang Harga Transport?"
+      description="Harga transport akan dihitung ulang mengikuti tarif/harga terbaru. Lanjutkan?"
+      confirm-text="Ya, Simpan" icon="Calculator" icon-class="bg-primary/10 text-primary" variant="primary"
+      :loading="loading" @close="recalcConfirmOpen = false" @confirm="confirmRecalculate" />
+
+    <ItemsPickerSlideover :open="itemsModalOpen" :price-period-id="selectedPeriodId"
+      :period-label="selectedPeriodLabelText" :cabangs="sourceBranchOptions" :produks="produks"
+      :initial-items="form.items" :use-pe="isProenergi" @close="itemsModalOpen = false" @save="onItemsSaved" />
+
+    <FormModal :open="newContactOpen" title="Tambah Kontak Baru"
+      description="Kontak baru ini langsung tersimpan di master data customer." :loading="newContactSaving"
+      :error="newContactError" submit-text="Tambah" submit-icon="PlusCircle" @close="newContactOpen = false"
+      @submit="submitNewContact">
+      <div class="space-y-3">
+        <div>
+          <FormLabel>Nama Lengkap
+            <RequiredAsterisk />
+          </FormLabel>
+          <FormInput v-model="newContactForm.full_name" placeholder="Nama lengkap" />
+        </div>
+        <div>
+          <FormLabel>Posisi/Jabatan</FormLabel>
+          <FormInput v-model="newContactForm.position" placeholder="Contoh: Purchasing Manager" />
+        </div>
+        <div class="gap-3 grid grid-cols-2">
+          <div>
+            <FormLabel>Telepon</FormLabel>
+            <FormInput v-model="newContactForm.phone" placeholder="021-xxxxxxx" />
+          </div>
+          <div>
+            <FormLabel>Mobile</FormLabel>
+            <FormInput v-model="newContactForm.mobile" placeholder="08xx-xxxx-xxxx" />
+          </div>
+        </div>
+        <div>
+          <FormLabel>Email</FormLabel>
+          <FormInput v-model="newContactForm.email" type="email" placeholder="nama@email.com" />
+        </div>
+      </div>
+    </FormModal>
+
+    <template #sidebar>
+      <QuotationPriceSummary :summary="priceSummary" :refund="refundSummary">
+        <template #note>
+          <p v-if="isEdit && !willRecalculate" class="mt-2 text-caption">Harga transport mengikuti harga tersimpan.</p>
+        </template>
+
+        <template #actions>
+          <Button type="submit" variant="primary" class="inline-flex justify-center items-center gap-2"
+            :disabled="loading || isEditingExpiredPeriod">
+            <Lucide v-if="loading" icon="Loader2" class="w-4 h-4 animate-spin" />
+            <Lucide v-else icon="Save" class="w-4 h-4" />
+            {{ isEdit ? 'Update Draft Penawaran' : 'Simpan Draft Penawaran' }}
+          </Button>
+          <Button type="button" variant="outline-secondary" class="inline-flex justify-center items-center gap-2"
+            :disabled="loading" @click="goBack">
+            <Lucide icon="ArrowLeft" class="w-4 h-4" />
+            Batal
+          </Button>
+        </template>
+      </QuotationPriceSummary>
+    </template>
+  </FormPage>
+</template>
+
+<script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import { useVuelidate } from '@vuelidate/core'
 import { helpers, required, requiredIf } from '@vuelidate/validators'
 
+import Alert from '@/components/Base/Alert'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import Tippy from '@/components/Base/Tippy'
@@ -12,37 +641,49 @@ import TomSelect from '@/components/Base/TomSelect'
 import { FormCheck, FormInput, FormLabel, FormSelect, FormTextarea } from '@/components/Base/Form'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import CurrencyField from '@/components/SystemDesign/Form/CurrencyField.vue'
 import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
 import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
 import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
+import DocumentNumberField from '@/components/SystemDesign/Form/DocumentNumberField.vue'
 import RadioCard from '@/components/SystemDesign/Form/RadioCard.vue'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useDocumentNumberPreview } from '@/composables/useDocumentNumberPreview'
+import { useTransportTariffOptions, type SavedLegRow } from '@/composables/useTransportTariffOptions'
 import { useAuthStore } from '@/stores/auth'
-import { DEFAULT_PPN_RATE, formatPercentRate } from '@/utils/format'
+import { DEFAULT_PPN_RATE, formatCurrency, formatVolume } from '@/utils/format'
 import { actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
 import { defaultCreateBrand } from '@/utils/quotation-brand'
-import { createResourceApi, http } from "@/utils/resourceApi";
 import type {
   ApiResponse,
   QuotationBrand,
   QuotationItemLine,
+  QuotationPriceSummaryData,
+  QuotationRefundSummary,
   TransportBasis,
   TransportLegType,
   TransportMode,
-  TransportTariffCheck,
+  TransportTariffOption,
 } from '@/types'
-import ItemsGeneratorModal from './components/ItemsGeneratorModal.vue'
+import ItemsPickerSlideover from './components/ItemsPickerSlideover.vue'
+import QuotationPriceSummary from './components/QuotationPriceSummary.vue'
 import { transportBasisLabel, transportLegLabel } from './status'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { success, warning, error: notifyError } = useNotification()
-const transporterApi = createResourceApi("/transporters");
-const transportAreaApi = createResourceApi("/transport-areas");
-const volumeApi = createResourceApi("/volumes");
+const {
+  load: loadTransportTariffs,
+  clearSaved: clearSavedTariffs,
+  registerSaved: registerSavedTariff,
+  hasActiveTriple: hasActiveTariff,
+  isSaved: isSavedTariff,
+  areaOptions,
+  transporterOptions,
+  volumeOptions,
+  tariffFor,
+} = useTransportTariffOptions()
 
 const QUOTATION_API_BASE = '/api/quotations'
 
@@ -63,16 +704,13 @@ const TYPE_PENGIRIMAN_OPTIONS = [
 ] as const
 
 type ItemsBasis = TransportBasis | 'mixed' | 'missing' | null
-type TransportLegStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'not_found' | 'error'
+type TransportLegStatus = 'idle' | 'ready' | 'unavailable'
 
 interface TransportLegState {
   checked: boolean
   transporter_id: string
   transport_area_id: string
   volume_id: string
-  check: TransportTariffCheck | null
-  status: TransportLegStatus
-  requestId: number
 }
 
 interface LoadedTransportLeg {
@@ -92,10 +730,8 @@ interface LoadedTransportState {
 
 const customers = ref<any[]>([])
 const cabangs = ref<any[]>([])
+const savedSourceBranches = ref<{ id: number; name: string }[]>([])
 const produks = ref<any[]>([])
-const transportirs = ref<any[]>([])
-const wilayahs = ref<any[]>([])
-const volumes = ref<any[]>([])
 
 const activeBrand = ref<QuotationBrand | null>(null)
 
@@ -156,7 +792,7 @@ function createDefaultForm() {
     repayment_persen: '',
     repayment_hari: '',
     order_method: '',
-    toleransi_penyusutan: '',
+    toleransi_penyusutan: null as number | null,
     abrasi: '',
     refund: 0,
     other_cost: 0,
@@ -172,6 +808,13 @@ const form = reactive(createDefaultForm())
 const idParam = computed(() => route.params.id as string | undefined)
 const isEdit = computed(() => Boolean(idParam.value))
 const isProenergi = computed<boolean>(() => activeBrand.value === 'proenergi')
+
+const numberPreviewParams = computed<Record<string, number | string> | null>(() => {
+  if (isEdit.value || form.branch_id === '' || activeBrand.value === null) return null
+  return { branch_id: form.branch_id, brand: activeBrand.value }
+})
+
+const { pattern: numberPattern, loading: numberPatternLoading } = useDocumentNumberPreview('qt', numberPreviewParams)
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100
@@ -218,7 +861,7 @@ const payloadTransports = computed<Array<{ transport_type: TransportLegType; tra
   if (payloadTransportMode.value !== 'tariff') return []
   const rows: Array<{ transport_type: TransportLegType; transport_tariff_id: number }> = []
   for (const type of checkedLegTypes.value) {
-    const tariffId = legTariffId(type)
+    const tariffId = legPayloadTariffId(type)
     if (tariffId !== null) rows.push({ transport_type: type, transport_tariff_id: tariffId })
   }
   return rows
@@ -231,7 +874,12 @@ const compositionChanged = computed<boolean>(() => {
 
 const tariffSelectionChanged = computed<boolean>(() => {
   if (!loadedTransport.value) return false
-  const keys = sortedKeys(payloadTransports.value.map(row => `${row.transport_type}|${row.transport_tariff_id}`))
+  const keys = sortedKeys(
+    (payloadTransportMode.value === 'tariff' ? checkedLegTypes.value : []).flatMap(type => {
+      const tariffId = legTariffId(type)
+      return tariffId === null ? [] : [`${type}|${tariffId}`]
+    }),
+  )
   if (keys.join(',') !== loadedTransport.value.tariffKeys.join(',')) return true
   return payloadTransportMode.value === 'tariff' && checkedLegTypes.value.some(type => legTariffId(type) === null)
 })
@@ -252,9 +900,9 @@ const freshLocoTransportPrice = computed<number | null>(() => {
   if (form.transport_mode !== 'tariff' || !checkedLegTypes.value.length) return null
   let sum = 0
   for (const type of checkedLegTypes.value) {
-    const leg = transportLegs[type]
-    if (leg.status !== 'ready' || !leg.check) return null
-    sum += Number(leg.check.price ?? 0)
+    const tariff = legTariff(type)
+    if (legStatus(type) !== 'ready' || !tariff) return null
+    sum += Number(tariff.price ?? 0)
   }
   return round2(sum)
 })
@@ -273,6 +921,42 @@ const totalPreview = computed<number | null>(() =>
   dppPreview.value === null || ppnPreview.value === null ? null : round2(dppPreview.value + ppnPreview.value),
 )
 
+const itemsSummary = computed<{ count: number; volume: number; basisLabel: string | null; sourceLabel: string | null }>(() => {
+  const basisLabels: Record<string, string> = { loco: 'Loco', franco: 'Franco', mixed: 'Campur' }
+  const sources = new Set(form.items.map(it => it.source_name).filter(Boolean))
+  return {
+    count: form.items.length,
+    volume: totalQuantity.value,
+    basisLabel: itemsBasis.value ? (basisLabels[itemsBasis.value] ?? null) : null,
+    sourceLabel: sources.size ? [...sources].join(', ') : null,
+  }
+})
+
+const refundPerUnitPreview = computed<number>(() => round2(Number(form.refund || 0) + Number(form.other_cost || 0)))
+const refundTotalPreview = computed<number>(() => round2(refundPerUnitPreview.value * totalQuantity.value))
+
+const priceSummary = computed<QuotationPriceSummaryData>(() => ({
+  itemCount: form.items.length,
+  totalVolume: totalQuantity.value,
+  material: null,
+  transport: null,
+  dpp: dppPreview.value,
+  ppnRate: ppnRate.value,
+  ppn: ppnPreview.value,
+  total: totalPreview.value,
+}))
+
+const refundSummary = computed<QuotationRefundSummary | null>(() =>
+  refundPerUnitPreview.value > 0
+    ? {
+      refundPerUnit: Number(form.refund || 0),
+      otherCostPerUnit: Number(form.other_cost || 0),
+      totalPerUnit: refundPerUnitPreview.value,
+      totalRefund: refundTotalPreview.value,
+    }
+    : null,
+)
+
 const pricingBlockers = computed<string[]>(() => {
   const blockers: string[] = []
   if (!requiresFreshPricing.value) return blockers
@@ -288,14 +972,14 @@ const pricingBlockers = computed<string[]>(() => {
       for (const type of checkedLegTypes.value) {
         const leg = transportLegs[type]
         const label = transportLegLabel(type)
-        if (!leg.transporter_id || !leg.transport_area_id || !leg.volume_id) {
-          blockers.push(`Lengkapi transportir, wilayah, dan volume untuk ${label}.`)
-        } else if (leg.status === 'unavailable') {
+        if (!areaOptions(type).length) {
+          blockers.push(`Belum ada tarif aktif untuk ${label}. Hubungi Logistik.`)
+        } else if (!leg.transport_area_id || !leg.transporter_id || !leg.volume_id) {
+          blockers.push(`Lengkapi wilayah, transportir, dan volume untuk ${label}.`)
+        } else if (legStatus(type) === 'unavailable') {
           blockers.push(`Tarif ${label} belum siap. Margin belum diisi Logistik.`)
-        } else if (leg.status === 'not_found') {
-          blockers.push(`Tarif ${label} tidak ditemukan.`)
-        } else if (leg.status !== 'ready') {
-          blockers.push(`Harga angkut ${label} belum termuat.`)
+        } else if (legStatus(type) !== 'ready') {
+          blockers.push(`Tarif ${label} tidak aktif. Pilih tarif lain.`)
         }
       }
     }
@@ -370,6 +1054,16 @@ const produkById = computed<Record<string, any>>(() => {
 
 const selectedPeriodLabelText = computed(() => selectedPeriodLabel.value || form.masa_berlaku)
 
+const sourceBranchOptions = computed<any[]>(() => {
+  const options = [...cabangs.value]
+  for (const saved of savedSourceBranches.value) {
+    if (!options.some(option => Number(option.id_cabang) === saved.id)) {
+      options.push({ id_cabang: saved.id, nama_cabang: `${saved.name} (nonaktif)` })
+    }
+  }
+  return options
+})
+
 const validationRules = computed(() => ({
   customer_id: { required: helpers.withMessage('Customer wajib diisi.', required) },
   customer_contact_id: { required: helpers.withMessage('Kontak tujuan wajib dipilih.', required) },
@@ -391,6 +1085,7 @@ const validationRules = computed(() => ({
   },
   metode: { required: helpers.withMessage('Metode wajib dipilih.', required) },
   tipe_pembayaran: { required: helpers.withMessage('Tipe pembayaran wajib dipilih.', required) },
+  toleransi_penyusutan: { required: helpers.withMessage('Toleransi penyusutan wajib diisi.', required) },
   dp_persen: {
     requiredIfCustom: helpers.withMessage(
       'Persentase DP wajib diisi untuk tipe Custom.',
@@ -412,7 +1107,7 @@ const validationRules = computed(() => ({
       product_id: { required: helpers.withMessage('Produk wajib dipilih.', required) },
       quantity: {
         positive: helpers.withMessage(
-          'Quantity tiap item wajib lebih dari 0.',
+          'Volume tiap produk wajib lebih dari 0.',
           (v: number | string) => Number(v) > 0,
         ),
       },
@@ -462,15 +1157,8 @@ watch(() => form.type_pengiriman, () => {
 })
 
 for (const type of TRANSPORT_LEG_TYPES) {
-  watch(
-    () => [
-      transportLegs[type].checked,
-      transportLegs[type].transporter_id,
-      transportLegs[type].transport_area_id,
-      transportLegs[type].volume_id,
-    ],
-    () => fetchLegTariff(type),
-  )
+  watch(() => transportLegs[type].transport_area_id, () => reconcileLegTransporter(type))
+  watch(() => transportLegs[type].transporter_id, () => reconcileLegVolume(type))
 }
 
 function resetLocalState() {
@@ -479,6 +1167,7 @@ function resetLocalState() {
   selectedPeriodId.value = ''
   clonedFromNomor.value = null
   isEditingExpiredPeriod.value = false
+  clearSavedTariffs()
   for (const type of TRANSPORT_LEG_TYPES) resetLeg(type)
   loadedTransport.value = null
   serverErrors.value = {}
@@ -491,7 +1180,7 @@ function resetLocalState() {
 async function initializeForm() {
   resetLocalState()
   activeBrand.value = isEdit.value || route.query.clone_from ? null : defaultCreateBrand(auth.can)
-  await Promise.all([fetchSelects(), fetchTransportirWilayahVolume()])
+  await Promise.all([fetchSelects(), fetchTransportTariffs()])
   if (!isEdit.value) {
     const jakarta = cabangs.value.find(
       c => String(c.nama_cabang ?? '').toLowerCase().includes('jakarta'),
@@ -515,7 +1204,7 @@ async function fetchSelects() {
   try {
     const [cusData, cabData, prdData, ppData] = await Promise.all([
       axios.get('/api/customers', { params: { as_list: true } }),
-      axios.get('/api/cabangs'),
+      axios.get('/api/cabangs', { params: { as_list: 1 } }),
       axios.get('/api/produks', { params: { with: 'ukuran', per_page: 1000 } }),
       axios.get('/api/price-periods'),
     ])
@@ -545,15 +1234,12 @@ async function fetchCustomerContacts(customerId: number | string) {
   }
 }
 
-async function fetchTransportirWilayahVolume() {
-  const [t, w, v] = await Promise.all([
-    transporterApi.getAll({ as_list: true }),
-    transportAreaApi.getAll({ as_list: true }),
-    volumeApi.getAll({ as_list: true }),
-  ]);
-  transportirs.value = t.data.data;
-  wilayahs.value = w.data.data;
-  volumes.value = v.data.data;
+async function fetchTransportTariffs() {
+  try {
+    await loadTransportTariffs()
+  } catch {
+    notifyError('Gagal', 'Gagal memuat tarif transport')
+  }
 }
 
 async function fetchPeriodPriceRows(periodId: string | number): Promise<any[]> {
@@ -561,36 +1247,6 @@ async function fetchPeriodPriceRows(periodId: string | number): Promise<any[]> {
     params: { price_period_id: periodId, as_list: 1 },
   })
   return data.data || data || []
-}
-
-async function fetchLegTariff(type: TransportLegType): Promise<void> {
-  const leg = transportLegs[type]
-  if (!leg.checked || !leg.transporter_id || !leg.transport_area_id || !leg.volume_id) {
-    leg.requestId++
-    leg.check = null
-    leg.status = 'idle'
-    return
-  }
-  const requestId = ++leg.requestId
-  leg.status = 'loading'
-  try {
-    const { data } = await http.get('/transport-tariffs/check', {
-      params: {
-        transporter_id: leg.transporter_id,
-        transport_type: type,
-        transport_area_id: leg.transport_area_id,
-        volume_id: leg.volume_id,
-      },
-    })
-    if (requestId !== leg.requestId) return
-    const check: TransportTariffCheck | null = data.data ?? null
-    leg.check = check
-    leg.status = check === null ? 'not_found' : check.available ? 'ready' : 'unavailable'
-  } catch {
-    if (requestId !== leg.requestId) return
-    leg.check = null
-    leg.status = 'error'
-  }
 }
 
 async function fetchQuotation() {
@@ -623,7 +1279,7 @@ async function fetchQuotation() {
       repayment_persen: formatInt(data.repayment_persen),
       repayment_hari: formatInt(data.repayment_hari),
       order_method: data.order_method || '',
-      toleransi_penyusutan: data.toleransi_penyusutan ? String(Number(data.toleransi_penyusutan)) : '',
+      toleransi_penyusutan: toleranceFromApi(data.toleransi_penyusutan),
       abrasi: data.abrasi || '',
       refund: data.refund != null ? Number(data.refund) : 0,
       other_cost: data.other_cost != null ? Number(data.other_cost) : 0,
@@ -632,6 +1288,13 @@ async function fetchQuotation() {
       syarat_ketentuan: data.syarat_ketentuan || '',
       lampiran_tambahan: data.lampiran_tambahan || '',
     })
+
+    const savedBranchById = new Map<number, string>()
+    for (const it of data.items) {
+      const branch = it.source_branch
+      if (branch?.id != null) savedBranchById.set(Number(branch.id), branch.nama_cabang ?? `#${branch.id}`)
+    }
+    savedSourceBranches.value = [...savedBranchById].map(([id, name]) => ({ id, name }))
 
     form.items = data.items.map((it: any) => ({
       product_id: it.product_id ? String(it.product_id) : '',
@@ -684,7 +1347,7 @@ async function fetchCloneSource(cloneFromId: string) {
     form.repayment_persen = formatInt(data.repayment_persen)
     form.repayment_hari = formatInt(data.repayment_hari)
     form.order_method = data.order_method || ''
-    form.toleransi_penyusutan = data.toleransi_penyusutan ? String(Number(data.toleransi_penyusutan)) : ''
+    form.toleransi_penyusutan = toleranceFromApi(data.toleransi_penyusutan)
     form.abrasi = data.abrasi || ''
     form.refund = data.refund != null ? Number(data.refund) : 0
     form.other_cost = data.other_cost != null ? Number(data.other_cost) : 0
@@ -744,7 +1407,7 @@ async function remapClonedItems(oldItems: any[]) {
     if (skipped.length) {
       notifyError(
         'Sebagian Item Tidak Bisa Dibawa',
-        `Produk berikut tidak tersedia di periode harga aktif, silakan tambahkan manual lewat "Susun Item Penawaran": ${skipped.join(', ')}.`,
+        `Produk berikut tidak tersedia di periode harga aktif, silakan tambahkan manual lewat "Atur Produk": ${skipped.join(', ')}.`,
       )
     }
   } catch {
@@ -755,7 +1418,7 @@ async function remapClonedItems(oldItems: any[]) {
 
 function openItemsModal() {
   if (!selectedPeriodId.value || selectedPeriodId.value === 'custom') {
-    notifyError('Periode belum siap', 'Pilih periode harga dulu sebelum menyusun item.')
+    notifyError('Periode belum siap', 'Pilih periode harga dulu sebelum memilih produk.')
     return
   }
   itemsModalOpen.value = true
@@ -864,7 +1527,7 @@ async function saveQuotation() {
       repayment_persen: parseInt((form.repayment_persen || '0').replace(/\./g, ''), 10) || 0,
       repayment_hari: parseInt((form.repayment_hari || '0').replace(/\./g, ''), 10) || 0,
       order_method: form.order_method,
-      toleransi_penyusutan: parseInt((form.toleransi_penyusutan || '0').replace(/\./g, ''), 10) || 0,
+      toleransi_penyusutan: form.toleransi_penyusutan,
       abrasi: form.abrasi,
       refund: form.refund,
       other_cost: form.other_cost,
@@ -928,16 +1591,11 @@ function emptyLeg(): TransportLegState {
     transporter_id: '',
     transport_area_id: '',
     volume_id: '',
-    check: null,
-    status: 'idle',
-    requestId: 0,
   }
 }
 
 function resetLeg(type: TransportLegType, patch: Partial<TransportLegState> = {}) {
-  const leg = transportLegs[type]
-  const nextRequestId = leg.requestId + 1
-  Object.assign(leg, emptyLeg(), patch, { requestId: nextRequestId })
+  Object.assign(transportLegs[type], emptyLeg(), patch)
 }
 
 function onLegToggle(type: TransportLegType, checked: boolean) {
@@ -987,24 +1645,70 @@ function legSelectionChanged(type: TransportLegType): boolean {
 
 function legTariffId(type: TransportLegType): number | null {
   if (isEdit.value && !legSelectionChanged(type)) return loadedTransport.value?.legs[type]?.transport_tariff_id ?? null
+  return legStatus(type) === 'ready' ? (legTariff(type)?.id ?? null) : null
+}
+
+function legPayloadTariffId(type: TransportLegType): number | null {
+  const selectedId = legTariffId(type)
+  if (!isEdit.value || legSelectionChanged(type) || !requiresFreshPricing.value) return selectedId
+  return legStatus(type) === 'ready' ? (legTariff(type)?.id ?? selectedId) : selectedId
+}
+
+function legTariff(type: TransportLegType): TransportTariffOption | null {
   const leg = transportLegs[type]
-  return leg.status === 'ready' && leg.check ? leg.check.id : null
+  if (!leg.checked) return null
+  return tariffFor(type, leg.transport_area_id, leg.transporter_id, leg.volume_id)
+}
+
+function legStatus(type: TransportLegType): TransportLegStatus {
+  const tariff = legTariff(type)
+  if (!tariff || isSavedTariff(tariff)) return 'idle'
+  return tariff.available ? 'ready' : 'unavailable'
+}
+
+function reconcileLegVolume(type: TransportLegType) {
+  const leg = transportLegs[type]
+  if (!leg.checked) return
+  const options = volumeOptions(type, leg.transport_area_id, leg.transporter_id)
+  if (!options.some(opt => opt.value === leg.volume_id)) leg.volume_id = ''
+  if (!leg.volume_id && options.length === 1) leg.volume_id = options[0].value
+}
+
+function reconcileLegTransporter(type: TransportLegType) {
+  const leg = transportLegs[type]
+  if (!leg.checked) return
+  const options = transporterOptions(type, leg.transport_area_id)
+  if (!options.some(opt => opt.value === leg.transporter_id)) leg.transporter_id = ''
+  if (!leg.transporter_id && options.length === 1) leg.transporter_id = options[0].value
+  reconcileLegVolume(type)
 }
 
 function applySourceTransports(data: any, asLoadedState: boolean) {
-  const rows: any[] = Array.isArray(data.transports) ? data.transports : []
+  const rows: SavedLegRow[] = Array.isArray(data.transports) ? data.transports : []
   const legs: Record<TransportLegType, LoadedTransportLeg | null> = { VESSEL: null, TRUCK: null }
 
+  clearSavedTariffs()
   for (const type of TRANSPORT_LEG_TYPES) resetLeg(type)
   for (const row of rows) {
-    const type = row.transport_type as TransportLegType
+    const type = row.transport_type
     const selection = {
       transporter_id: String(row.transporter_id ?? ''),
       transport_area_id: String(row.transport_area_id ?? ''),
       volume_id: String(row.volume_id ?? ''),
     }
-    resetLeg(type, { checked: true, ...selection })
-    legs[type] = { ...selection, transport_tariff_id: Number(row.transport_tariff_id) }
+    if (asLoadedState) {
+      registerSavedTariff(row)
+      resetLeg(type, { checked: true, ...selection })
+      legs[type] = { ...selection, transport_tariff_id: Number(row.transport_tariff_id) }
+    } else if (hasActiveTariff(type, selection.transport_area_id, selection.transporter_id, selection.volume_id)) {
+      resetLeg(type, { checked: true, ...selection })
+    } else {
+      resetLeg(type, { checked: true })
+      warning(
+        'Tarif Tidak Tersedia',
+        `Tarif ${transportLegLabel(type)} pada penawaran sumber sudah tidak aktif. Pilih ulang wilayah, transportir, dan volume.`,
+      )
+    }
   }
 
   form.transport_mode = itemsBasis.value === 'franco' ? '' : (data.transport_mode ?? (rows.length ? 'tariff' : ''))
@@ -1124,11 +1828,12 @@ function formatNumeric(obj: any, field: any, e: Event) {
   obj[field] = isNaN(num) ? '' : num.toLocaleString('id-ID')
 }
 
-function formatDecimalInput(obj: any, field: string, e: Event) {
-  let val = (e.target as HTMLInputElement).value.replace(/[^0-9.]/g, '')
-  const parts = val.split('.')
-  if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('')
-  obj[field] = val
+const isZeroTolerance = computed<boolean>(() => form.toleransi_penyusutan === 0)
+
+function toleranceFromApi(v: number | string | null | undefined): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const num = Number(v)
+  return Number.isNaN(num) ? null : num
 }
 
 function formatInt(v: number | string | null | undefined): string {
@@ -1136,649 +1841,5 @@ function formatInt(v: number | string | null | undefined): string {
   return Number.isFinite(n) ? (n as number).toLocaleString('id-ID') : ''
 }
 
-function formatCurrency(v: number | string = 0) {
-  const n = typeof v === 'string' ? parseFloat(v) : v
-  return !isNaN(n) ? `Rp. ${n.toLocaleString('id-ID')}` : '-'
-}
 
 </script>
-
-<template>
-  <FormPage :title="isEdit ? 'Edit Penawaran' : 'Tambah Penawaran'"
-    :description="isEdit ? 'Perbarui data penawaran ke customer.' : 'Lengkapi data penawaran baru ke customer.'"
-    size="full" layout="sidebar" surface="plain" :show-footer="false" :loading="loading"
-    :submit-text="isEdit ? 'Update Penawaran' : 'Simpan Penawaran'" submit-icon="Save" cancel-icon="ArrowLeft"
-    :disable-submit="isEditingExpiredPeriod" @cancel="goBack" @submit="submitForm">
-    <template #action>
-      <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2" @click="goBack">
-        <Lucide icon="ArrowLeft" class="w-4 h-4" />
-        Kembali
-      </Button>
-    </template>
-
-    <template v-if="isEdit || clonedFromNomor" #header>
-      <div v-if="isLegacyDraft && !isEditingExpiredPeriod"
-        class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-amber-800">
-        <span class="text-body leading-5">
-          <b>Penawaran lama.</b> Harga transport dipertahankan selama produk dan tarif tidak diubah.
-        </span>
-      </div>
-      <div v-if="isEdit && isEditingExpiredPeriod"
-        class="flex flex-wrap justify-between items-center gap-3 bg-rose-50 px-4 py-3 border border-rose-200 rounded-lg text-rose-800">
-        <span class="text-body leading-5">
-          <b>Penawaran ini tidak dapat diedit:</b> periode harga yang berlaku saat penawaran ini dibuat sudah
-          berubah (tidak aktif lagi), sehingga perubahan apa pun di form ini tidak akan tersimpan — gunakan
-          tombol berikut untuk membuat penawaran baru dari data ini.
-        </span>
-        <Button type="button" variant="danger" class="inline-flex items-center gap-2 shrink-0"
-          @click="openCloneFromCurrentEdit">
-          <Lucide icon="Copy" class="w-4 h-4" />
-          Buat Penawaran Baru dari Ini
-        </Button>
-      </div>
-      <div v-else-if="isEdit"
-        class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-amber-800">
-        <span class="text-body leading-5">
-          <b>Info:</b> Penawaran ini masih berstatus <b>Draft</b>. Perubahan baru diverifikasi setelah
-          penawaran diajukan.
-        </span>
-      </div>
-      <div v-else-if="clonedFromNomor"
-        class="flex items-start gap-2 bg-sky-50 px-4 py-3 border border-sky-200 rounded-lg text-sky-800">
-        <span class="text-body leading-5">
-          <b>Info:</b> Data ini disalin dari penawaran <b>{{ clonedFromNomor }}</b> (periode harganya sudah
-          tidak aktif). Penawaran ini akan mendapat nomor baru, dan item produk sudah dicocokkan ke periode
-          harga yang sedang aktif — periksa kembali sebelum disimpan.
-        </span>
-      </div>
-    </template>
-
-    <CardSection title="Informasi Penawaran" description="Customer, source harga dan informasi penerima"
-      icon="FileText">
-      <div class="gap-4 grid grid-cols-12">
-        <div class="col-span-12 md:col-span-5">
-
-          <div class="space-y-3 p-4 border border-slate-200 rounded-xl">
-            <div>
-              <FormLabel>Customer
-                <RequiredAsterisk />
-              </FormLabel>
-              <div>
-                <TomSelect v-model="form.customer_id" :options="{
-                  placeholder: 'Pilih Customer...',
-                  dropdownParent: 'body' as const,
-                }" class="w-full" :class="inputClass('customer_id')">
-                  <option v-for="c in customers" :key="c.id_customer" :value="String(c.id_customer)">
-                    {{ c.company_name }}
-                  </option>
-                </TomSelect>
-              </div>
-              <small v-if="fieldError('customer_id')" class="block input-error-text">{{ fieldError('customer_id')
-              }}</small>
-            </div>
-
-            <div>
-              <FormLabel>Periode Harga
-                <RequiredAsterisk />
-              </FormLabel>
-
-              <FormSelect v-if="periodeIsChoice" v-model="selectedPeriodId" class="w-full"
-                :class="inputClass('masa_berlaku')">
-                <option value="" disabled>Pilih periode…</option>
-                <option v-for="p in periodeSelectList" :key="p.id" :value="String(p.id)">
-                  {{ p.label }}{{ p.category === 'upcoming' ? ' · akan datang' : '' }}
-                </option>
-              </FormSelect>
-
-              <div v-else-if="selectedPeriodLabel"
-                class="bg-slate-50 px-3 py-2 border border-slate-200 rounded-md text-body-strong text-slate-700">
-                {{ selectedPeriodLabel }}
-              </div>
-
-              <div v-else class="bg-amber-50 px-3 py-2 border border-amber-200 rounded-md !text-amber-700 text-body">
-                Belum ada periode harga aktif — hubungi Procurement.
-              </div>
-
-              <small v-if="fieldError('masa_berlaku') || fieldError('sampai_dengan')" class="block input-error-text">
-                {{ fieldError('masa_berlaku') || fieldError('sampai_dengan') }}
-              </small>
-              <small v-else-if="periodeIsChoice && form.masa_berlaku" class="block mt-1 text-caption text-slate-500">
-                {{ form.masa_berlaku }} s/d {{ form.sampai_dengan }}
-              </small>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-span-12 md:col-span-7">
-          <div class="px-4 py-3 border border-slate-200 rounded-xl">
-            <div class="gap-4 grid grid-cols-12">
-              <div class="col-span-12 md:col-span-6">
-                <FormLabel>Kepada (Perusahaan / Dept.)</FormLabel>
-                <div class="mt-1 text-body-strong">{{ selectedCustomer?.company_name || '-' }}</div>
-              </div>
-
-              <div class="col-span-12 md:col-span-6">
-                <FormLabel>Kontak Tujuan
-                  <RequiredAsterisk />
-                </FormLabel>
-                <div v-if="!form.customer_id" class="mt-1 text-body text-slate-500">
-                  Pilih Customer terlebih dahulu
-                </div>
-                <div v-else-if="customerContactsLoading"
-                  class="inline-flex items-center gap-2 mt-1 text-body text-slate-500">
-                  <Lucide icon="Loader2" class="w-4 h-4 animate-spin" />
-                  Memuat kontak…
-                </div>
-                <div v-else-if="customerContacts.length === 0" class="mt-1 text-body text-slate-500">
-                  Belum ada kontak untuk customer ini
-                </div>
-                <TomSelect v-else v-model="form.customer_contact_id" :options="{
-                  placeholder: 'Pilih Kontak Tujuan...',
-                  dropdownParent: 'body' as const,
-                }" class="w-full" :class="inputClass('customer_contact_id')">
-                  <option v-for="c in customerContacts" :key="c.id" :value="String(c.id)">
-                    {{ c.full_name }}{{ c.position ? ` (${c.position})` : '' }}
-                  </option>
-                </TomSelect>
-                <small v-if="fieldError('customer_contact_id')" class="block input-error-text">{{
-                  fieldError('customer_contact_id') }}</small>
-                <Button type="button" size="sm" :variant="customerContacts.length === 0 ? 'primary' : 'outline-primary'"
-                  class="inline-flex items-center gap-2 mt-2" :disabled="!form.customer_id || customerContactsLoading"
-                  @click="openNewContactForm">
-                  <Lucide icon="PlusCircle" class="w-4 h-4" />
-                  Tambah Kontak Baru
-                </Button>
-              </div>
-
-              <div class="col-span-12 md:col-span-6">
-                <FormLabel>Jabatan</FormLabel>
-                <div class="mt-1 text-body-strong">{{ selectedContact?.position || '-' }}</div>
-              </div>
-
-              <div class="col-span-12 md:col-span-6">
-                <FormLabel>Telepon</FormLabel>
-                <div class="mt-1 text-body-strong">{{ selectedContact?.mobile || '-' }}</div>
-              </div>
-
-              <div class="col-span-12">
-                <FormLabel>Alamat</FormLabel>
-                <div class="mt-1 text-body-strong whitespace-pre-line">{{ selectedCustomer?.company_address || '-' }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </CardSection>
-
-    <CardSection title="Detail Pengiriman & Daftar Produk"
-      description="Instrumen pengiriman, tujuan kirim dan daftar produk penawaran" icon="Boxes"
-      icon-class="bg-indigo-100 text-indigo-600">
-      <div class="gap-4 grid grid-cols-12">
-        <div class="col-span-12 md:col-span-6">
-          <div class="space-y-3 p-4 border border-slate-200 rounded-xl">
-            <div>
-              <FormLabel>Type Pengiriman
-                <RequiredAsterisk />
-              </FormLabel>
-              <div class="gap-3 grid grid-cols-2">
-                <RadioCard v-for="opt in TYPE_PENGIRIMAN_OPTIONS" :key="opt.value" :model-value="form.type_pengiriman"
-                  :value="opt.value" :title="opt.label" @update:model-value="selectTypePengiriman" />
-              </div>
-              <small v-if="fieldError('type_pengiriman')" class="block input-error-text">{{
-                fieldError('type_pengiriman')
-              }}</small>
-            </div>
-
-            <div>
-              <FormLabel>Metode
-                <RequiredAsterisk />
-              </FormLabel>
-              <div v-if="metodeOptions.length" class="gap-3 grid grid-cols-1 sm:grid-cols-3">
-                <RadioCard v-for="opt in metodeOptions" :key="opt.value" :model-value="form.metode" :value="opt.value"
-                  :title="opt.code" :description="opt.label" :disabled="isMetodeLocked"
-                  @update:model-value="(v) => (form.metode = v)" />
-              </div>
-              <p v-else class="text-caption">Pilih Type Pengiriman terlebih dahulu.</p>
-              <small v-if="itemsBasis === 'mixed'" class="block input-error-text">
-                Produk loco dan franco tidak boleh dalam satu penawaran.
-              </small>
-              <small v-else-if="itemsBasis === 'missing'" class="block input-error-text">
-                Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
-              </small>
-              <small v-if="fieldError('metode') || serverError('metode')" class="block input-error-text">{{
-                fieldError('metode') || serverError('metode') }}</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <div class="space-y-3 p-4 border border-slate-200 rounded-xl">
-            <div>
-              <FormLabel>Lokasi Pengiriman</FormLabel>
-              <FormTextarea v-model="form.lokasi_pengiriman" :rows="3" :auto-resize="true"
-                placeholder="Lokasi pengiriman..." />
-            </div>
-
-            <div>
-              <FormLabel>Titik Serah Terima & T&C Bongkar</FormLabel>
-              <FormTextarea v-model="form.keterangan" :rows="3" :auto-resize="true"
-                placeholder="Titik serah terima & T&C bongkar..." />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="itemsBasis !== 'franco'" class="gap-4 grid grid-cols-12 mt-4">
-        <div class="col-span-12">
-          <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
-            <h4 class="mb-3 text-overline">Transport</h4>
-
-            <p v-if="itemsBasis === null" class="text-caption">Pilih item penawaran untuk menentukan angkutan.</p>
-            <p v-else-if="itemsBasis === 'mixed'" class="!text-rose-600 text-caption">
-              Produk loco dan franco tidak boleh dalam satu penawaran.
-            </p>
-            <p v-else-if="itemsBasis === 'missing'" class="!text-rose-600 text-caption">
-              Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
-            </p>
-
-            <template v-else>
-              <div>
-                <div class="flex flex-wrap items-center gap-4">
-                  <span class="text-form-label">Moda:</span>
-                  <FormCheck v-for="type in TRANSPORT_LEG_TYPES" :key="type">
-                    <FormCheck.Input :id="'leg-' + type" type="checkbox" :checked="transportLegs[type].checked"
-                      @change="onLegToggle(type, ($event.target as HTMLInputElement).checked)" />
-                    <FormCheck.Label :htmlFor="'leg-' + type">{{ transportLegLabel(type) }}</FormCheck.Label>
-                  </FormCheck>
-                  <FormCheck>
-                    <FormCheck.Input id="leg-pickup" type="checkbox" :checked="form.transport_mode === 'pickup'"
-                      @change="onPickupToggle(($event.target as HTMLInputElement).checked)" />
-                    <FormCheck.Label htmlFor="leg-pickup">Tanpa biaya transport</FormCheck.Label>
-                  </FormCheck>
-                </div>
-                <small v-if="serverError('transport_mode')" class="block input-error-text">{{
-                  serverError('transport_mode') }}</small>
-                <small v-if="serverError('transports')" class="block input-error-text">{{
-                  serverError('transports') }}</small>
-
-                <div v-for="type in checkedLegTypes" :key="type"
-                  class="bg-white mt-3 p-4 border border-slate-200 rounded-lg">
-                  <h5 class="mb-3 text-form-label">{{ transportLegLabel(type) }}</h5>
-                  <div class="gap-4 grid grid-cols-12">
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Transportir</FormLabel>
-                      <TomSelect v-model="transportLegs[type].transporter_id" :key="legSelectKey" :options="{
-                        placeholder: 'Pilih Transportir...',
-                        dropdownParent: 'body' as const,
-                      }" class="w-full">
-                        <option v-for="t in transportirs" :key="t.id" :value="String(t.id)">{{ t.company_name }}
-                        </option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Wilayah Angkut</FormLabel>
-                      <TomSelect v-model="transportLegs[type].transport_area_id" :key="legSelectKey" :options="{
-                        placeholder: 'Pilih Wilayah...',
-                        dropdownParent: 'body' as const,
-                      }" class="w-full">
-                        <option v-for="w in wilayahs" :key="w.id" :value="String(w.id)">
-                          {{ w.province?.name || w.provinsi?.nama_provinsi }} - {{ w.regency?.name ||
-                            w.kabupaten?.nama_kabupaten }} - {{ w.name }}
-                        </option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Volume</FormLabel>
-                      <TomSelect v-model="transportLegs[type].volume_id" :key="legSelectKey" :options="{
-                        placeholder: 'Pilih Volume...',
-                        dropdownParent: 'body' as const,
-                      }" class="w-full">
-                        <option v-for="v in volumes" :key="v.id" :value="String(v.id)">{{ v.volume }}</option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12">
-                      <span class="text-form-label">Harga angkut per m³: </span>
-                      <span v-if="transportLegs[type].status === 'ready'" class="text-body-strong">
-                        {{ formatCurrency(Number(transportLegs[type].check?.price ?? 0)) }}
-                      </span>
-                      <span v-else-if="transportLegs[type].status === 'loading'" class="text-body">Memuat tarif…</span>
-                      <span v-else-if="transportLegs[type].status === 'unavailable'" class="!text-rose-600 text-body">
-                        Tarif belum siap. Margin belum diisi Logistik
-                      </span>
-                      <span v-else-if="transportLegs[type].status === 'not_found'" class="!text-rose-600 text-body">
-                        Tarif tidak ditemukan
-                      </span>
-                      <span v-else-if="transportLegs[type].status === 'error'" class="!text-rose-600 text-body">
-                        Gagal memuat tarif
-                      </span>
-                      <span v-else class="text-body">-</span>
-                      <p v-if="isEdit && !legSelectionChanged(type) && transportLegs[type].status !== 'ready'"
-                        class="mt-1 text-caption">
-                        Tarif tersimpan tetap dipakai selama pilihan ini tidak diubah.
-                      </p>
-                      <small v-if="legServerError(type)" class="block input-error-text">{{ legServerError(type)
-                      }}</small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <hr class="my-4" />
-
-      <div class="flex sm:flex-row flex-col justify-between sm:items-center gap-2">
-        <p class="!text-slate-500 text-body">
-          Susun daftar produk penawaran terlebih dahulu.
-        </p>
-        <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2 whitespace-nowrap"
-          @click="openItemsModal">
-          <Lucide icon="Plus" class="w-4 h-4" />
-          {{ form.items.length ? 'Ubah Item Penawaran' : 'Susun Item Penawaran' }}
-        </Button>
-      </div>
-      <div class="mt-4 border border-slate-200 rounded-xl overflow-x-auto">
-        <table class="divide-y divide-slate-200 w-full min-w-[960px]">
-          <thead class="bg-slate-50">
-            <tr>
-              <th class="px-4 py-3 w-12 text-form-label text-center">No</th>
-              <th class="px-4 py-3 text-form-label text-left">Produk</th>
-              <th class="px-4 py-3 w-28 text-form-label text-right">Quantity</th>
-              <th class="px-4 py-3 w-40 text-form-label text-right">Harga Material/m³</th>
-              <th class="px-4 py-3 w-40 text-form-label text-right">Transport/m³</th>
-              <th class="px-4 py-3 w-40 text-form-label text-right">Harga Final/m³</th>
-              <th class="px-4 py-3 w-44 text-form-label text-right">Subtotal</th>
-            </tr>
-          </thead>
-
-          <tbody class="bg-white divide-y divide-slate-200">
-            <template v-for="(item, idx) in form.items" :key="idx">
-              <tr class="hover:bg-slate-50 transition">
-                <td class="px-4 py-3 text-center num-sm">{{ idx + 1 }}.</td>
-                <td class="px-4 py-3">
-                  <span v-if="item.source_name"
-                    class="inline-block bg-slate-100 mb-1 px-2 rounded-full text-caption">Source: {{ item.source_name }}</span>
-                  <div class="flex items-start gap-1.5">
-                    <span class="text-body-strong">{{ produkName(item.product_id) }}</span>
-                    <Tippy v-if="itemsBasis === 'mixed' || itemsBasis === 'missing'"
-                      :content="item.cogs_basis ? `Basis harga: ${transportBasisLabel(item.cogs_basis)}` : 'Belum ada basis harga (loco/franco)'"
-                      as="span" class="inline-flex mt-0.5 text-danger cursor-help shrink-0">
-                      <Lucide icon="AlertCircle" class="w-4 h-4" />
-                    </Tippy>
-                  </div>
-                  <div v-if="produkSize(item.product_id)" class="text-caption">{{ produkSize(item.product_id) }}</div>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <NumberField v-if="itemsEditable" v-model="item.quantity" :min="0" :decimals="2"
-                    :error="itemFieldError(idx, 'quantity')" />
-                  <template v-else>{{ Number(item.quantity).toLocaleString('id-ID') }}</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <Tippy v-if="itemsEditable && Number(item.harga_price_list) > 0"
-                    :content="`Harga price list: ${formatCurrency(item.harga_price_list)}`" as="div">
-                    <CurrencyField v-model="item.unit_price" :error="itemFieldError(idx, 'unit_price')" />
-                  </Tippy>
-                  <CurrencyField v-else-if="itemsEditable" v-model="item.unit_price"
-                    :error="itemFieldError(idx, 'unit_price')" />
-                  <template v-else>{{ formatCurrency(item.unit_price || 0) }}</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <template v-if="itemTransportPrice(item) !== null">{{ formatCurrency(itemTransportPrice(item) ?? 0)
-                  }}</template>
-                  <span v-else-if="requiresFreshPricing && itemsBasis === 'franco'" class="!text-rose-600 text-caption">
-                    Margin transport belum diisi Logistik
-                  </span>
-                  <template v-else>—</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  {{ itemFinalPrice(item) === null ? '—' : formatCurrency(itemFinalPrice(item) ?? 0) }}
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  {{ itemFinalTotal(item) === null ? '—' : formatCurrency(itemFinalTotal(item) ?? 0) }}
-                </td>
-              </tr>
-              <tr v-if="itemServerError(idx)">
-                <td></td>
-                <td colspan="6" class="px-4 pb-3">
-                  <small class="block input-error-text">{{ itemServerError(idx) }}</small>
-                </td>
-              </tr>
-            </template>
-            <tr v-if="form.items.length === 0">
-              <td colspan="7" class="px-4 py-10 !text-slate-400 text-body text-center">
-                Belum ada item. Klik "Susun Item Penawaran".
-              </td>
-            </tr>
-          </tbody>
-
-          <tfoot v-if="form.items.length" class="bg-slate-50 border-slate-200 border-t">
-            <tr>
-              <td class="px-4 py-3 text-body-strong text-right" colspan="2">Total</td>
-              <td class="px-4 py-3 text-right num-sm">{{ totalQuantity.toLocaleString('id-ID') }}</td>
-              <td class="px-4 py-3" colspan="3"></td>
-              <td class="px-4 py-3 text-right num-sm">{{ dppPreview === null ? '—' : formatCurrency(dppPreview) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <small v-if="serverError('items')" class="block mt-2 input-error-text">{{ serverError('items') }}</small>
-    </CardSection>
-
-    <CardSection title="Pembayaran & Lainnya" description="Metode pembayaran dan detail lainnya" icon="Wallet"
-      icon-class="bg-amber-100 text-amber-600">
-      <div class="gap-4 grid grid-cols-12">
-        <div class="col-span-12 md:col-span-6">
-          <div class="space-y-3 p-4 border border-slate-200 rounded-xl">
-            <div class="gap-4 grid grid-cols-12">
-              <div class="col-span-12" :class="isProenergi ? 'md:col-span-6' : ''">
-                <FormLabel>Tipe Pembayaran
-                  <RequiredAsterisk />
-                </FormLabel>
-                <FormSelect v-model="form.tipe_pembayaran" class="w-full" :class="inputClass('tipe_pembayaran')">
-                  <option value="" disabled>Pilih…</option>
-                  <option value="COD">COD</option>
-                  <option value="CBD">CBD</option>
-                  <option value="TOP 7">TOP 7</option>
-                  <option value="TOP 14">TOP 14</option>
-                  <option v-if="activeBrand === 'tds'" value="TOP 30">TOP 30</option>
-                  <option value="CUSTOM">CUSTOM</option>
-                </FormSelect>
-                <small v-if="fieldError('tipe_pembayaran')" class="block input-error-text">{{
-                  fieldError('tipe_pembayaran')
-                }}</small>
-              </div>
-
-              <div v-if="isProenergi" class="col-span-12 md:col-span-6">
-                <FormLabel>Acuan Pembayaran</FormLabel>
-                <FormSelect v-model="form.acuan_pembayaran" class="w-full">
-                  <option value="" disabled>Pilih…</option>
-                  <option value="After loading">After loading</option>
-                  <option value="Before loading">Before loading</option>
-                  <option value="After unloading">After unloading</option>
-                  <option value="Before unloading">Before unloading</option>
-                  <option value="After invoice received">After invoice received</option>
-                </FormSelect>
-              </div>
-            </div>
-
-            <transition name="fade">
-              <div v-if="form.tipe_pembayaran === 'CUSTOM'"
-                class="bg-slate-50 mt-4 p-4 border border-slate-200 rounded-lg">
-                <h4 class="mb-3 text-overline">Detail Pembayaran Custom</h4>
-                <div class="flex flex-col gap-4">
-                  <div class="">
-                    <FormLabel>Down Payment (%)</FormLabel>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <NumberField class="w-20" v-model="form.dp_persen" placeholder="100" suffix="%" :min="0"
-                        :max="100" :decimals="0" :error="fieldError('dp_persen')" />
-                      <span class="text-body">After</span>
-                      <FormInput v-model="form.dp_keterangan" type="text" class="flex-1 min-w-40"
-                        placeholder="PO / 7 days" />
-                    </div>
-                    <small v-if="fieldError('dp_persen')" class="block input-error-text">{{
-                      fieldError('dp_persen')
-                    }}</small>
-                  </div>
-
-                  <div class="">
-                    <FormLabel>Repayment (%)</FormLabel>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <FormInput v-model="form.repayment_persen" type="text" inputmode="numeric" placeholder="80"
-                        class="w-20 text-right" :class="inputClass('repayment_persen')"
-                        @input="formatNumeric(form, 'repayment_persen', $event)" />
-                      <span class="text-body">% TOP</span>
-                      <FormInput v-model="form.repayment_hari" type="text" inputmode="numeric" placeholder="7"
-                        class="w-20 text-right" @input="formatNumeric(form, 'repayment_hari', $event)" />
-                      <span class="text-body">days</span>
-                    </div>
-                    <small v-if="fieldError('repayment_persen')" class="block input-error-text">{{
-                      fieldError('repayment_persen')
-                    }}</small>
-                  </div>
-                </div>
-                <p class="mt-2 text-caption">Contoh: <b>DP 20% after PO</b>, <b>Repayment 80% TOP 7 days</b>.
-                </p>
-              </div>
-            </transition>
-
-            <div>
-              <FormLabel>Metode Pemesanan</FormLabel>
-              <FormInput v-model="form.order_method" type="text" placeholder="Metode pemesanan…" />
-            </div>
-          </div>
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <div class="space-y-3 p-4 border border-slate-200 rounded-xl">
-            <div class="flex flex-col gap-4">
-              <div>
-                <FormLabel>Toleransi Penyusutan</FormLabel>
-                <div class="relative">
-                  <FormInput v-model="form.toleransi_penyusutan" type="text" inputmode="decimal" placeholder="0"
-                    class="pr-8 text-right" @input="formatDecimalInput(form, 'toleransi_penyusutan', $event)" />
-                  <span class="top-2.5 right-3 absolute text-caption">%</span>
-                </div>
-              </div>
-
-              <div>
-                <FormLabel>Abrasi</FormLabel>
-                <FormInput v-model="form.abrasi" type="text" placeholder="Contoh isian: 0-5% atau sesuai kondisi" />
-              </div>
-
-              <div>
-                <CurrencyField v-model="form.refund" label="Refund" />
-              </div>
-
-              <div>
-                <CurrencyField v-model="form.other_cost" label="Other Cost" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </CardSection>
-
-    <div class="gap-6 grid grid-cols-1">
-      <CardSection title="Catatan & Syarat" description="Informasi tambahan penawaran" icon="StickyNote"
-        icon-class="bg-rose-100 text-rose-600">
-        <div class="space-y-4">
-          <div>
-            <FormLabel>Catatan</FormLabel>
-            <FormTextarea v-model="form.catatan" :rows="3" placeholder="Catatan tambahan…" />
-          </div>
-
-          <div>
-            <FormLabel>Syarat & Ketentuan</FormLabel>
-            <FormTextarea v-model="form.syarat_ketentuan" :rows="5" placeholder="Syarat dan ketentuan…" />
-          </div>
-        </div>
-      </CardSection>
-    </div>
-
-    <ConfirmDialog :open="recalcConfirmOpen" title="Hitung Ulang Harga Transport?"
-      description="Harga transport akan dihitung ulang mengikuti tarif/harga terbaru. Lanjutkan?"
-      confirm-text="Ya, Simpan" icon="Calculator" icon-class="bg-primary/10 text-primary" variant="primary"
-      :loading="loading" @close="recalcConfirmOpen = false" @confirm="confirmRecalculate" />
-
-    <ItemsGeneratorModal :open="itemsModalOpen" :price-period-id="selectedPeriodId"
-      :period-label="selectedPeriodLabelText" :cabangs="cabangs" :produks="produks" :initial-items="form.items"
-      :use-pe="isProenergi" @close="itemsModalOpen = false" @save="onItemsSaved" />
-
-    <FormModal :open="newContactOpen" title="Tambah Kontak Baru"
-      description="Kontak baru ini langsung tersimpan di master data customer." :loading="newContactSaving"
-      :error="newContactError" submit-text="Tambah" submit-icon="PlusCircle" @close="newContactOpen = false"
-      @submit="submitNewContact">
-      <div class="space-y-3">
-        <div>
-          <FormLabel>Nama Lengkap
-            <RequiredAsterisk />
-          </FormLabel>
-          <FormInput v-model="newContactForm.full_name" placeholder="Nama lengkap" />
-        </div>
-        <div>
-          <FormLabel>Posisi/Jabatan</FormLabel>
-          <FormInput v-model="newContactForm.position" placeholder="Contoh: Purchasing Manager" />
-        </div>
-        <div class="gap-3 grid grid-cols-2">
-          <div>
-            <FormLabel>Telepon</FormLabel>
-            <FormInput v-model="newContactForm.phone" placeholder="021-xxxxxxx" />
-          </div>
-          <div>
-            <FormLabel>Mobile</FormLabel>
-            <FormInput v-model="newContactForm.mobile" placeholder="08xx-xxxx-xxxx" />
-          </div>
-        </div>
-        <div>
-          <FormLabel>Email</FormLabel>
-          <FormInput v-model="newContactForm.email" type="email" placeholder="nama@email.com" />
-        </div>
-      </div>
-    </FormModal>
-
-    <template #sidebar>
-      <CardSection title="Ringkasan Harga" description="DPP, PPN, dan total penawaran" icon="Calculator"
-        icon-class="bg-emerald-100 text-emerald-600">
-        <dl class="divide-y divide-slate-100">
-          <div class="flex justify-between items-baseline gap-3 py-2">
-            <dt class="text-body-strong">DPP</dt>
-            <dd class="text-right num-md">{{ dppPreview === null ? '-' : formatCurrency(dppPreview) }}</dd>
-          </div>
-          <div class="flex justify-between items-baseline gap-3 py-2">
-            <dt class="text-body-strong">PPN ({{ formatPercentRate(ppnRate) }})</dt>
-            <dd class="text-right num-md">{{ ppnPreview === null ? '-' : formatCurrency(ppnPreview) }}</dd>
-          </div>
-          <div class="flex justify-between items-baseline gap-3 py-2">
-            <dt class="text-section-title">TOTAL</dt>
-            <dd class="!text-emerald-700 text-lg text-right num-md">{{
-              totalPreview === null ? '-' : formatCurrency(totalPreview) }}</dd>
-          </div>
-        </dl>
-        <p v-if="isEdit && !willRecalculate" class="mt-2 text-caption">Harga transport mengikuti harga tersimpan.</p>
-        <p v-else-if="requiresFreshPricing" class="mt-2 text-caption">
-          Pratinjau. Angka final dihitung server saat disimpan.
-        </p>
-
-        <div class="flex flex-col gap-3 mt-4 pt-4 border-slate-100 border-t">
-          <Button type="submit" variant="primary" class="inline-flex justify-center items-center gap-2"
-            :disabled="loading || isEditingExpiredPeriod">
-            <Lucide v-if="loading" icon="Loader2" class="w-4 h-4 animate-spin" />
-            <Lucide v-else icon="Save" class="w-4 h-4" />
-            {{ isEdit ? 'Update Penawaran' : 'Simpan Penawaran' }}
-          </Button>
-          <Button type="button" variant="outline-secondary" class="inline-flex justify-center items-center gap-2"
-            :disabled="loading" @click="goBack">
-            <Lucide icon="ArrowLeft" class="w-4 h-4" />
-            Batal
-          </Button>
-        </div>
-      </CardSection>
-    </template>
-  </FormPage>
-</template>

@@ -59,7 +59,7 @@ class CustomerLcrController extends Controller
             return response()->json(['message' => 'Site LCR tidak ditemukan untuk customer ini.'], 404);
         }
 
-        $lcrSite->load(['latestDocumentApproval', 'address.province', 'address.regency', 'address.district', 'address.village', 'contact']);
+        $lcrSite->load(['customer:id_customer,company_name', 'latestDocumentApproval', 'address.province', 'address.regency', 'address.district', 'address.village', 'contact', 'photos.documentType']);
 
         return response()->json($this->formatSite($lcrSite));
     }
@@ -355,7 +355,6 @@ class CustomerLcrController extends Controller
             && ($customer->id_user === $user->id || $user->can('customer.viewAny'));
     }
 
-    // key JSON di sini sengaja beda dari nama kolom (latitude_lokasi <- latitude, dst), FE existing udah depend ke nama-nama ini
     private function formatSite(CustomerLcr $site): array
     {
         $cycle = $site->latestDocumentApproval;
@@ -503,6 +502,7 @@ class CustomerLcrController extends Controller
                 'id'          => $photo->id_document,
                 'file_name'   => $photo->file_name,
                 'url'         => $photo->file_path ? Storage::disk('public')->url($photo->file_path) : null,
+                'file_exists' => $photo->fileExists(),
                 'notes'       => $photo->notes,
                 'uploaded_at' => optional($photo->uploaded_at)->toISOString(),
             ];

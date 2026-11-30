@@ -1,5 +1,5 @@
 <template>
-  <ScCard :title="resubmit ? 'Ajukan ulang Sales Confirmation' : 'Ajukan Sales Confirmation'">
+  <CardSection :title="resubmit ? 'Ajukan ulang Sales Confirmation' : 'Ajukan Sales Confirmation'">
     <div class="space-y-4">
       <div>
         <FormLabel htmlFor="sc-admin-summary">Catatan Admin Finance</FormLabel>
@@ -25,7 +25,7 @@
         </Button>
       </div>
     </div>
-  </ScCard>
+  </CardSection>
 </template>
 
 <script setup lang="ts">
@@ -35,8 +35,7 @@ import Button from '@/components/Base/Button'
 import { FormLabel, FormTextarea } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
 import FileUploadField from '@/components/SystemDesign/Form/FileUploadField.vue'
-
-import ScCard from './ScCard.vue'
+import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 
 interface ExistingFile {
   id?: string | number

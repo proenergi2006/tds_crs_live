@@ -1,16 +1,134 @@
+<template>
+  <DataList :min-width="view === 'ceo' ? '1500px' : '1050px'" v-model:search="search" :loading="loading"
+    :empty="filteredRows.length === 0" :colspan="view === 'ceo' ? 10 : 7" :show-footer="true" :paginated="false"
+    :show-toolbar="true" :total="filteredRows.length" :active-filter-count="activeFilterCount"
+    search-placeholder="Cari produk / cabang..." loading-text="Memuat data harga..."
+    empty-description="Tidak ada data harga untuk filter ini.">
+    <template #filters>
+      <div class="space-y-4 p-1">
+        <div>
+          <div class="px-3 pt-1 pb-2 text-overline">Cabang</div>
+          <FormSelect v-model="filterCabang">
+            <option value="">Semua Cabang</option>
+            <option v-for="cabang in cabangs" :key="cabang.id_cabang" :value="cabang.id_cabang">
+              {{ cabang.nama_cabang }}
+            </option>
+          </FormSelect>
+        </div>
+        <div>
+          <div class="px-3 pb-2 text-overline">Produk</div>
+          <FormSelect v-model="filterProduk">
+            <option value="">Semua Produk</option>
+            <option v-for="produk in produks" :key="produk.id_produk" :value="produk.id_produk">
+              {{ produk.nama_produk }}
+              <template v-if="produk.ukuran">
+                ({{ produk.ukuran.nama_ukuran }} {{ produk.ukuran.satuan?.nama_satuan }})
+              </template>
+            </option>
+          </FormSelect>
+        </div>
+        <div class="pt-3 border-slate-100 border-t">
+          <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
+            @click="filterCabang = ''; filterProduk = ''">
+            Clear Filter
+          </Button>
+        </div>
+      </div>
+    </template>
+
+    <template #head-group>
+      <Table.Th rowspan="2" class="w-36 align-middle">Cabang</Table.Th>
+      <Table.Th rowspan="2" class="align-middle">Produk</Table.Th>
+      <Table.Th rowspan="2" class="w-24 text-center align-middle">Basis Jual</Table.Th>
+      <Table.Th rowspan="2" class="w-[150px] text-right align-middle">COGS Material</Table.Th>
+      <Table.Th colspan="2" class="w-[300px] text-center">Price List</Table.Th>
+      <Table.Th v-if="view === 'ceo'" colspan="3" class="w-[450px] text-center">Approval Tier</Table.Th>
+      <Table.Th rowspan="2" class="w-36 text-center align-middle">Aksi</Table.Th>
+    </template>
+
+    <template #head>
+      <Table.Th class="text-right">TDS</Table.Th>
+      <Table.Th class="text-right">PE</Table.Th>
+      <template v-if="view === 'ceo'">
+        <Table.Th class="text-right">Tier I · BM</Table.Th>
+        <Table.Th class="text-right">Tier II · OM</Table.Th>
+        <Table.Th class="text-right">Tier III · CEO</Table.Th>
+      </template>
+    </template>
+
+    <template #body>
+      <template v-for="group in groupedRows" :key="group.branchId">
+        <Table.Tr v-for="(item, idx) in group.items" :key="item.id" class="hover:bg-slate-50 transition">
+          <Table.Td v-if="idx === 0" :rowspan="group.items.length" class="bg-white text-body-strong align-top">
+            <span class="line-clamp-2" :title="group.name">{{ group.name }}</span>
+          </Table.Td>
+
+          <Table.Td class="text-body">
+            <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+              <span class="text-body-strong">{{ item.product?.nama_produk ?? '-' }}</span>
+              <span v-if="item.needs_reverification"
+                class="inline-flex items-center bg-amber-100 px-2 py-0.5 rounded-full text-amber-600 text-caption whitespace-nowrap">
+                Perlu konfirmasi
+              </span>
+            </div>
+            <div v-if="ukuranText(item)" class="mt-0.5 text-caption">Komposisi: {{ ukuranText(item) }}</div>
+          </Table.Td>
+
+          <Table.Td class="text-body text-center capitalize">
+            {{ item.cogs_basis || '-' }}
+          </Table.Td>
+
+          <Table.Td class="w-36 text-body-strong text-right num-sm" :class="zeroClass(item.cogs_material_price)">
+            {{ formatCurrency(item.cogs_material_price) }}
+          </Table.Td>
+
+          <Table.Td class="text-body-strong text-right whitespace-nowrap num-sm" :class="zeroClass(item.price_list)">
+            {{ formatCurrency(item.price_list) }}
+          </Table.Td>
+
+          <Table.Td class="text-body-strong text-right whitespace-nowrap num-sm" :class="zeroClass(item.price_list_pe)">
+            {{ formatCurrency(item.price_list_pe) }}
+          </Table.Td>
+
+          <template v-if="view === 'ceo'">
+            <Table.Td class="text-body-strong text-right whitespace-nowrap num-sm" :class="zeroClass(item.bm_price)">
+              {{ formatCurrency(item.bm_price) }}
+            </Table.Td>
+
+            <Table.Td class="text-body-strong text-right whitespace-nowrap num-sm" :class="zeroClass(item.om_price)">
+              {{ formatCurrency(item.om_price) }}
+            </Table.Td>
+
+            <Table.Td class="text-body-strong text-right whitespace-nowrap num-sm" :class="zeroClass(item.ceo_price)">
+              {{ formatCurrency(item.ceo_price) }}
+            </Table.Td>
+          </template>
+
+          <Table.Td class="text-center">
+            <RowActions v-if="canEdit" :primary="{ label: 'Edit', icon: 'Edit', onClick: () => emit('edit', item.id) }"
+              :actions="rowActions(item)" />
+          </Table.Td>
+        </Table.Tr>
+      </template>
+    </template>
+  </DataList>
+</template>
+
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
-import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
+import { formatCurrency } from '@/utils/format'
 
 type ProductPriceRow = {
   id: number
   branch_id: number
   product_id: number
+  cogs_basis: string | null
   price_list: string | number | null
   price_list_pe: string | number | null
   bm_price: string | number | null
@@ -49,17 +167,10 @@ const emit = defineEmits<{
 const search = ref('')
 const filterCabang = ref<string | number>('')
 const filterProduk = ref<string | number>('')
-const currentPage = ref(1)
-const perPage = ref(10)
 
 const activeFilterCount = computed(() =>
   [filterCabang.value, filterProduk.value].filter(Boolean).length,
 )
-
-function needsAction(row: ProductPriceRow): boolean {
-  const num = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? 0 : Number(v))
-  return num(row.ceo_price) === 0 || num(row.margin_material_amount) === 0 || num(row.price_list) === 0 || !!row.needs_reverification
-}
 
 const filteredRows = computed(() => {
   let rows = props.rows
@@ -80,182 +191,57 @@ const filteredRows = computed(() => {
     rows = rows.filter(r => r.product_id === Number(filterProduk.value))
   }
 
-  return [...rows].sort((a, b) => Number(needsAction(b)) - Number(needsAction(a)))
+  return rows
 })
 
-const totalRecords = computed(() => filteredRows.value.length)
+const groupedRows = computed(() => {
+  const groups = new Map<number, { branchId: number; name: string; items: ProductPriceRow[] }>()
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredRows.value.length / perPage.value)),
-)
+  filteredRows.value.forEach((row) => {
+    const group = groups.get(row.branch_id) ?? {
+      branchId: row.branch_id,
+      name: row.branch?.name ?? '-',
+      items: [],
+    }
 
-const paginatedRows = computed(() => {
-  const start = (currentPage.value - 1) * perPage.value
-  return filteredRows.value.slice(start, start + perPage.value)
+    group.items.push(row)
+    groups.set(row.branch_id, group)
+  })
+
+  return Array.from(groups.values())
 })
 
-watch(
-  [search, filterCabang, filterProduk, perPage, () => props.rows],
-  () => { currentPage.value = 1 },
-)
+function rowActions(item: ProductPriceRow): RowAction[] {
+  const actions: RowAction[] = []
 
-function formatNumber(value: string | number | null | undefined) {
-  if (value === null || value === undefined || value === '') return '-'
-  const num = Number(value)
-  return isNaN(num) ? '-' : 'Rp ' + num.toLocaleString('id-ID')
+  if (props.canConfirm) {
+    actions.push({
+      key: 'confirm',
+      label: 'Konfirmasi harga',
+      icon: 'CheckCircle2',
+      visible: !!item.needs_reverification,
+      loading: props.confirmingId === item.id,
+      onClick: () => emit('confirm', item.id),
+    })
+  }
+
+  if (props.canDelete) {
+    actions.push({ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => emit('delete', item.id) })
+  }
+
+  return actions
 }
+
 
 function zeroClass(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') return ''
   return Number(value) === 0 ? 'text-danger' : ''
 }
 
-function samePriceList(row: ProductPriceRow) {
-  const toNum = (v: string | number | null) => (v === null || v === '' ? null : Number(v))
-  return toNum(row.price_list) === toNum(row.price_list_pe)
-}
-
 function ukuranText(row: ProductPriceRow) {
-  const ukuran = row.product?.ukuran?.nama_ukuran ?? ''
+  const ukuran = row.product?.ukuran?.nama_ukuran?.trim() ?? ''
+  if (ukuran === '' || ukuran === '.') return ''
   const satuan = row.product?.ukuran?.satuan?.nama_satuan ?? ''
   return `${ukuran} ${satuan}`.trim()
 }
 </script>
-
-<template>
-  <DataList v-model:search="search" v-model:per-page="perPage" :loading="loading" :empty="filteredRows.length === 0"
-    :colspan="view === 'ceo' ? 7 : 6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
-    :total-pages="totalPages" :active-filter-count="activeFilterCount" search-placeholder="Cari produk / cabang..."
-    loading-text="Memuat data harga..." empty-description="Tidak ada data harga untuk filter ini."
-    @page-change="(p) => { currentPage = p }">
-    <template #filters>
-      <div class="space-y-4 p-1">
-        <div>
-          <div class="px-3 pt-1 pb-2 text-overline">Cabang</div>
-          <FormSelect v-model="filterCabang">
-            <option value="">Semua Cabang</option>
-            <option v-for="cabang in cabangs" :key="cabang.id_cabang" :value="cabang.id_cabang">
-              {{ cabang.nama_cabang }}
-            </option>
-          </FormSelect>
-        </div>
-        <div>
-          <div class="px-3 pb-2 text-overline">Produk</div>
-          <FormSelect v-model="filterProduk">
-            <option value="">Semua Produk</option>
-            <option v-for="produk in produks" :key="produk.id_produk" :value="produk.id_produk">
-              {{ produk.nama_produk }}
-              <template v-if="produk.ukuran">
-                ({{ produk.ukuran.nama_ukuran }} {{ produk.ukuran.satuan?.nama_satuan }})
-              </template>
-            </option>
-          </FormSelect>
-        </div>
-        <div class="pt-3 border-slate-100 border-t">
-          <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-            @click="filterCabang = ''; filterProduk = ''">
-            Clear Filter
-          </Button>
-        </div>
-      </div>
-    </template>
-
-    <template #head>
-      <Table.Th>Cabang</Table.Th>
-      <Table.Th>Produk</Table.Th>
-      <Table.Th class="text-right">COGS Material</Table.Th>
-      <Table.Th class="text-right">Margin Material</Table.Th>
-      <Table.Th class="text-right">Price List</Table.Th>
-      <Table.Th v-if="view === 'ceo'" class="text-right">Approval Tier</Table.Th>
-      <Table.Th class="text-center">Aksi</Table.Th>
-    </template>
-
-    <template #body>
-      <Table.Tr v-for="item in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
-        <Table.Td class="text-body">
-          {{ item.branch?.name ?? '-' }}
-        </Table.Td>
-
-        <Table.Td class="text-body">
-          <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
-            <span class="text-body-strong">{{ item.product?.nama_produk ?? '-' }}</span>
-            <span v-if="ukuranText(item)"
-              class="inline-block bg-slate-50 px-1.5 py-0.5 border border-slate-300 rounded-md num-sm text-slate-600 text-xs break-words whitespace-normal">
-              {{ ukuranText(item) }}
-            </span>
-            <span v-if="item.needs_reverification"
-              class="inline-flex items-center bg-amber-100 px-2 py-0.5 rounded-full text-caption text-amber-600 whitespace-nowrap">
-              Perlu konfirmasi
-            </span>
-          </div>
-        </Table.Td>
-
-        <Table.Td class="num-sm text-body-strong text-base text-right" :class="zeroClass(item.cogs_material_price)">
-          {{ formatNumber(item.cogs_material_price) }}
-        </Table.Td>
-
-        <Table.Td class="num-sm text-body-strong text-base text-right" :class="zeroClass(item.margin_material_amount)">
-          {{ formatNumber(item.margin_material_amount) }}
-        </Table.Td>
-
-        <Table.Td v-if="samePriceList(item)" class="num-sm text-body-strong text-base text-right"
-          :class="zeroClass(item.price_list)">
-          {{ formatNumber(item.price_list) }}
-        </Table.Td>
-        <Table.Td v-else class="num-sm text-right">
-          <div class="flex justify-between items-baseline gap-3 whitespace-nowrap">
-            <span class="text-caption text-slate-400">TDS</span>
-            <span class="text-body-strong text-base" :class="zeroClass(item.price_list)">{{ formatNumber(item.price_list)
-            }}</span>
-          </div>
-          <div class="flex justify-between items-baseline gap-3 whitespace-nowrap">
-            <span class="text-caption text-slate-400">PE</span>
-            <span class="text-body-strong text-base" :class="zeroClass(item.price_list_pe)">{{
-              formatNumber(item.price_list_pe) }}</span>
-          </div>
-        </Table.Td>
-
-        <template v-if="view === 'ceo'">
-          <Table.Td class="num-sm text-right">
-            <div class="flex justify-between items-baseline gap-3 whitespace-nowrap">
-              <span class="text-caption text-slate-400">Tier I · BM</span>
-              <span class="text-body-strong text-base" :class="zeroClass(item.bm_price)">{{ formatNumber(item.bm_price)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-baseline gap-3 whitespace-nowrap">
-              <span class="text-caption text-slate-400">Tier II · OM</span>
-              <span class="text-body-strong text-base" :class="zeroClass(item.om_price)">{{ formatNumber(item.om_price)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-baseline gap-3 whitespace-nowrap">
-              <span class="text-caption text-slate-400">Tier III · CEO</span>
-              <span class="text-body-strong text-base" :class="zeroClass(item.ceo_price)">{{ formatNumber(item.ceo_price)
-              }}</span>
-            </div>
-          </Table.Td>
-        </template>
-
-        <Table.Td class="text-center">
-          <div class="inline-flex justify-center items-center gap-1.5">
-            <Button v-if="canConfirm && item.needs_reverification" variant="soft-success" rounded
-              class="!shadow-none !p-0 !w-8 !h-8" title="Konfirmasi harga" :disabled="confirmingId === item.id"
-              @click="emit('confirm', item.id)">
-              <Lucide :icon="confirmingId === item.id ? 'Loader2' : 'CheckCircle2'" class="w-4 h-4"
-                :class="{ 'animate-spin': confirmingId === item.id }" />
-            </Button>
-
-            <Button v-if="canEdit" variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Edit"
-              @click="emit('edit', item.id)">
-              <Lucide icon="Edit" class="w-4 h-4" />
-            </Button>
-
-            <Button v-if="canDelete" variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-              @click="emit('delete', item.id)">
-              <Lucide icon="Trash2" class="w-4 h-4" />
-            </Button>
-          </div>
-        </Table.Td>
-      </Table.Tr>
-    </template>
-  </DataList>
-</template>

@@ -9,6 +9,10 @@ use Illuminate\Validation\ValidationException;
 
 class ResolveQuotationVerifierAction
 {
+    public function __construct(private readonly ?float $refundTotalThreshold = null)
+    {
+    }
+
     public function execute(Quotation $quotation): array
     {
         $quotation->loadMissing('items.productPrice', 'items.product');
@@ -37,6 +41,11 @@ class ResolveQuotationVerifierAction
         }
 
         $tier      = PriceTier::highest($itemTiers);
+
+        if ($this->refundTotalThreshold !== null && $quotation->refundTotal() > $this->refundTotalThreshold) {
+            $tier = PriceTier::Tier3;
+        }
+
         $isPolimer = $quotation->isPolimer();
 
         return [

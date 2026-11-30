@@ -1,5 +1,5 @@
 <template>
-  <ScCard title="Catatan Admin Finance">
+  <CardSection title="Catatan Admin Finance">
     <template v-if="author" #action>
       <span class="text-caption">{{ author }}</span>
     </template>
@@ -9,14 +9,14 @@
 
       <ScFileRow v-for="file in attachments" :key="file.path" :name="adminAttachmentName(file)" :url="file.url" />
     </div>
-  </ScCard>
+  </CardSection>
 </template>
 
 <script setup lang="ts">
+import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import type { SalesConfirmationAdminAttachment } from '@/types'
 
 import { adminAttachmentName } from '../adminSubmission'
-import ScCard from './ScCard.vue'
 import ScFileRow from './ScFileRow.vue'
 
 defineProps<{

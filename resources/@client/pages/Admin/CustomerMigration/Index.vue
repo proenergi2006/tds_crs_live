@@ -164,8 +164,11 @@ async function confirmMigrate() {
       <PageHeader title="Migrasi Kepemilikan Customer"
         description="Pindahkan kepemilikan customer dari satu marketing/pemilik ke marketing/pemilik lain, bisa sekaligus banyak customer." />
 
-      <CardSection title="Pilih Marketing/Pemilik Lama" icon="UserCog"
-        description="Cari marketing/pemilik yang customer-nya ingin dipindahkan.">
+      <CardSection title="Pilih Marketing/Pemilik Lama">
+        <template #meta>
+          <span class="text-caption">Cari marketing/pemilik yang customer-nya ingin dipindahkan.</span>
+        </template>
+
         <div class="max-w-md">
           <FormLabel for="from-user">Marketing/Pemilik Lama</FormLabel>
           <TomSelect id="from-user" v-model="selectedFromUserId" class="w-full"
@@ -177,9 +180,12 @@ async function confirmMigrate() {
         </div>
       </CardSection>
 
-      <CardSection v-if="selectedFromUserId" title="Customer Milik Marketing Ini" icon="Building2"
-        :description="`Customer aktif yang saat ini dimiliki oleh ${fromUser?.name ?? '-'}.`"
-        content-class="!px-0 !pb-0">
+      <CardSection v-if="selectedFromUserId" title="Customer Milik Marketing Ini"
+        flush>
+        <template #meta>
+          <span class="text-caption">Customer aktif yang saat ini dimiliki oleh {{ fromUser?.name ?? '-' }}.</span>
+        </template>
+
         <template #action>
           <Button variant="primary" class="inline-flex items-center gap-2" :disabled="selectedCount === 0"
             @click="openMigrateModal">

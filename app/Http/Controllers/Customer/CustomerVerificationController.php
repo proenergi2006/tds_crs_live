@@ -21,6 +21,7 @@ use App\Models\CustomerLcr;
 use App\Models\CustomerVerification;
 use App\Models\Quotation;
 use App\Models\User;
+use App\Queries\CustomerVerificationQueueQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -153,7 +154,7 @@ class CustomerVerificationController extends Controller
         ]);
     }
 
-    public function reviewIndex(Request $request): \Illuminate\Http\JsonResponse
+    public function reviewIndex(Request $request, CustomerVerificationQueueQuery $queue): \Illuminate\Http\JsonResponse
     {
         $user = $request->user();
 
@@ -162,70 +163,47 @@ class CustomerVerificationController extends Controller
         }
 
         $request->validate([
-            'status'   => 'nullable|in:in_review,approved,rejected',
-            'search'   => 'nullable|string',
-            'per_page' => 'nullable|integer|min:1',
+            'tab'          => 'nullable|in:needs_action,all',
+            'search'       => 'nullable|string',
+            'per_page'     => 'nullable|integer|min:1',
+            'with_summary' => 'boolean',
         ]);
 
-        $status  = CustomerVerificationStatus::from($request->query('status', CustomerVerificationStatus::InReview->value));
+        $tab     = $request->query('tab', 'needs_action');
         $search  = trim((string) $request->query('search', ''));
         $perPage = min((int) $request->query('per_page', 25), 100);
 
-        $rows = $this->scopedVerificationQuery($user)
-            ->where('status', $status)
-            ->with(['customer:id_customer,customer_code,company_name', 'submittedBy:id,name', 'reviewedBy:id,name'])
-            ->when($search !== '', function (Builder $query) use ($search) {
-                $query->whereHas('customer', function (Builder $customerQuery) use ($search) {
-                    $customerQuery->where('company_name', 'ilike', "%{$search}%")
-                        ->orWhere('customer_code', 'ilike', "%{$search}%");
-                });
-            })
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id_verification')
-            ->paginate($perPage);
+        $rows = $queue->paginate($this->scopedVerificationQuery($user), $tab, $search, $perPage);
+
+        $meta = [
+            'current_page' => $rows->currentPage(),
+            'last_page'    => $rows->lastPage(),
+            'total'        => $rows->total(),
+            'per_page'     => $rows->perPage(),
+        ];
+
+        if ($request->boolean('with_summary')) {
+            $meta['summary'] = $queue->summary($this->scopedVerificationQuery($user));
+        }
 
         return response()->json([
             'data' => $rows->getCollection()
                 ->map(fn(CustomerVerification $verification) => $this->formatQueueRow($verification))
                 ->values(),
-            'meta' => [
-                'current_page' => $rows->currentPage(),
-                'last_page'    => $rows->lastPage(),
-                'total'        => $rows->total(),
-                'per_page'     => $rows->perPage(),
-            ],
+            'meta' => $meta,
         ]);
     }
 
-    public function reviewStats(Request $request): \Illuminate\Http\JsonResponse
-    {
-        $user = $request->user();
-
-        if ($user->cant('verification.customer') && $user->cant('customer.manage')) {
-            return response()->json(['message' => 'Forbidden'], 403);
-        }
-
-        return response()->json([
-            'in_review' => $this->scopedVerificationQuery($user)->where('status', CustomerVerificationStatus::InReview)->count(),
-            'approved'  => $this->scopedVerificationQuery($user)->where('status', CustomerVerificationStatus::Approved)->count(),
-            'rejected'  => $this->scopedVerificationQuery($user)->where('status', CustomerVerificationStatus::Rejected)->count(),
-        ]);
-    }
-
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
-    public function reviewShow(Request $request, CustomerVerification $id, EvaluateCustomerTabCompletenessAction $evaluateTabCompleteness): \Illuminate\Http\JsonResponse
-    {
-        $user = $request->user();
-
-        $cv = $id;
+    public function reviewShow(
+        Request $request,
+        CustomerVerification $customerVerification,
+        EvaluateCustomerTabCompletenessAction $evaluateTabCompleteness
+    ): \Illuminate\Http\JsonResponse {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
         $cv->load(['customer', 'submittedBy:id,name', 'reviewedBy:id,name']);
 
-        $allowed = $user->can('verification.customer')
-            || $user->can('customer.viewAny')
-            || ($user->can('customer.viewOwn') && $this->verificationOwnerId($cv) === $user->id);
-
-        if (!$allowed) {
+        if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
@@ -237,6 +215,7 @@ class CustomerVerificationController extends Controller
             'payment',
             'contacts',
             'documents.documentType',
+            'user:id,name',
         ]);
 
         $headOffice = $cv->customer->addresses->firstWhere('address_type', CustomerAddressType::HeadOffice);
@@ -289,10 +268,40 @@ class CustomerVerificationController extends Controller
         ]);
     }
 
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
-    public function dataCustomerDocument(Request $request, CustomerVerification $id, GenerateCustomerDataDocumentAction $action)
+    public function reviewHistory(Request $request, CustomerVerification $customerVerification): \Illuminate\Http\JsonResponse
     {
-        $cv = $id;
+        abort_unless($customerVerification->customer, 404);
+
+        if (!$this->canAccessVerificationDocument($request->user(), $customerVerification)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
+        $cycles = CustomerVerification::query()
+            ->where('id_customer', $customerVerification->id_customer)
+            ->with(['submittedBy:id,name', 'reviewedBy:id,name'])
+            ->orderByDesc('id_verification')
+            ->get();
+
+        $customer = $customerVerification->customer;
+
+        return response()->json([
+            'customer' => [
+                'id_customer'   => $customer->id_customer,
+                'company_name'  => $customer->company_name,
+                'customer_code' => $customer->customer_code,
+            ],
+            'data' => $cycles
+                ->map(fn(CustomerVerification $verification) => $this->formatHistoryRow($verification))
+                ->values(),
+        ]);
+    }
+
+    public function dataCustomerDocument(
+        Request $request,
+        CustomerVerification $customerVerification,
+        GenerateCustomerDataDocumentAction $action
+    ): \Symfony\Component\HttpFoundation\Response {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
 
         if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
@@ -314,10 +323,12 @@ class CustomerVerificationController extends Controller
         return $pdf->stream("Data-Customer-{$safeName}-{$cv->id_verification}.pdf");
     }
 
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
-    public function salesReviewDocument(Request $request, CustomerVerification $id, GenerateCustomerSalesReviewDocumentAction $action)
-    {
-        $cv = $id;
+    public function salesReviewDocument(
+        Request $request,
+        CustomerVerification $customerVerification,
+        GenerateCustomerSalesReviewDocumentAction $action
+    ): \Symfony\Component\HttpFoundation\Response {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
 
         if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
@@ -339,10 +350,12 @@ class CustomerVerificationController extends Controller
         return $pdf->stream("Sales-Review-{$safeName}-{$cv->id_verification}.pdf");
     }
 
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
-    public function creditApplicationDocument(Request $request, CustomerVerification $id, GenerateCustomerCreditApplicationDocumentAction $action)
-    {
-        $cv = $id;
+    public function creditApplicationDocument(
+        Request $request,
+        CustomerVerification $customerVerification,
+        GenerateCustomerCreditApplicationDocumentAction $action
+    ): \Symfony\Component\HttpFoundation\Response {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
 
         if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
@@ -364,10 +377,12 @@ class CustomerVerificationController extends Controller
         return $pdf->stream("Credit-Application-{$safeName}-{$cv->id_verification}.pdf");
     }
 
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
-    public function lcrDocument(Request $request, CustomerVerification $id, GenerateCustomerLcrDocumentAction $action)
-    {
-        $cv = $id;
+    public function lcrDocument(
+        Request $request,
+        CustomerVerification $customerVerification,
+        GenerateCustomerLcrDocumentAction $action
+    ): \Symfony\Component\HttpFoundation\Response {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
 
         if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
@@ -389,17 +404,16 @@ class CustomerVerificationController extends Controller
         return $pdf->stream("LCR-{$safeName}-{$cv->id_verification}.pdf");
     }
 
-    // route literal {id} (bukan apiResource): argumen harus tetap bernama $id agar implicit binding model jalan
     public function bulkDocument(
         Request $request,
-        CustomerVerification $id,
+        CustomerVerification $customerVerification,
         GenerateCustomerDataDocumentAction $dataDocumentAction,
         GenerateCustomerSalesReviewDocumentAction $salesReviewAction,
         GenerateCustomerCreditApplicationDocumentAction $creditApplicationAction,
         GenerateCustomerLcrDocumentAction $lcrAction,
-        MergeCustomerDocumentsAction $mergeAction,
-    ) {
-        $cv = $id;
+        MergeCustomerDocumentsAction $mergeAction
+    ): \Symfony\Component\HttpFoundation\Response {
+        $cv = $customerVerification;
         abort_unless($cv->customer, 404);
 
         if (!$this->canAccessVerificationDocument($request->user(), $cv)) {
@@ -483,6 +497,31 @@ class CustomerVerificationController extends Controller
                 'id'   => $verification->reviewedBy->id,
                 'name' => $verification->reviewedBy->name,
             ] : null,
+        ];
+    }
+
+    private function formatHistoryRow(CustomerVerification $verification): array
+    {
+        return [
+            'id_verification' => $verification->id_verification,
+            'status'          => $verification->status->value,
+            'status_label'    => $verification->status->label(),
+            'is_scheduled'    => $verification->is_scheduled,
+            'submitted_at'    => $verification->submitted_at,
+            'submitted_by'    => $verification->submittedBy ? [
+                'id'   => $verification->submittedBy->id,
+                'name' => $verification->submittedBy->name,
+            ] : null,
+            'reviewed_at' => $verification->reviewed_at,
+            'reviewed_by' => $verification->reviewedBy ? [
+                'id'   => $verification->reviewedBy->id,
+                'name' => $verification->reviewedBy->name,
+            ] : null,
+            'reject_note'              => $verification->reject_note,
+            'requested_limit_snapshot' => $verification->requested_limit_snapshot,
+            'requested_top_snapshot'   => $verification->requested_top_snapshot,
+            'approved_limit'           => $verification->approved_limit,
+            'approved_top'             => $verification->approved_top,
         ];
     }
 

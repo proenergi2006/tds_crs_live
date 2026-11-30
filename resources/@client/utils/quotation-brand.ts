@@ -12,6 +12,13 @@ export const QUOTATION_BRAND_FILTER_OPTIONS: readonly { value: QuotationBrand | 
   { value: 'proenergi', label: 'Proenergi' },
 ]
 
+export const PO_CUSTOMER_VIEW_ANY_PERMISSIONS = ['po-customer.viewAny', 'po-customer.proenergi.viewAny'] as const
+
+export function brandLabel(brand: QuotationBrand | null | undefined): string {
+  if (!brand) return '-'
+  return QUOTATION_BRAND_FILTER_OPTIONS.find((option) => option.value === brand)?.label ?? '-'
+}
+
 const PERMISSION_PREFIX: Record<QuotationBrand, string> = {
   tds: 'quotation',
   proenergi: 'quotation.proenergi',
@@ -23,6 +30,10 @@ export function quotationPermission(brand: QuotationBrand, ability: QuotationAbi
 
 export function quotationPermissionsForAllBrands(ability: QuotationAbility): string[] {
   return QUOTATION_BRANDS.map((brand) => quotationPermission(brand, ability))
+}
+
+export function poCustomerViewPermissions(): string[] {
+  return [...PO_CUSTOMER_VIEW_ANY_PERMISSIONS, ...quotationPermissionsForAllBrands('manage'), 'sales-confirmation.manage']
 }
 
 export function canManageQuotationBrand(can: PermissionCheck, brand: QuotationBrand): boolean {

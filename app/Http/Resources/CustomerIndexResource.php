@@ -11,6 +11,7 @@ class CustomerIndexResource extends JsonResource
     {
         return [
             'id_customer' => $this->id_customer,
+            'id_user' => $this->id_user,
             'customer_code' => $this->customer_code,
             'company_name' => $this->company_name,
             'customer_type' => $this->customer_type,
@@ -31,10 +32,13 @@ class CustomerIndexResource extends JsonResource
             'company_address' => $this->headOfficeAddress?->address_line,
 
             'quotation_count' => $this->quotation_count,
+            'po_customer_count' => $this->po_customer_count ?? 0,
             'has_lcr' => $this->has_lcr,
             'verification_badge' => $this->verification_badge,
 
             'created_at' => $this->created_at,
+
+            'tab_status' => $this->when(isset($this->tab_status), fn () => $this->tab_status),
         ];
     }
 }

@@ -1,476 +1,422 @@
+<template>
+  <div @focusin="emit('focus-section')" @focusout="emit('blur-section')">
+    <CardSection title="Addresses" description="Alamat Head Office & alamat NPWP terdaftar." :collapsible="!isReadMode"
+      :open="open" @update:open="emit('update:open', $event)">
+      <template v-if="!isReadMode" #action>
+        <div class="flex items-center gap-1.5">
+          <span v-if="dirty" class="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-caption !text-amber-700">Diubah</span>
+          <span v-if="errorCount > 0" class="whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-caption !text-rose-700">
+            {{ errorCount }} error
+          </span>
+          <Button v-if="dirty" type="button" variant="outline-secondary" class="!h-7 !w-7 !p-0 !shadow-none"
+            title="Urungkan perubahan" @click="emit('reset')">
+            <Lucide icon="Undo2" class="h-4 w-4" />
+          </Button>
+        </div>
+      </template>
+
+      <div v-if="draft && !isReadMode" class="[container-type:inline-size]">
+        <div class="grid grid-cols-1 gap-x-6 gap-y-5 [@container(min-width:720px)]:grid-cols-2">
+          <div v-for="block in blocks" :key="block.key" class="min-w-0 [container-type:inline-size]">
+            <div class="flex flex-col gap-3">
+              <div class="flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span class="text-overline whitespace-nowrap !text-slate-500">{{ block.title }}</span>
+                <span class="h-px min-w-4 flex-1 bg-slate-200"></span>
+                <FormCheck v-if="block.key === 'npwp'">
+                  <FormCheck.Input id="npwp-same-as-head-office" type="checkbox" :model-value="sameAsHeadOffice"
+                    :disabled="sameAsDisabled"
+                    @update:model-value="onSameAsHeadOfficeChange($event as unknown as boolean)" />
+                  <FormCheck.Label htmlFor="npwp-same-as-head-office">Sama dengan alamat Head Office</FormCheck.Label>
+                </FormCheck>
+              </div>
+
+              <p v-if="block.key === 'npwp' && sameAsDisabled" class="text-caption !text-amber-600">
+                Alamat Head Office belum diisi. Isi alamat Head Office terlebih dahulu untuk menggunakan opsi ini.
+              </p>
+
+              <div v-if="block.key === 'head_office' || !sameAsHeadOffice"
+                class="grid grid-cols-1 gap-x-4 gap-y-3 [@container(min-width:560px)]:grid-cols-2">
+                <CustomerFormField label="Alamat" full :for-id="`address-${block.key}-address-line`" :errors="[fieldError(block.key, 'address_line')]">
+                  <FormTextarea v-if="open" :id="`address-${block.key}-address-line`" :model-value="draft[block.key].address_line" rows="2" auto-resize
+                    @update:model-value="onTextFieldInput(block.key, 'address_line', $event as string)"
+                    :class="fieldError(block.key, 'address_line') ? 'input-error' : ''"
+                    placeholder="Nama jalan, nomor, gedung, lantai, dst." />
+                </CustomerFormField>
+
+                <CustomerFormField label="Provinsi" :errors="[fieldError(block.key, 'province_id')]">
+                  <TomSelect :model-value="draft[block.key].province_id" class="w-full"
+                    @update:model-value="onProvinceChange(block.key, $event as string)">
+                    <option value="">Cari Provinsi</option>
+                    <option v-for="p in regions[block.key].provinces.value" :key="p.id" :value="p.id">{{ p.name }}</option>
+                  </TomSelect>
+                </CustomerFormField>
+
+                <CustomerFormField label="Kota/Kabupaten" :errors="[fieldError(block.key, 'regency_id')]">
+                  <TomSelect :key="String(!!draft[block.key].province_id)" :model-value="draft[block.key].regency_id"
+                    class="w-full" :disabled="!draft[block.key].province_id"
+                    @update:model-value="onRegencyChange(block.key, $event as string)">
+                    <option value="">
+                      {{ draft[block.key].province_id ? 'Cari Kabupaten/Kota' : '-- Pilih Provinsi dulu --' }}
+                    </option>
+                    <option v-for="k in regions[block.key].regencies.value" :key="k.id" :value="k.id">{{ k.name }}</option>
+                  </TomSelect>
+                </CustomerFormField>
+
+                <CustomerFormField label="Kecamatan" :errors="[fieldError(block.key, 'district_id')]">
+                  <TomSelect :key="String(!!draft[block.key].regency_id)" :model-value="draft[block.key].district_id"
+                    class="w-full" :disabled="!draft[block.key].regency_id"
+                    @update:model-value="onDistrictChange(block.key, $event as string)">
+                    <option value="">
+                      {{ draft[block.key].regency_id ? 'Cari Kecamatan' : '-- Pilih Kabupaten/Kota dulu --' }}
+                    </option>
+                    <option v-for="d in regions[block.key].districts.value" :key="d.id" :value="d.id">{{ d.name }}</option>
+                  </TomSelect>
+                </CustomerFormField>
+
+                <CustomerFormField label="Kelurahan" :errors="[fieldError(block.key, 'village_id')]">
+                  <TomSelect :key="String(!!draft[block.key].district_id)" :model-value="draft[block.key].village_id"
+                    class="w-full" :disabled="!draft[block.key].district_id"
+                    @update:model-value="onVillageChange(block.key, $event as string)">
+                    <option value="">
+                      {{ draft[block.key].district_id ? 'Cari Kelurahan/Desa' : '-- Pilih Kecamatan dulu --' }}
+                    </option>
+                    <option v-for="v in regions[block.key].villages.value" :key="v.id" :value="v.id">{{ v.name }}</option>
+                  </TomSelect>
+                </CustomerFormField>
+
+                <CustomerFormField label="Kode Pos" :for-id="`address-${block.key}-postal-code`" :errors="[fieldError(block.key, 'postal_code')]">
+                  <FormInput :id="`address-${block.key}-postal-code`" :model-value="draft[block.key].postal_code" placeholder="cth. 40111"
+                    @update:model-value="onTextFieldInput(block.key, 'postal_code', $event as string)"
+                    :class="fieldError(block.key, 'postal_code') ? 'input-error' : ''" />
+                </CustomerFormField>
+              </div>
+
+              <div v-else class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5">
+                <p class="text-body-strong">Mengikuti alamat Head Office</p>
+                <p v-if="headOfficeSummary" class="mt-0.5 line-clamp-2 text-caption">{{ headOfficeSummary }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <DetailList v-else :items="addressRows" :columns="1" collapse-empty />
+    </CardSection>
+  </div>
+</template>
+
 <script setup lang="ts">
-import { reactive, ref, computed, watch } from 'vue'
-import axios from 'axios'
+import { computed, ref, watch } from 'vue'
 
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import TomSelect from '@/components/Base/TomSelect'
 import { FormCheck, FormInput, FormTextarea } from '@/components/Base/Form'
+import DetailList from '@/components/SystemDesign/Data/DetailList.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useRegionCascade } from '@/composables/useRegionCascade'
+import { useRegionCascade, type RegionOption } from '@/composables/useRegionCascade'
+import { buildDraftFromCustomer, formatDocumentAddress } from '@/utils/customer-document'
+import type { CustomerAddressDraft } from '@/types'
 
-const props = withDefaults(defineProps<{
+import CustomerFormField from './CustomerFormField.vue'
+
+type AddressBlock = 'head_office' | 'npwp'
+
+const props = defineProps<{
+  draft: { head_office: CustomerAddressDraft; npwp: CustomerAddressDraft } | null
   customer: any
-  idCustomer: number
-  readonly?: boolean
-}>(), {
-  readonly: false,
+  readonly: boolean
+  open: boolean
+  dirty: boolean
+  errors: Record<string, string>
+  errorCount: number
+  revision: number
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:open', value: boolean): void
+  (e: 'reset'): void
+  (e: 'focus-section'): void
+  (e: 'blur-section'): void
+}>()
+
+const regions = {
+  head_office: useRegionCascade(),
+  npwp: useRegionCascade(),
+}
+
+const blocks: { key: AddressBlock; title: string }[] = [
+  { key: 'head_office', title: 'Head Office' },
+  { key: 'npwp', title: 'NPWP' },
+]
+
+const sameAddressFields = [
+  'address_line',
+  'province_id',
+  'regency_id',
+  'district_id',
+  'village_id',
+  'postal_code',
+  'province_name',
+  'regency_name',
+  'district_name',
+  'village_name',
+] as const satisfies readonly (keyof CustomerAddressDraft)[]
+
+const sameAsHeadOffice = ref(deriveSameAsHeadOffice())
+const hydratingCount = ref(0)
+const hydratedOnce = ref(false)
+const provincesLoaded = ref(false)
+const loadedKeys = {
+  head_office: { province_id: '', regency_id: '', district_id: '' },
+  npwp: { province_id: '', regency_id: '', district_id: '' },
+}
+const hydrateRuns: Record<AddressBlock, number> = { head_office: 0, npwp: 0 }
+let provincesPromise: Promise<void> | null = null
+
+const isReadMode = computed(() => props.readonly || !props.draft)
+
+const isHydrating = computed(() => hydratingCount.value > 0)
+
+const hasHeadOfficeAddress = computed(() => {
+  const headOffice = props.draft?.head_office
+  if (!headOffice) return false
+  return !!(headOffice.address_line.trim() || headOffice.province_id)
 })
 
-const emit = defineEmits<{ (e: 'updated'): void }>()
+const sameAsDisabled = computed(() => !hasHeadOfficeAddress.value && !sameAsHeadOffice.value)
 
-const { success, error: notifyError } = useNotification()
+const headOfficeSummary = computed(() => formatDocumentAddress(props.draft?.head_office ?? null))
 
-function regionName(item: { name?: string } | null | undefined): string | null {
-  return item?.name ?? null
-}
+const savedAddress = computed(() => buildDraftFromCustomer(props.customer).address)
 
-function formatAddressRegionLine(region: {
-  province?: { name?: string } | null
-  regency?: { name?: string } | null
-  district?: { name?: string } | null
-  village?: { name?: string } | null
-  postal_code?: string | null
-}): string {
-  const parts = [
-    regionName(region.village),
-    regionName(region.district),
-    regionName(region.regency),
-    regionName(region.province),
-  ].filter(Boolean)
-  const regionLine = parts.join(', ')
-  if (!region.postal_code) return regionLine
-  return regionLine ? `${regionLine} ${region.postal_code}` : region.postal_code
-}
+const addressRows = computed(() => [
+  { label: 'Head Office', value: formatDocumentAddress(savedAddress.value.head_office) || null },
+  { label: 'NPWP', value: formatDocumentAddress(savedAddress.value.npwp) || null },
+])
 
-function resolveErrorMessage(e: any, fallback: string): string {
-  if (e.response?.status === 422) {
-    const errors = e.response?.data?.errors || {}
-    return (Object.values(errors)[0] as string[] | undefined)?.[0] ?? 'Periksa kembali input Anda.'
-  }
-  return e.response?.data?.message ?? fallback
-}
-
-const npwpAddressRecord = computed(() =>
-  (props.customer?.addresses || []).find((a: any) => a.address_type === 'registered_npwp') || {},
+watch(
+  [() => props.open, isReadMode],
+  ([isOpen, readMode]) => {
+    if (isOpen && !readMode && !hydratedOnce.value) {
+      hydratedOnce.value = true
+      hydrateAll()
+    }
+  },
+  { immediate: true },
 )
-const npwpAddressLine1 = computed(() => npwpAddressRecord.value.address_line || '')
-const npwpAddressLine2 = computed(() => formatAddressRegionLine(npwpAddressRecord.value))
-const hasNpwpAddress = computed(() => !!(npwpAddressLine1.value || npwpAddressLine2.value))
 
-const headOfficeAddressLine1 = computed(() => props.customer?.company_address || '')
-const headOfficeAddressLine2 = computed(() => formatAddressRegionLine(props.customer || {}))
-const hasHeadOfficeAddress = computed(() => !!(headOfficeAddressLine1.value || headOfficeAddressLine2.value))
-
-const headOfficeFormOpen = ref(false)
-const savingHeadOffice = ref(false)
-const isHydratingHeadOfficeRegion = ref(false)
-const headOfficeRegion = useRegionCascade()
-const headOfficeForm = reactive({
-  address_line: '',
-  province_id: '',
-  regency_id: '',
-  district_id: '',
-  village_id: '',
-  postal_code: '',
+watch(() => props.revision, () => {
+  sameAsHeadOffice.value = deriveSameAsHeadOffice()
+  if (hydratedOnce.value) rehydrateStaleBlocks()
 })
 
-watch(() => headOfficeForm.province_id, async (newProv) => {
-  if (isHydratingHeadOfficeRegion.value) return
-  headOfficeForm.regency_id = ''
-  headOfficeForm.district_id = ''
-  headOfficeForm.village_id = ''
-  await headOfficeRegion.fetchRegencies(newProv || null)
-})
-watch(() => headOfficeForm.regency_id, async (newRegency) => {
-  if (isHydratingHeadOfficeRegion.value) return
-  headOfficeForm.district_id = ''
-  headOfficeForm.village_id = ''
-  await headOfficeRegion.fetchDistricts(newRegency || null)
-})
-watch(() => headOfficeForm.district_id, async (newDistrict) => {
-  if (isHydratingHeadOfficeRegion.value) return
-  headOfficeForm.village_id = ''
-  await headOfficeRegion.fetchVillages(newDistrict || null)
-})
-watch(() => headOfficeForm.village_id, (newVillage) => {
-  if (isHydratingHeadOfficeRegion.value || !newVillage) return
-  const matched = headOfficeRegion.villages.value.find(v => v.id === newVillage)
-  if (matched?.postal_code) headOfficeForm.postal_code = matched.postal_code
+watch(() => !!props.draft, () => {
+  sameAsHeadOffice.value = deriveSameAsHeadOffice()
 })
 
-async function startEditHeadOffice() {
-  if (props.readonly) return
+function ensureProvincesLoaded(): Promise<void> {
+  if (provincesLoaded.value) return Promise.resolve()
 
-  const cust = props.customer || {}
-  isHydratingHeadOfficeRegion.value = true
-  try {
-    await headOfficeRegion.fetchProvinces()
-    headOfficeForm.address_line = cust.company_address ?? ''
-    headOfficeForm.postal_code = cust.postal_code ?? ''
-    headOfficeForm.province_id = cust.province_id ? String(cust.province_id) : ''
-    headOfficeForm.regency_id = ''
-    headOfficeForm.district_id = ''
-    headOfficeForm.village_id = ''
-    if (headOfficeForm.province_id) {
-      await headOfficeRegion.fetchRegencies(headOfficeForm.province_id)
-      headOfficeForm.regency_id = cust.regency_id ? String(cust.regency_id) : ''
-      if (headOfficeForm.regency_id) {
-        await headOfficeRegion.fetchDistricts(headOfficeForm.regency_id)
-        headOfficeForm.district_id = cust.district_id ? String(cust.district_id) : ''
-        if (headOfficeForm.district_id) {
-          await headOfficeRegion.fetchVillages(headOfficeForm.district_id)
-          headOfficeForm.village_id = cust.village_id ? String(cust.village_id) : ''
-        }
+  if (!provincesPromise) {
+    provincesPromise = (async () => {
+      try {
+        await regions.head_office.fetchProvinces()
+        regions.npwp.provinces.value = [...regions.head_office.provinces.value]
+        provincesLoaded.value = regions.head_office.provinces.value.length > 0
+      } finally {
+        provincesPromise = null
       }
-    }
-  } finally {
-    isHydratingHeadOfficeRegion.value = false
+    })()
   }
-  headOfficeFormOpen.value = true
+
+  return provincesPromise
 }
 
-function cancelEditHeadOffice() {
-  headOfficeFormOpen.value = false
+function rehydrateStaleBlocks(): void {
+  const staleBlocks = blocks
+    .map(block => block.key)
+    .filter(key => !(key === 'npwp' && sameAsHeadOffice.value) && isBlockStale(key))
+  if (staleBlocks.length === 0) return
+
+  hydratingCount.value++
+  ensureProvincesLoaded()
+    .then(() => Promise.all(staleBlocks.map(hydrateBlock)))
+    .finally(() => {
+      hydratingCount.value--
+    })
 }
 
-async function submitHeadOfficeForm() {
-  if (props.readonly) return
-
-  savingHeadOffice.value = true
+async function hydrateAll(): Promise<void> {
+  hydratingCount.value++
   try {
-    await axios.put(`/api/customers/${props.idCustomer}/addresses/head_office`, { ...headOfficeForm })
-    headOfficeFormOpen.value = false
-    success('Berhasil', 'Alamat Head Office berhasil diperbarui.')
-    emit('updated')
-  } catch (e: any) {
-    notifyError('Gagal', resolveErrorMessage(e, 'Gagal memperbarui Alamat Head Office.'))
+    await ensureProvincesLoaded()
+    await Promise.all([hydrateBlock('head_office'), hydrateBlock('npwp')])
   } finally {
-    savingHeadOffice.value = false
+    hydratingCount.value--
   }
 }
 
-const npwpFormOpen = ref(false)
-const savingNpwp = ref(false)
-const isHydratingNpwpRegion = ref(false)
-const npwpRegion = useRegionCascade()
-const npwpForm = reactive({
-  address_line: '',
-  province_id: '',
-  regency_id: '',
-  district_id: '',
-  village_id: '',
-  postal_code: '',
-})
-const npwpSameAsHeadOffice = ref(false)
+async function hydrateBlock(block: AddressBlock): Promise<void> {
+  const current = props.draft?.[block]
+  if (!current) return
 
-watch(() => npwpForm.province_id, async (newProv) => {
-  if (isHydratingNpwpRegion.value) return
-  npwpForm.regency_id = ''
-  npwpForm.district_id = ''
-  npwpForm.village_id = ''
-  await npwpRegion.fetchRegencies(newProv || null)
-})
-watch(() => npwpForm.regency_id, async (newRegency) => {
-  if (isHydratingNpwpRegion.value) return
-  npwpForm.district_id = ''
-  npwpForm.village_id = ''
-  await npwpRegion.fetchDistricts(newRegency || null)
-})
-watch(() => npwpForm.district_id, async (newDistrict) => {
-  if (isHydratingNpwpRegion.value) return
-  npwpForm.village_id = ''
-  await npwpRegion.fetchVillages(newDistrict || null)
-})
-watch(() => npwpForm.village_id, (newVillage) => {
-  if (isHydratingNpwpRegion.value || !newVillage) return
-  const matched = npwpRegion.villages.value.find(v => v.id === newVillage)
-  if (matched?.postal_code) npwpForm.postal_code = matched.postal_code
-})
+  const { province_id, regency_id, district_id } = current
+  const region = regions[block]
+  const run = ++hydrateRuns[block]
 
-async function copyHeadOfficeAddressToNpwp() {
-  const cust = props.customer || {}
-  isHydratingNpwpRegion.value = true
+  hydratingCount.value++
   try {
-    npwpForm.address_line = cust.company_address ?? ''
-    npwpForm.postal_code = cust.postal_code ?? ''
-    npwpForm.province_id = cust.province_id ? String(cust.province_id) : ''
-    npwpForm.regency_id = ''
-    npwpForm.district_id = ''
-    npwpForm.village_id = ''
-    if (npwpForm.province_id) {
-      await npwpRegion.fetchRegencies(npwpForm.province_id)
-      npwpForm.regency_id = cust.regency_id ? String(cust.regency_id) : ''
-      if (npwpForm.regency_id) {
-        await npwpRegion.fetchDistricts(npwpForm.regency_id)
-        npwpForm.district_id = cust.district_id ? String(cust.district_id) : ''
-        if (npwpForm.district_id) {
-          await npwpRegion.fetchVillages(npwpForm.district_id)
-          npwpForm.village_id = cust.village_id ? String(cust.village_id) : ''
-        }
-      }
-    }
+    await region.fetchRegencies(province_id)
+    if (run !== hydrateRuns[block]) return
+    await region.fetchDistricts(regency_id)
+    if (run !== hydrateRuns[block]) return
+    await region.fetchVillages(district_id)
+    if (run !== hydrateRuns[block]) return
+    loadedKeys[block] = { province_id, regency_id, district_id }
   } finally {
-    isHydratingNpwpRegion.value = false
+    hydratingCount.value--
   }
 }
 
-function resetNpwpAddressFields() {
-  npwpForm.address_line = ''
-  npwpForm.postal_code = ''
-  npwpForm.province_id = ''
-  npwpForm.regency_id = ''
-  npwpForm.district_id = ''
-  npwpForm.village_id = ''
-  npwpRegion.regencies.value = []
-  npwpRegion.districts.value = []
-  npwpRegion.villages.value = []
+async function onProvinceChange(block: AddressBlock, id: string): Promise<void> {
+  const current = props.draft?.[block]
+  if (!current || isHydrating.value || id === current.province_id) return
+
+  const region = regions[block]
+  current.province_id = id
+  current.province_name = nameOf(region.provinces.value, id)
+  current.regency_id = ''
+  current.regency_name = ''
+  current.district_id = ''
+  current.district_name = ''
+  current.village_id = ''
+  current.village_name = ''
+  region.districts.value = []
+  region.villages.value = []
+  hydrateRuns[block]++
+  loadedKeys[block] = { province_id: id, regency_id: '', district_id: '' }
+  mirrorHeadOffice(block)
+  await region.fetchRegencies(id)
 }
 
-watch(npwpSameAsHeadOffice, (checked) => {
-  if (checked) copyHeadOfficeAddressToNpwp()
-  else resetNpwpAddressFields()
-})
+async function onRegencyChange(block: AddressBlock, id: string): Promise<void> {
+  const current = props.draft?.[block]
+  if (!current || isHydrating.value || id === current.regency_id) return
 
-async function startEditNpwp() {
-  if (props.readonly) return
-
-  const npwpAddress = (props.customer?.addresses || []).find((a: any) => a.address_type === 'registered_npwp') || {}
-  npwpSameAsHeadOffice.value = false
-  isHydratingNpwpRegion.value = true
-  try {
-    await npwpRegion.fetchProvinces()
-    npwpForm.address_line = npwpAddress.address_line ?? ''
-    npwpForm.postal_code = npwpAddress.postal_code ?? ''
-    npwpForm.province_id = npwpAddress.province_id ? String(npwpAddress.province_id) : ''
-    npwpForm.regency_id = ''
-    npwpForm.district_id = ''
-    npwpForm.village_id = ''
-    if (npwpForm.province_id) {
-      await npwpRegion.fetchRegencies(npwpForm.province_id)
-      npwpForm.regency_id = npwpAddress.regency_id ? String(npwpAddress.regency_id) : ''
-      if (npwpForm.regency_id) {
-        await npwpRegion.fetchDistricts(npwpForm.regency_id)
-        npwpForm.district_id = npwpAddress.district_id ? String(npwpAddress.district_id) : ''
-        if (npwpForm.district_id) {
-          await npwpRegion.fetchVillages(npwpForm.district_id)
-          npwpForm.village_id = npwpAddress.village_id ? String(npwpAddress.village_id) : ''
-        }
-      }
-    }
-  } finally {
-    isHydratingNpwpRegion.value = false
-  }
-  npwpFormOpen.value = true
+  const region = regions[block]
+  current.regency_id = id
+  current.regency_name = nameOf(region.regencies.value, id)
+  current.district_id = ''
+  current.district_name = ''
+  current.village_id = ''
+  current.village_name = ''
+  region.villages.value = []
+  loadedKeys[block] = { province_id: current.province_id, regency_id: id, district_id: '' }
+  mirrorHeadOffice(block)
+  await region.fetchDistricts(id)
 }
 
-function cancelEditNpwp() {
-  npwpFormOpen.value = false
+async function onDistrictChange(block: AddressBlock, id: string): Promise<void> {
+  const current = props.draft?.[block]
+  if (!current || isHydrating.value || id === current.district_id) return
+
+  const region = regions[block]
+  current.district_id = id
+  current.district_name = nameOf(region.districts.value, id)
+  current.village_id = ''
+  current.village_name = ''
+  loadedKeys[block] = { province_id: current.province_id, regency_id: current.regency_id, district_id: id }
+  mirrorHeadOffice(block)
+  await region.fetchVillages(id)
 }
 
-async function submitNpwpForm() {
-  if (props.readonly) return
+function onVillageChange(block: AddressBlock, id: string): void {
+  const current = props.draft?.[block]
+  if (!current || isHydrating.value || id === current.village_id) return
 
-  savingNpwp.value = true
-  try {
-    await axios.put(`/api/customers/${props.idCustomer}/addresses/registered_npwp`, npwpForm)
-    npwpFormOpen.value = false
-    success('Berhasil', 'Alamat NPWP berhasil diperbarui.')
-    emit('updated')
-  } catch (e: any) {
-    notifyError('Gagal', resolveErrorMessage(e, 'Gagal memperbarui Alamat NPWP.'))
-  } finally {
-    savingNpwp.value = false
-  }
+  current.village_id = id
+  const matched = regions[block].villages.value.find(village => village.id === id)
+  current.village_name = matched?.name ?? ''
+  if (matched?.postal_code) current.postal_code = matched.postal_code
+  mirrorHeadOffice(block)
+}
+
+function onTextFieldInput(block: AddressBlock, field: 'address_line' | 'postal_code', value: string): void {
+  const current = props.draft?.[block]
+  if (!current) return
+
+  current[field] = value
+  mirrorHeadOffice(block)
+}
+
+function mirrorHeadOffice(block: AddressBlock): void {
+  if (block === 'head_office' && sameAsHeadOffice.value) copyHeadOfficeToNpwp()
+}
+
+function copyHeadOfficeToNpwp(): void {
+  if (!props.draft) return
+
+  Object.assign(props.draft.npwp, { ...props.draft.head_office })
+}
+
+function clearNpwp(): void {
+  if (!props.draft) return
+
+  Object.assign(props.draft.npwp, {
+    address_line: '',
+    province_id: '',
+    regency_id: '',
+    district_id: '',
+    village_id: '',
+    postal_code: '',
+    province_name: '',
+    regency_name: '',
+    district_name: '',
+    village_name: '',
+  })
+  regions.npwp.regencies.value = []
+  regions.npwp.districts.value = []
+  regions.npwp.villages.value = []
+  hydrateRuns.npwp++
+  loadedKeys.npwp = { province_id: '', regency_id: '', district_id: '' }
+}
+
+function onSameAsHeadOfficeChange(checked: boolean): void {
+  sameAsHeadOffice.value = checked
+  if (checked) copyHeadOfficeToNpwp()
+  else clearNpwp()
+}
+
+function fieldError(block: AddressBlock, field: string): string | undefined {
+  return props.errors[`${block}.${field}`]
+}
+
+function nameOf(options: RegionOption[], id: string): string {
+  return options.find(option => option.id === id)?.name ?? ''
+}
+
+function npwpMatchesHeadOffice(): boolean {
+  if (!props.draft) return false
+
+  const { head_office, npwp } = props.draft
+  return sameAddressFields.every(field => head_office[field] === npwp[field])
+}
+
+function deriveSameAsHeadOffice(): boolean {
+  const headOffice = props.draft?.head_office
+  if (!headOffice) return false
+
+  return !!(headOffice.address_line.trim() || headOffice.province_id) && npwpMatchesHeadOffice()
+}
+
+function isBlockStale(block: AddressBlock): boolean {
+  const current = props.draft?.[block]
+  if (!current) return false
+
+  const loaded = loadedKeys[block]
+  return current.province_id !== loaded.province_id
+    || current.regency_id !== loaded.regency_id
+    || current.district_id !== loaded.district_id
 }
 </script>
-
-<template>
-  <CardSection title="Alamat" description="Alamat Head Office & alamat NPWP terdaftar." icon="MapPin"
-    icon-class="bg-sky-100 text-sky-600">
-    <div class="gap-4 grid sm:grid-cols-2">
-      <div class="p-4 border border-slate-200 rounded-lg">
-        <div class="flex justify-between items-center gap-3">
-          <div class="flex items-center gap-3">
-            <div class="flex justify-center items-center bg-sky-100 rounded-full w-10 h-10 text-sky-600 shrink-0">
-              <Lucide icon="Building2" class="w-5 h-5" />
-            </div>
-            <div class="text-body-strong">Head Office</div>
-          </div>
-          <Button v-if="!readonly" size="sm" variant="outline-secondary" title="Edit" class="!shadow-none !p-0 !w-8 !h-8"
-            @click="startEditHeadOffice">
-            <Lucide icon="Edit" class="w-4 h-4" />
-          </Button>
-        </div>
-
-        <div class="mt-4">
-          <template v-if="hasHeadOfficeAddress">
-            <p v-if="headOfficeAddressLine1" class="text-body">{{ headOfficeAddressLine1 }}</p>
-            <p v-if="headOfficeAddressLine2" class="mt-3 text-body">{{ headOfficeAddressLine2 }}</p>
-          </template>
-          <p v-else class="text-body text-slate-400">Alamat belum diisi.</p>
-        </div>
-      </div>
-
-      <div class="p-4 border border-slate-200 rounded-lg">
-        <div class="flex justify-between items-center gap-3">
-          <div class="flex items-center gap-3">
-            <div class="flex justify-center items-center bg-sky-100 rounded-full w-10 h-10 text-sky-600 shrink-0">
-              <Lucide icon="FileCheck2" class="w-5 h-5" />
-            </div>
-            <div class="text-body-strong">NPWP</div>
-          </div>
-          <Button v-if="!readonly" size="sm" variant="outline-secondary" title="Edit" class="!shadow-none !p-0 !w-8 !h-8"
-            @click="startEditNpwp">
-            <Lucide icon="Edit" class="w-4 h-4" />
-          </Button>
-        </div>
-
-        <div class="mt-4">
-          <template v-if="hasNpwpAddress">
-            <p v-if="npwpAddressLine1" class="text-body">{{ npwpAddressLine1 }}</p>
-            <p v-if="npwpAddressLine2" class="mt-3 text-body">{{ npwpAddressLine2 }}</p>
-          </template>
-          <p v-else class="text-body text-slate-400">Alamat belum diisi.</p>
-        </div>
-      </div>
-    </div>
-  </CardSection>
-
-  <FormModal :open="headOfficeFormOpen" title="Edit Alamat Head Office" description="Alamat kantor pusat customer."
-    :loading="savingHeadOffice" submit-text="Simpan" submit-icon="Save" @close="cancelEditHeadOffice"
-    @submit="submitHeadOfficeForm">
-    <div class="flex justify-between items-start gap-4 pb-1.5 border-slate-100 border-b">
-      <span class="text-form-label text-[14px]">Alamat</span>
-      <div class="mt-0.5 w-1/2">
-        <FormTextarea v-model="headOfficeForm.address_line" rows="2" auto-resize
-          placeholder="Nama jalan, nomor, gedung, lantai, dst." />
-      </div>
-    </div>
-    <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-      <span class="text-form-label text-[14px]">Provinsi</span>
-      <div class="mt-0.5 w-1/2">
-        <TomSelect v-model="headOfficeForm.province_id" class="w-full">
-          <option value="">Cari Provinsi</option>
-          <option v-for="p in headOfficeRegion.provinces.value" :key="p.id" :value="p.id">{{ p.name }}
-          </option>
-        </TomSelect>
-      </div>
-    </div>
-    <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-      <span class="text-form-label text-[14px]">Kota/Kabupaten</span>
-      <div class="mt-0.5 w-1/2">
-        <TomSelect :key="String(!!headOfficeForm.province_id)" v-model="headOfficeForm.regency_id" class="w-full"
-          :disabled="!headOfficeForm.province_id">
-          <option value="">{{ headOfficeForm.province_id ? 'Cari Kabupaten/Kota' : '-- Pilih Provinsi dulu --'
-            }}</option>
-          <option v-for="k in headOfficeRegion.regencies.value" :key="k.id" :value="k.id">{{ k.name }}
-          </option>
-        </TomSelect>
-      </div>
-    </div>
-    <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-      <span class="text-form-label text-[14px]">Kecamatan</span>
-      <div class="mt-0.5 w-1/2">
-        <TomSelect :key="String(!!headOfficeForm.regency_id)" v-model="headOfficeForm.district_id" class="w-full"
-          :disabled="!headOfficeForm.regency_id">
-          <option value="">{{ headOfficeForm.regency_id ? 'Cari Kecamatan' : '-- Pilih Kabupaten/Kota dulu --'
-            }}</option>
-          <option v-for="d in headOfficeRegion.districts.value" :key="d.id" :value="d.id">{{ d.name }}
-          </option>
-        </TomSelect>
-      </div>
-    </div>
-    <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-      <span class="text-form-label text-[14px]">Kelurahan</span>
-      <div class="mt-0.5 w-1/2">
-        <TomSelect :key="String(!!headOfficeForm.district_id)" v-model="headOfficeForm.village_id" class="w-full"
-          :disabled="!headOfficeForm.district_id">
-          <option value="">
-            {{ headOfficeForm.district_id ? 'Cari Kelurahan/Desa' : '-- Pilih Kecamatan dulu --' }}
-          </option>
-          <option v-for="v in headOfficeRegion.villages.value" :key="v.id" :value="v.id">{{ v.name }}
-          </option>
-        </TomSelect>
-      </div>
-    </div>
-    <div class="flex justify-between items-center gap-4 pb-1.5">
-      <span class="text-form-label text-[14px]">Kode Pos</span>
-      <div class="mt-0.5 w-1/2">
-        <FormInput v-model="headOfficeForm.postal_code" placeholder="cth. 40111" />
-      </div>
-    </div>
-  </FormModal>
-
-  <FormModal :open="npwpFormOpen" title="Edit Alamat NPWP" description="Alamat NPWP terdaftar customer."
-    :loading="savingNpwp" submit-text="Simpan" submit-icon="Save" @close="cancelEditNpwp" @submit="submitNpwpForm">
-    <FormCheck class="mb-4">
-      <FormCheck.Input id="npwp-same-as-head-office" type="checkbox" v-model="npwpSameAsHeadOffice"
-        :disabled="!hasHeadOfficeAddress" />
-      <FormCheck.Label htmlFor="npwp-same-as-head-office">Sama dengan alamat Head Office</FormCheck.Label>
-    </FormCheck>
-    <p v-if="!hasHeadOfficeAddress" class="mb-4 text-caption !text-amber-600">
-      Alamat Head Office belum diisi. Isi alamat Head Office terlebih dahulu untuk menggunakan opsi ini.
-    </p>
-    <div v-if="!npwpSameAsHeadOffice">
-      <div class="flex justify-between items-start gap-4 pb-1.5 border-slate-100 border-b">
-        <span class="text-form-label text-[14px]">Alamat NPWP</span>
-        <div class="mt-0.5 w-1/2">
-          <FormTextarea v-model="npwpForm.address_line" rows="2" auto-resize
-            placeholder="Nama jalan, nomor, gedung, lantai, dst." />
-        </div>
-      </div>
-      <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-        <span class="text-form-label text-[14px]">Provinsi</span>
-        <div class="mt-0.5 w-1/2">
-          <TomSelect v-model="npwpForm.province_id" class="w-full">
-            <option value="">Cari Provinsi</option>
-            <option v-for="p in npwpRegion.provinces.value" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </TomSelect>
-        </div>
-      </div>
-      <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-        <span class="text-form-label text-[14px]">Kota/Kabupaten</span>
-        <div class="mt-0.5 w-1/2">
-          <TomSelect :key="String(!!npwpForm.province_id)" v-model="npwpForm.regency_id" class="w-full"
-            :disabled="!npwpForm.province_id">
-            <option value="">{{ npwpForm.province_id ? 'Cari Kabupaten/Kota' : '-- Pilih Provinsi dulu --' }}
-            </option>
-            <option v-for="k in npwpRegion.regencies.value" :key="k.id" :value="k.id">{{ k.name }}</option>
-          </TomSelect>
-        </div>
-      </div>
-      <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-        <span class="text-form-label text-[14px]">Kecamatan</span>
-        <div class="mt-0.5 w-1/2">
-          <TomSelect :key="String(!!npwpForm.regency_id)" v-model="npwpForm.district_id" class="w-full"
-            :disabled="!npwpForm.regency_id">
-            <option value="">{{ npwpForm.regency_id ? 'Cari Kecamatan' : '-- Pilih Kabupaten/Kota dulu --' }}
-            </option>
-            <option v-for="d in npwpRegion.districts.value" :key="d.id" :value="d.id">{{ d.name }}</option>
-          </TomSelect>
-        </div>
-      </div>
-      <div class="flex justify-between items-center gap-4 pb-1.5 border-slate-100 border-b">
-        <span class="text-form-label text-[14px]">Kelurahan</span>
-        <div class="mt-0.5 w-1/2">
-          <TomSelect :key="String(!!npwpForm.district_id)" v-model="npwpForm.village_id" class="w-full"
-            :disabled="!npwpForm.district_id">
-            <option value="">
-              {{ npwpForm.district_id ? 'Cari Kelurahan/Desa' : '-- Pilih Kecamatan dulu --' }}
-            </option>
-            <option v-for="v in npwpRegion.villages.value" :key="v.id" :value="v.id">{{ v.name }}</option>
-          </TomSelect>
-        </div>
-      </div>
-      <div class="flex justify-between items-center gap-4 pb-1.5">
-        <span class="text-form-label text-[14px]">Kode Pos</span>
-        <div class="mt-0.5 w-1/2">
-          <FormInput v-model="npwpForm.postal_code" placeholder="cth. 40111" />
-        </div>
-      </div>
-    </div>
-  </FormModal>
-</template>

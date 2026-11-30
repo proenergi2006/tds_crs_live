@@ -2,19 +2,22 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\CustomerAddressType;
 use App\Enums\CustomerIncoterm;
 use App\Enums\CustomerStatus;
 use App\Enums\CustomerVerificationStatus;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Customer extends Model
+class Customer extends Model implements ActivitySubject
 {
-    use SoftDeletes;
+    use SoftDeletes, RecordsCrudActivity;
 
     protected $primaryKey = 'id_customer';
     public $timestamps = false;
@@ -76,6 +79,11 @@ class Customer extends Model
         return $this->hasMany(Quotation::class, 'customer_id', 'id_customer');
     }
 
+    public function poCustomers(): HasManyThrough
+    {
+        return $this->hasManyThrough(PoCustomer::class, Quotation::class, 'customer_id', 'quotation_id', 'id_customer', 'id');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(\App\Models\CustomerDocument::class, 'id_customer', 'id_customer');
@@ -101,6 +109,19 @@ class Customer extends Model
             ->limit(1)]);
     }
 
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->can('customer.viewAny')) {
+            return $query;
+        }
+
+        if ($user->can('customer.viewOwn')) {
+            return $query->where('id_user', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
     public function contacts(): HasMany
     {
         return $this->hasMany(\App\Models\CustomerContact::class, 'id_customer', 'id_customer');
@@ -109,6 +130,11 @@ class Customer extends Model
     public function creditRequest(): HasOne
     {
         return $this->hasOne(\App\Models\CustomerCreditRequest::class, 'id_customer', 'id_customer');
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(\App\Models\CustomerReview::class, 'id_customer', 'id_customer');
     }
 
     public function statusHistory(): HasMany
@@ -149,6 +175,16 @@ class Customer extends Model
     public function adminArnya(): HasOne
     {
         return $this->hasOne(\App\Models\CustomerAdminArnya::class, 'id_customer', 'id_customer');
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->company_name ?: 'Customer #' . $this->getKey();
+    }
+
+    protected function activityExcludedAttributes(): array
+    {
+        return ['update_count', 'company_address'];
     }
 
     public function getIsVerifiedAttribute(): bool

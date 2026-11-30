@@ -1,18 +1,98 @@
+<template>
+  <div class="page-content-wrapper">
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" title="AR Aging Customer"
+        description="Saldo piutang per customer. Dipakai sebagai exposure pada pemeriksaan limit kredit PO Customer." />
+
+      <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="4" />
+
+      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+        min-width="1400px" :colspan="10" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+        :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
+        loading-text="Memuat data AR aging..." empty-description="Belum ada data customer." @page-change="goToPage">
+        <template #head-group>
+          <Table.Th rowspan="2" class="w-16 text-center align-middle">No</Table.Th>
+          <Table.Th rowspan="2" class="align-middle">Customer</Table.Th>
+          <Table.Th rowspan="2" class="w-36 text-right align-middle">Total AR</Table.Th>
+          <Table.Th colspan="5" class="w-[640px] text-center">Umur Piutang</Table.Th>
+          <Table.Th rowspan="2" class="w-40 align-middle">Terakhir Diubah</Table.Th>
+          <Table.Th rowspan="2" class="w-36 text-center align-middle">Aksi</Table.Th>
+        </template>
+
+        <template #head>
+          <Table.Th class="w-32 text-right">Lancar</Table.Th>
+          <Table.Th class="w-32 text-right">1–30</Table.Th>
+          <Table.Th class="w-32 text-right">31–60</Table.Th>
+          <Table.Th class="w-32 text-right">61–90</Table.Th>
+          <Table.Th class="w-32 text-right">&gt; 90</Table.Th>
+        </template>
+
+        <template #body>
+          <Table.Tr v-for="(row, idx) in rows" :key="row.id_customer" class="hover:bg-slate-50 transition">
+            <Table.Td class="text-center">
+              {{ (currentPage - 1) * perPage + idx + 1 }}.
+            </Table.Td>
+
+            <Table.Td>
+              <div v-if="row.customer_code" class="text-caption text-slate-500">{{ row.customer_code }}</div>
+              <div class="text-body-strong">
+                <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-' }}</span>
+              </div>
+            </Table.Td>
+
+            <Table.Td class="text-body-strong text-right whitespace-nowrap tabular-nums">
+              {{ formatCurrency(row.total_ar) }}
+            </Table.Td>
+
+            <Table.Td v-for="bucket in AR_BUCKETS" :key="bucket.key" class="text-right whitespace-nowrap tabular-nums">
+              <span v-if="!Number(row[bucket.key])" class="text-body !text-slate-400">–</span>
+              <span v-else class="text-body" :class="bucket.tone">{{ formatCurrency(row[bucket.key]) }}</span>
+            </Table.Td>
+
+            <Table.Td>
+              <div class="text-body">{{ row.updated_by?.name ?? '-' }}</div>
+              <div class="text-caption text-slate-500">{{ formatDateTime(row.updated_at) ?? '-' }}</div>
+            </Table.Td>
+
+            <Table.Td class="text-center">
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEditModal(row) }" />
+            </Table.Td>
+          </Table.Tr>
+        </template>
+      </DataList>
+
+      <FormModal :open="editModal.open.value" :title="`Edit AR Aging — ${editModal.row.value?.company_name ?? ''}`"
+        :loading="editModal.submitting.value" :error="editModal.error.value" size="lg" submit-text="Simpan"
+        @close="closeEditModal" @submit="submitEditModal">
+        <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
+          <NumberField format="currency" v-for="bucket in AR_BUCKETS" :key="bucket.key" v-model="editModal.form.value[bucket.key]"
+            :label="bucket.label" :disabled="editModal.submitting.value" />
+        </div>
+
+        <div class="flex justify-end items-center gap-3 mt-4 pt-3 border-slate-200 border-t">
+          <span class="text-form-label">Total AR</span>
+          <span class="text-body-strong">{{ formatCurrency(editTotal) }}</span>
+        </div>
+      </FormModal>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 import axios from 'axios'
 
-import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
-import Lucide from '@/components/Base/Lucide'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
+import SummaryStrip, { ratioSegments, type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
 import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
-import CurrencyField from '@/components/SystemDesign/Form/CurrencyField.vue'
+import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { formatCurrency, formatDateTime } from '@/utils/format'
-import type { ArBucketKey } from '@/types'
+import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
+import type { ApiPaginatedSummaryResponse, ArAgingIndexSummary, ArBucketKey } from "@/types";
 
 type ArAgingRow = {
   id_customer: number
@@ -30,12 +110,12 @@ type ArAgingRow = {
 
 const { success, error: notifyError } = useNotification()
 
-const AR_BUCKETS: { key: ArBucketKey; label: string }[] = [
+const AR_BUCKETS: { key: ArBucketKey; label: string; tone?: string }[] = [
   { key: 'outstanding_current', label: 'Belum Jatuh Tempo' },
-  { key: 'overdue_1_30', label: '1–30 Hari' },
-  { key: 'overdue_31_60', label: '31–60 Hari' },
-  { key: 'overdue_61_90', label: '61–90 Hari' },
-  { key: 'overdue_90_plus', label: '> 90 Hari' },
+  { key: 'overdue_1_30', label: '1–30 Hari', tone: '!text-amber-600' },
+  { key: 'overdue_31_60', label: '31–60 Hari', tone: '!text-orange-600' },
+  { key: 'overdue_61_90', label: '61–90 Hari', tone: '!text-rose-500' },
+  { key: 'overdue_90_plus', label: '> 90 Hari', tone: '!text-rose-700 font-semibold' },
 ]
 
 const rows = ref<ArAgingRow[]>([])
@@ -44,7 +124,8 @@ const perPage = ref(10)
 const currentPage = ref(1)
 const totalPages = ref(1)
 const totalRecords = ref(0)
-const loading = ref(false)
+const loading = ref(true)
+const summary = ref<ArAgingIndexSummary | null>(null);
 const editModal = {
   open: ref(false),
   submitting: ref(false),
@@ -63,29 +144,75 @@ const editTotal = computed<number>(() =>
   AR_BUCKETS.reduce((sum, b) => sum + Number(editModal.form.value[b.key] || 0), 0),
 )
 
+const stripItems = computed<SummaryStripItem[]>(() => {
+  const data = summary.value;
+  if (data === null) return [];
+
+  const updatedCaption = data.last_updated_at
+    ? `Diperbarui ${formatDate(data.last_updated_at)}${data.last_updated_by ? ` oleh ${data.last_updated_by}` : ""}`
+    : "Belum ada data";
+
+  return [
+    {
+      key: "ar-total",
+      label: "Total piutang",
+      value: formatCurrency(data.ar_total, { format: 'short', empty: 'Rp 0' }),
+      tone: "neutral",
+      caption: updatedCaption,
+    },
+    {
+      key: "overdue",
+      label: "Lewat jatuh tempo",
+      value: formatCurrency(data.overdue_total, { format: 'short', empty: 'Rp 0' }),
+      tone: "warning",
+      segments: ratioSegments(data.overdue_total, data.ar_total, "warning"),
+      legend: false,
+    },
+    {
+      key: "overdue-90",
+      label: "Lewat 90 hari",
+      value: formatCurrency(data.overdue_90_plus_total, { format: 'short', empty: 'Rp 0' }),
+      tone: "danger",
+      segments: ratioSegments(data.overdue_90_plus_total, data.ar_total, "danger"),
+      legend: false,
+    },
+    {
+      key: "overdue-90-customers",
+      label: "Customer lewat 90 hari",
+      value: data.overdue_customers_90_plus,
+      tone: "danger",
+    },
+  ];
+});
+
 watch(searchQuery, debounce(() => fetchData(1), 300))
 watch(perPage, () => fetchData(1))
 
-onMounted(() => fetchData(1))
+onMounted(() => fetchData(1, true));
 
-async function fetchData(page = 1): Promise<void> {
-  loading.value = true
+async function fetchData(page = 1, withSummary = false): Promise<void> {
+  loading.value = true;
   try {
-    const { data } = await axios.get('/api/ar-agings', {
-      params: {
-        page,
-        per_page: perPage.value,
-        search: searchQuery.value || undefined,
+    const { data } = await axios.get<ApiPaginatedSummaryResponse<ArAgingRow, ArAgingIndexSummary>>(
+      "/api/ar-agings",
+      {
+        params: {
+          page,
+          per_page: perPage.value,
+          search: searchQuery.value || undefined,
+          with_summary: withSummary ? 1 : undefined,
+        },
       },
-    })
-    rows.value = data.data ?? []
-    currentPage.value = data.current_page ?? 1
-    totalPages.value = data.last_page ?? 1
-    totalRecords.value = data.total ?? rows.value.length
+    );
+    rows.value = data.data ?? [];
+    currentPage.value = data.meta?.current_page ?? 1;
+    totalPages.value = data.meta?.last_page ?? 1;
+    totalRecords.value = data.meta?.total ?? rows.value.length;
+    if (withSummary && data.meta?.summary) summary.value = data.meta.summary;
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat data AR aging.')
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memuat data AR aging.");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
@@ -123,13 +250,13 @@ async function submitEditModal(): Promise<void> {
       overdue_61_90: Number(editModal.form.value.overdue_61_90) || 0,
       overdue_90_plus: Number(editModal.form.value.overdue_90_plus) || 0,
     }
-    const { data } = await axios.put(
+    await axios.put(
       `/api/customers/${editModal.row.value.id_customer}/ar-aging`,
       payload,
     )
     success('Berhasil', 'AR aging tersimpan.')
-    rows.value = rows.value.map(r => (r.id_customer === data.id_customer ? data : r))
     closeEditModal()
+    await fetchData(currentPage.value, true);
   } catch (e: any) {
     const status = e.response?.status
     if (status === 422) {
@@ -144,85 +271,3 @@ async function submitEditModal(): Promise<void> {
   }
 }
 </script>
-
-<template>
-  <div class="page-content-wrapper">
-    <div class="flex flex-col gap-4 intro-y">
-      <PageHeader title="AR Aging Customer"
-        description="Saldo piutang per customer. Dipakai sebagai exposure di gerbang kredit PO Customer." />
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
-        :colspan="11" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
-        :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
-        loading-text="Memuat data AR aging..." empty-description="Belum ada data customer." @page-change="goToPage">
-        <template #head>
-          <Table.Th class="w-12 text-center">No</Table.Th>
-          <Table.Th>Kode Customer</Table.Th>
-          <Table.Th>Nama Perusahaan</Table.Th>
-          <Table.Th class="text-right">Belum Jatuh Tempo</Table.Th>
-          <Table.Th class="text-right">1–30</Table.Th>
-          <Table.Th class="text-right">31–60</Table.Th>
-          <Table.Th class="text-right">61–90</Table.Th>
-          <Table.Th class="text-right">&gt; 90</Table.Th>
-          <Table.Th class="text-right">Total AR</Table.Th>
-          <Table.Th>Terakhir Diubah</Table.Th>
-          <Table.Th class="text-center">Aksi</Table.Th>
-        </template>
-
-        <template #body>
-          <Table.Tr v-for="(row, idx) in rows" :key="row.id_customer" class="hover:bg-slate-50 transition">
-            <Table.Td class="num-sm text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}
-            </Table.Td>
-
-            <Table.Td class="whitespace-nowrap">
-              {{ row.customer_code || '-' }}
-            </Table.Td>
-
-            <Table.Td class="text-body-strong">
-              {{ row.company_name || '-' }}
-            </Table.Td>
-
-            <Table.Td class="text-right whitespace-nowrap">{{ formatCurrency(row.outstanding_current) }}</Table.Td>
-            <Table.Td class="text-right whitespace-nowrap">{{ formatCurrency(row.overdue_1_30) }}</Table.Td>
-            <Table.Td class="text-right whitespace-nowrap">{{ formatCurrency(row.overdue_31_60) }}</Table.Td>
-            <Table.Td class="text-right whitespace-nowrap">{{ formatCurrency(row.overdue_61_90) }}</Table.Td>
-            <Table.Td class="text-right whitespace-nowrap">{{ formatCurrency(row.overdue_90_plus) }}</Table.Td>
-
-            <Table.Td class="text-body-strong text-right whitespace-nowrap">
-              {{ formatCurrency(row.total_ar) }}
-            </Table.Td>
-
-            <Table.Td>
-              <div class="text-body">{{ row.updated_by?.name ?? '-' }}</div>
-              <div class="text-caption text-slate-500">{{ formatDateTime(row.updated_at) ?? '-' }}</div>
-            </Table.Td>
-
-            <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-1">
-                <Button variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Edit"
-                  @click="openEditModal(row)">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-              </div>
-            </Table.Td>
-          </Table.Tr>
-        </template>
-      </DataList>
-
-      <FormModal :open="editModal.open.value" :title="`Edit AR Aging — ${editModal.row.value?.company_name ?? ''}`"
-        :loading="editModal.submitting.value" :error="editModal.error.value" size="lg" submit-text="Simpan"
-        @close="closeEditModal" @submit="submitEditModal">
-        <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
-          <CurrencyField v-for="bucket in AR_BUCKETS" :key="bucket.key" v-model="editModal.form.value[bucket.key]"
-            :label="bucket.label" :disabled="editModal.submitting.value" />
-        </div>
-
-        <div class="flex justify-end items-center gap-3 mt-4 pt-3 border-slate-200 border-t">
-          <span class="text-form-label">Total AR</span>
-          <span class="text-body-strong">{{ formatCurrency(editTotal) }}</span>
-        </div>
-      </FormModal>
-    </div>
-  </div>
-</template>

@@ -1,9 +1,9 @@
 <template>
   <div class="page-content-wrapper">
     <div class="flex flex-col gap-4 intro-y">
-      <PageHeader variant="flat" :title="PAGE_TITLE" :description="PAGE_DESCRIPTION">
+      <PageHeader variant="plain" :title="PAGE_TITLE" :description="PAGE_DESCRIPTION">
         <template #action>
-          <Button variant="outline-secondary" @click="backToIndex">
+          <Button variant="white" @click="backToIndex">
             <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
             Kembali
           </Button>
@@ -35,40 +35,40 @@
           {{ formError }}
         </div>
 
-        <div class="items-start gap-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div class="space-y-4 min-w-0">
+        <SidebarLayout width="narrow" sidebar-first-on-mobile sidebar-label="Status dan aksi" :sticky="!isAdminEditable">
+          <template #default>
             <ScComparisonCard :detail="detail" :comparison="comparison" :quotation-href="quotationHref"
               :po-customer-href="poCustomerHref" />
 
-            <div class="items-start gap-4 grid grid-cols-1 xl:grid-cols-2">
-              <ScCompliancePanel :differences="comparison.differences" :checked="comparison.checked" />
-              <ScCreditCard :credit="detail.credit" :credit-limit="Number(detail.customer.credit_limit ?? 0)"
+            <div class="items-start gap-4 grid grid-cols-1" :class="detail.credit ? 'xl:grid-cols-2' : ''">
+              <div class="space-y-4 min-w-0">
+                <ScCompliancePanel :differences="comparison.differences" :checked="comparison.checked" />
+                <ScPriceRefundSection :detail="detail" />
+              </div>
+              <ScCreditCard v-if="detail.credit" :credit="detail.credit" :credit-limit="Number(detail.customer.credit_limit ?? 0)"
                 :buckets="arBuckets" />
             </div>
-          </div>
+          </template>
 
-          <aside aria-label="Status dan aksi" class="min-w-0 order-first lg:order-none"
-            :class="isAdminEditable ? '' : 'lg:sticky lg:top-4'">
-            <div class="space-y-4">
-              <ScSubmitCard v-if="isAdminEditable" v-model:summary="form.admin_summary" v-model:files="newAttachments"
-                :resubmit="isRejected" :submitting="submitting" :returning="returning" :disabled="refreshing"
-                :existing-files="existingAdminFiles" @remove-existing="markAdminAttachmentRemoved"
-                @submit="submitConfirmOpen = true" @return="returnDialogOpen = true" />
+          <template #sidebar>
+            <ScSubmitCard v-if="isAdminEditable" v-model:summary="form.admin_summary" v-model:files="newAttachments"
+              :resubmit="isRejected" :submitting="submitting" :returning="returning" :disabled="refreshing"
+              :existing-files="existingAdminFiles" @remove-existing="markAdminAttachmentRemoved"
+              @submit="submitConfirmOpen = true" @return="openReturnDialog" />
 
-              <ScDecisionCard v-else-if="canDecide" :step-name="activeStep?.step_name ?? 'Approval'"
-                :next-step-name="nextStep?.step_name ?? null" :submitting="decisionSubmitting || refreshing"
-                @submit="submitDecision" />
+            <ScDecisionCard v-else-if="canDecide" :step-name="activeStep?.step_name ?? 'Approval'"
+              :next-step-name="nextStep?.step_name ?? null" :submitting="decisionSubmitting || refreshing"
+              :note-error="decisionNoteError" @submit="submitDecision" @clear-note-error="decisionNoteError = null" />
 
-              <ScActionResult v-else-if="actionResult" :tone="actionResult.tone" :title="actionResult.title"
-                :message="actionResult.message" :detail="stage.label" />
+            <ScActionResult v-else-if="actionResult" :tone="actionResult.tone" :title="actionResult.title"
+              :message="actionResult.message" :detail="stage.label" />
 
-              <ScStatusTimeline :steps="timeline" />
+            <ScStatusTimeline :steps="timeline" />
 
-              <ScAdminNoteCard v-if="showAdminNote" :summary="admSummaryText" :author="detail.approval?.adm_pic ?? null"
-                :attachments="adminAttachments" />
-            </div>
-          </aside>
-        </div>
+            <ScAdminNoteCard v-if="showAdminNote" :summary="admSummaryText" :author="detail.approval?.adm_pic ?? null"
+              :attachments="adminAttachments" />
+          </template>
+        </SidebarLayout>
       </template>
     </div>
 
@@ -80,7 +80,17 @@
 
     <ConfirmDialog :open="returnDialogOpen" variant="warning" title="Kembalikan ke Marketing?"
       description="PO Customer akan kembali ke Marketing untuk direvisi. Sales Confirmation yang sedang disiapkan (termasuk catatan Admin Finance) akan dihapus, dan Marketing perlu menjalankan Proses SC ulang setelah revisi."
-      confirm-text="Ya, kembalikan" :loading="returning" @close="returnDialogOpen = false" @confirm="submitReturn" />
+      confirm-text="Ya, kembalikan" :loading="returning"
+      :confirm-disabled="returnNote.trim() === '' || returnNote.trim().length > 1000" @close="closeReturnDialog"
+      @confirm="submitReturn">
+      <FormLabel htmlFor="sc-return-note" class="mb-1">
+        Catatan pengembalian
+        <RequiredAsterisk />
+      </FormLabel>
+      <FormTextarea id="sc-return-note" v-model="returnNote" :rows="4" :disabled="returning"
+        placeholder="Apa yang perlu direvisi Marketing" />
+      <p v-if="returnNoteError" class="mt-1 text-caption text-danger">{{ returnNoteError }}</p>
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -90,14 +100,17 @@ import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 
 import Button from '@/components/Base/Button'
+import { FormLabel, FormTextarea } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
+import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
+import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/format'
 import { FORBIDDEN_ACTION_MESSAGE, actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
-import { quotationPermission, quotationPermissionsForAllBrands } from '@/utils/quotation-brand'
+import { poCustomerViewPermissions, quotationPermission } from '@/utils/quotation-brand'
 import type {
   ApiResponse,
   ArBucketKey,
@@ -113,6 +126,7 @@ import ScCompliancePanel from './components/ScCompliancePanel.vue'
 import ScCreditCard from './components/ScCreditCard.vue'
 import ScDecisionCard from './components/ScDecisionCard.vue'
 import ScHero from './components/ScHero.vue'
+import ScPriceRefundSection from './components/ScPriceRefundSection.vue'
 import ScStatusTimeline from './components/ScStatusTimeline.vue'
 import ScSubmitCard from './components/ScSubmitCard.vue'
 import { adminAttachmentName, normalizeAdminSummary } from './adminSubmission'
@@ -142,14 +156,9 @@ const { success, error: notifyError } = useNotification()
 
 const ROLE_ADMIN_FINANCE = 9
 const PAGE_TITLE = 'Detail Sales Confirmation'
-const PAGE_DESCRIPTION = 'Bandingkan Quotation dengan PO Customer sebelum dikonfirmasi.'
-const PO_CUSTOMER_VIEW_PERMISSIONS = [
-  ...quotationPermissionsForAllBrands('viewAny'),
-  ...quotationPermissionsForAllBrands('manage'),
-  'sales-confirmation.manage',
-]
+const PAGE_DESCRIPTION = 'Bandingkan Quotation dengan PO Customer sebelum disetujui.'
 
-const pocId = Number(route.params.id)
+const poCustomerId = Number(route.params.id)
 
 const detail = ref<SalesConfirmationDetail | null>(null)
 const loading = ref(true)
@@ -162,6 +171,9 @@ const actionResult = ref<ActionResult | null>(null)
 
 const submitConfirmOpen = ref(false)
 const returnDialogOpen = ref(false)
+const returnNote = ref('')
+const returnNoteError = ref<string | null>(null)
+const decisionNoteError = ref<string | null>(null)
 
 const form = ref({ admin_summary: '' })
 const newAttachments = ref<File[]>([])
@@ -228,15 +240,15 @@ const quotationHref = computed<string | null>(() => {
 })
 
 const poCustomerHref = computed<string | null>(() =>
-  PO_CUSTOMER_VIEW_PERMISSIONS.some(permission => auth.can(permission))
-    ? router.resolve({ name: 'po-customers-detail', params: { id: detail.value?.poc.id_poc ?? pocId } }).href
+  poCustomerViewPermissions().some(permission => auth.can(permission))
+    ? router.resolve({ name: 'po-customers.show', params: { id: detail.value?.po_customer.id ?? poCustomerId } }).href
     : null,
 )
 
 onMounted(load)
 
 async function load(): Promise<void> {
-  if (!Number.isInteger(pocId) || pocId <= 0) {
+  if (!Number.isInteger(poCustomerId) || poCustomerId <= 0) {
     detail.value = null
     loading.value = false
     redirectToErrorPage(router, 404)
@@ -248,7 +260,7 @@ async function load(): Promise<void> {
   else refreshing.value = true
 
   try {
-    const { data } = await axios.get<ApiResponse<SalesConfirmationDetail>>(`/api/sales-confirmations/po/${pocId}`)
+    const { data } = await axios.get<ApiResponse<SalesConfirmationDetail>>(`/api/po-customers/${poCustomerId}/sales-confirmation`)
     detail.value = data.data
     newAttachments.value = []
     removedAttachments.value = []
@@ -286,7 +298,7 @@ async function submitAdmin(): Promise<void> {
   submitting.value = true
   try {
     const wasRejected = isRejected.value
-    const { data } = await axios.post<ApiResponse<unknown>>(`/api/sales-confirmations/po/${pocId}`, buildAdminPayload(), {
+    const { data } = await axios.post<ApiResponse<unknown>>(`/api/po-customers/${poCustomerId}/sales-confirmation`, buildAdminPayload(), {
       headers: { Accept: 'application/json' },
     })
     success('Berhasil', data.message || 'Sales Confirmation berhasil diajukan.')
@@ -314,10 +326,11 @@ async function submitAdmin(): Promise<void> {
 
 async function submitDecision(payload: { decision: 'approve' | 'reject'; note: string }): Promise<void> {
   formError.value = null
+  decisionNoteError.value = null
   decisionSubmitting.value = true
   try {
     const { data } = await axios.post<ApiResponse<{ disposisi: number; disposisi_label: string }>>(
-      `/api/sales-confirmations/po/${pocId}/decision`,
+      `/api/po-customers/${poCustomerId}/sales-confirmation/decision`,
       payload,
     )
     success('Berhasil', data.message || 'Keputusan berhasil disimpan.')
@@ -330,7 +343,12 @@ async function submitDecision(payload: { decision: 'approve' | 'reject'; note: s
   } catch (e: any) {
     const status = e.response?.status
     if (status === 422) {
-      formError.value = validationMessage(e)
+      const noteMessage: string | null = e.response?.data?.errors?.note?.[0] ?? null
+      if (noteMessage) {
+        decisionNoteError.value = noteMessage
+      } else {
+        formError.value = validationMessage(e)
+      }
     } else if (status === 409) {
       notifyError('Gagal', e.response?.data?.message ?? 'Status Sales Confirmation sudah berubah.')
       await load()
@@ -344,15 +362,34 @@ async function submitDecision(payload: { decision: 'approve' | 'reject'; note: s
   }
 }
 
+function openReturnDialog(): void {
+  returnNote.value = ''
+  returnNoteError.value = null
+  returnDialogOpen.value = true
+}
+
+function closeReturnDialog(): void {
+  returnDialogOpen.value = false
+  returnNoteError.value = null
+}
+
 async function submitReturn(): Promise<void> {
+  if (returnNote.value.trim() === '') return
+
+  returnNoteError.value = null
   returning.value = true
   try {
-    const { data } = await axios.post<ApiResponse<unknown>>(`/api/sales-confirmations/po/${pocId}/return`)
+    const { data } = await axios.post<ApiResponse<unknown>>(
+      `/api/po-customers/${poCustomerId}/sales-confirmation/return`,
+      { note: returnNote.value.trim() },
+    )
     returnDialogOpen.value = false
     success('Berhasil', data.message || 'PO Customer dikembalikan ke Marketing.')
     router.push({ name: 'sales-confirmations' })
   } catch (e: any) {
-    if (e.response?.status === 409) {
+    if (e.response?.status === 422) {
+      returnNoteError.value = e.response?.data?.errors?.note?.[0] ?? 'Catatan pengembalian tidak valid.'
+    } else if (e.response?.status === 409) {
       notifyError('Gagal', e.response?.data?.message ?? 'PO Customer belum siap dikembalikan.')
       returnDialogOpen.value = false
       await load()

@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
 use App\Enums\CreditProductCategory;
 use App\Enums\CustomerVerificationStatus;
+use App\Models\Traits\RecordsCrudActivity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
-class CustomerVerification extends Model
+class CustomerVerification extends Model implements ActivitySubject
 {
+    use RecordsCrudActivity;
+
     protected $table = 'customer_verifications';
 
     protected $primaryKey = 'id_verification';
@@ -76,5 +81,27 @@ class CustomerVerification extends Model
     public function formatFinanceAttachments(): array
     {
         return \App\Services\PublicAttachmentFormatter::format($this->finance_attachments);
+    }
+
+    public function scopeInReview(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('status'), CustomerVerificationStatus::InReview);
+    }
+
+    public function scopeLatestPerCustomer(Builder $query): Builder
+    {
+        $table = $this->getTable();
+
+        return $query->whereRaw(
+            "{$table}.id_verification = (select max(lv.id_verification) from {$table} lv where lv.id_customer = {$table}.id_customer)"
+        );
+    }
+
+    public function activityLabel(): string
+    {
+        return implode(' – ', array_filter([
+            'Verifikasi #' . $this->getKey(),
+            $this->customer?->company_name,
+        ]));
     }
 }

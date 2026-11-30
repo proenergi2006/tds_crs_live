@@ -9,6 +9,7 @@ import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 import { FormCheck, FormInput, FormLabel, FormSwitch, FormTextarea } from '@/components/Base/Form'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import FormWizardModal from '@/components/SystemDesign/Form/FormWizardModal.vue'
 import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
@@ -20,8 +21,10 @@ import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDia
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useRegionCascade } from '@/composables/useRegionCascade'
 import { useAuthStore } from '@/stores/auth'
+import { formatDate, formatNumber } from '@/utils/format'
 import { createResourceApi } from '@/utils/resourceApi'
 import { typeBusinessOptions } from '@/pages/CustomerOnboarding/optionSets'
+import LcrInfoModal from '@/pages/DeliveryPlan/components/LcrInfoModal.vue'
 
 const props = withDefaults(defineProps<{
   idCustomer: number
@@ -43,6 +46,7 @@ const documentTypesApi = createResourceApi('/customer-document-types')
 
 const sites = ref<any[]>([])
 const loading = ref(true)
+const infoSiteId = ref<number | null>(null)
 
 const wilayahOaOptions = ref<any[]>([])
 
@@ -454,17 +458,63 @@ function handlePhotoCaptionChange(
   )
 }
 
-function approvalBadgeClass(status?: string | null) {
+function approvalBadgeVariant(status?: string | null): 'soft-success' | 'soft-danger' | 'soft-pending' | 'soft-secondary' {
   switch (status) {
     case 'approved':
-      return 'bg-emerald-100 text-emerald-700'
+      return 'soft-success'
     case 'rejected':
-      return 'bg-rose-100 text-rose-700'
+      return 'soft-danger'
     case 'in_progress':
-      return 'bg-amber-100 text-amber-700'
+      return 'soft-pending'
     default:
-      return 'bg-slate-100 text-slate-500'
+      return 'soft-secondary'
   }
+}
+
+function siteAddressLine(site: any): string | null {
+  const address = String(site.address?.address_line ?? '').trim()
+  if (!address) return null
+  if (address.toLowerCase() === String(site.site_name ?? '').trim().toLowerCase()) return null
+  return address
+}
+
+function siteRegionLine(site: any): string | null {
+  const parts = [site.address?.regency?.name, site.address?.province?.name].filter(Boolean)
+  return parts.length ? parts.join(', ') : null
+}
+
+function sitePicLines(site: any): { surveyor: string | null; pic: string | null; phone: string | null } {
+  const contact = site.contact
+  const name = contact?.full_name ? `PIC ${contact.full_name}${contact.position ? ` (${contact.position})` : ''}` : null
+  return {
+    surveyor: site.surveyor_names ? `oleh ${site.surveyor_names}` : null,
+    pic: name,
+    phone: contact?.mobile || contact?.phone || null,
+  }
+}
+
+function formatCapacityNumber(value: number | string): string {
+  return Number.isFinite(Number(value)) ? formatNumber(value) : String(value)
+}
+
+function siteCapacityLines(site: any): { primary: string | null; extras: string[] } {
+  const primaryParts: string[] = []
+  if (site.supports_vessel_delivery) {
+    if (site.vessel_type_label) primaryParts.push(site.vessel_type_label)
+    if (site.vessel_cargo_capacity) primaryParts.push(formatCapacityNumber(site.vessel_cargo_capacity))
+    if (site.jetty_capacity_dwt) primaryParts.push(`jetty ${formatCapacityNumber(site.jetty_capacity_dwt)} DWT`)
+  } else if (site.max_truck_capacity_min || site.max_truck_capacity_max) {
+    const range = [site.max_truck_capacity_min, site.max_truck_capacity_max].filter(v => v !== null && v !== undefined && v !== '')
+    primaryParts.push(`${range.join('–')} ton`)
+  }
+
+  const extras: string[] = []
+  if (site.max_trucks_per_day) extras.push(`${site.max_trucks_per_day} truk/hari`)
+  if (site.distance_from_depot) extras.push(`${site.distance_from_depot} dari depot`)
+  if (site.unloading_method) extras.push(`Bongkar ${site.unloading_method}`)
+  if (site.min_vol_kirim) extras.push(`min ${site.min_vol_kirim}`)
+
+  return { primary: primaryParts.length ? primaryParts.join(' · ') : null, extras }
 }
 
 function addProductVolumeRow() {
@@ -876,9 +926,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="gap-6 grid">
-    <CardSection title="Site LCR" description="Lokasi survei LCR milik customer ini." icon="MapPin"
-      icon-class="bg-cyan-100 text-cyan-600">
+  <div class="gap-6 grid grid-cols-1">
+    <CardSection title="Site LCR">
+      <template #meta>
+        <span class="text-caption">Lokasi survei LCR customer</span>
+      </template>
+
       <template v-if="!readonly" #action>
         <Button size="sm" variant="outline-primary" class="inline-flex items-center gap-2" @click="openCreateWizard">
           <Lucide icon="Plus" class="w-4 h-4" />
@@ -898,34 +951,61 @@ onMounted(() => {
       </div>
 
       <div v-else class="border border-slate-200 rounded-xl overflow-x-auto">
-        <table class="divide-y divide-slate-200 w-full min-w-[760px]">
+        <table class="divide-y divide-slate-200 w-full min-w-[960px] table-fixed">
+          <colgroup>
+            <col style="width: 4%">
+            <col style="width: 26%">
+            <col style="width: 16%">
+            <col style="width: 14%">
+            <col style="width: 18%">
+            <col style="width: 12%">
+            <col style="width: 10%">
+          </colgroup>
           <thead class="bg-slate-50">
             <tr>
-              <th class="px-3 py-2 w-12 text-form-label text-center">No</th>
-              <th class="px-3 py-2 text-form-label text-left">Nama Lokasi</th>
-              <th class="px-3 py-2 text-form-label text-left">Alamat Survey</th>
-              <th class="px-3 py-2 text-form-label text-left">Tanggal Survey</th>
-              <th class="px-3 py-2 text-form-label text-left">Status Approval</th>
-              <th class="px-3 py-2 w-24 text-form-label text-center">Aksi</th>
+              <th class="px-3 py-2 text-form-label text-center">No</th>
+              <th class="px-3 py-2 text-form-label text-left">Site</th>
+              <th class="px-3 py-2 text-form-label text-left">Survei &amp; PIC</th>
+              <th class="px-3 py-2 text-form-label text-left">Moda</th>
+              <th class="px-3 py-2 text-form-label text-left">Kapasitas</th>
+              <th class="px-3 py-2 text-form-label text-left">Status</th>
+              <th class="px-3 py-2 text-form-label text-center">Aksi</th>
             </tr>
           </thead>
 
           <tbody class="bg-white divide-y divide-slate-200">
             <tr v-for="(site, index) in sites" :key="site.id_lcr" class="hover:bg-slate-50 transition">
-              <td class="px-3 py-2 text-center num-sm">{{ index + 1 }}.</td>
-              <td class="px-3 py-2 text-body-strong">{{ site.site_name || '-' }}</td>
-              <td class="px-3 py-2 max-w-xs text-body truncate">{{ site.address?.address_line || '-' }}</td>
-              <td class="px-3 py-2 text-body">{{ site.survey_date || '-' }}</td>
-              <td class="px-3 py-2">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full font-medium text-xs"
-                  :class="approvalBadgeClass(site.approval?.status)">
-                  {{ site.approval?.status_label ?? 'Belum Diajukan' }}
-                </span>
+              <td class="px-3 py-2 text-center align-top num-sm">{{ index + 1 }}.</td>
+              <td class="px-3 py-2 align-top">
+                <div class="text-body-strong line-clamp-2" :title="site.site_name">{{ site.site_name || '-' }}</div>
+                <div v-if="siteAddressLine(site)" class="text-slate-500 text-caption line-clamp-2"
+                  :title="siteAddressLine(site) ?? undefined">{{ siteAddressLine(site) }}</div>
+                <div v-if="siteRegionLine(site)" class="text-slate-500 text-caption">{{ siteRegionLine(site) }}</div>
               </td>
-              <td class="px-3 py-2 text-center">
+              <td class="px-3 py-2 align-top">
+                <div class="text-body">{{ formatDate(site.survey_date) }}</div>
+                <div v-if="sitePicLines(site).surveyor" class="text-slate-500 text-caption">{{ sitePicLines(site).surveyor }}</div>
+                <div v-if="sitePicLines(site).pic" class="text-slate-500 text-caption">{{ sitePicLines(site).pic }}</div>
+                <div v-if="sitePicLines(site).phone" class="text-slate-500 text-caption">{{ sitePicLines(site).phone }}</div>
+              </td>
+              <td class="px-3 py-2 align-top">
+                <Badge v-if="site.supports_vessel_delivery === true" variant="soft-info">Lewat kapal</Badge>
+                <Badge v-else-if="site.supports_vessel_delivery === false" variant="soft-secondary">Hanya truk</Badge>
+                <span v-else class="text-body">-</span>
+              </td>
+              <td class="px-3 py-2 align-top">
+                <div class="text-body">{{ siteCapacityLines(site).primary ?? '-' }}</div>
+                <div v-for="line in siteCapacityLines(site).extras" :key="line" class="text-slate-500 text-caption">{{ line }}</div>
+              </td>
+              <td class="px-3 py-2 align-top">
+                <Badge :variant="approvalBadgeVariant(site.approval?.status)">
+                  {{ site.approval?.status_label ?? 'Belum Diajukan' }}
+                </Badge>
+              </td>
+              <td class="px-3 py-2 text-center align-top">
                 <div class="inline-flex justify-center items-center gap-2">
                   <Button v-if="readonly" size="sm" variant="soft-dark" title="Lihat"
-                    class="!shadow-none !p-0 !w-8 !h-8" @click="openEditWizard(site)">
+                    class="!shadow-none !p-0 !w-8 !h-8" @click="infoSiteId = site.id_lcr">
                     <Lucide icon="Eye" class="w-4 h-4" />
                   </Button>
                   <template v-else>
@@ -945,6 +1025,8 @@ onMounted(() => {
         </table>
       </div>
     </CardSection>
+
+    <LcrInfoModal :open="infoSiteId !== null" :lcr-id="infoSiteId" :customer-id="idCustomer" @close="infoSiteId = null" />
 
     <FormWizardModal :open="wizardOpen" :title="wizardTitle" :description="wizardDescription" :steps="steps"
       :current-step="currentStep" :loading="saving" :error="wizardError" size="xl"
@@ -986,7 +1068,7 @@ onMounted(() => {
             <div class="col-span-9">
               <FormInput v-model="form.site_name" placeholder="cth. Gudang Site Cikarang"
                 :class="siteNameError ? 'border-rose-500' : ''" @blur="v$.site_name.$touch()" />
-              <small v-if="siteNameError" class="!text-rose-600 text-caption">{{ siteNameError }}</small>
+              <small v-if="siteNameError" class="text-rose-600 text-caption">{{ siteNameError }}</small>
             </div>
           </div>
 
