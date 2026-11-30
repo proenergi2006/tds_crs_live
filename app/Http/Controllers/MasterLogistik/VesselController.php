@@ -23,21 +23,19 @@ class VesselController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $query = Vessel::with('transporter:id,company_name')->withCount('logisticDocuments');
+        $query = Vessel::with('transporter:id,company_name')->withCount('logisticDocuments')->withMin('logisticDocuments', 'valid_until');
 
         if ($search = $request->query('search')) {
             $query->where('name', 'ilike', "%{$search}%");
         }
 
-        $query->latest();
-
         if ($request->boolean('as_list')) {
-            return VesselResource::collection($query->get());
+            return VesselResource::collection($query->orderBy('name')->orderBy('id')->get());
         }
 
         $perPage = min((int) $request->query('per_page', 10), 100);
 
-        return VesselResource::collection($query->paginate($perPage));
+        return VesselResource::collection($query->latest()->paginate($perPage));
     }
 
     public function show(Request $request, Vessel $vessel): JsonResponse|VesselResource

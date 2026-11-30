@@ -26,7 +26,7 @@ class TransporterController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $query = Transporter::with('cabang');
+        $query = Transporter::with('cabang')->withMin('logisticDocuments', 'valid_until');
 
         if ($user->can('logistik.master.manage')) {
             $query->withCount(['personnels', 'vessels', 'trucks']);

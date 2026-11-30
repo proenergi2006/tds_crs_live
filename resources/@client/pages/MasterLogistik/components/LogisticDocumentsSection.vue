@@ -1,3 +1,130 @@
+<template>
+  <div class="p-4 border border-slate-200 rounded-lg">
+    <h3 class="mb-3 text-overline">Dokumen Pendukung</h3>
+
+    <p v-if="!isParentSaved" class="mb-4 text-body">
+      Dokumen yang ditambahkan akan ikut tersimpan bersama data {{ parentLabel }} ini.
+    </p>
+
+    <div class="gap-4 grid grid-cols-2">
+      <div>
+        <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
+          <div>
+            <FormLabel>Jenis Dokumen</FormLabel>
+            <FormSelect v-model="documentForm.document_type"
+              :class="getDocumentFieldError('document_type') ? 'border-rose-500' : ''">
+              <option disabled value="">-- Pilih Jenis Dokumen --</option>
+              <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
+            </FormSelect>
+            <small v-if="getDocumentFieldError('document_type')" class="text-caption !text-rose-600">
+              {{ getDocumentFieldError("document_type") }}
+            </small>
+          </div>
+
+          <div>
+            <DateField v-model="documentForm.valid_until" label="Berlaku s/d" />
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <FileUploadField v-model="documentForm.file" accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5"
+            :error="getDocumentFieldError('file')" />
+        </div>
+
+        <div v-if="documentFormState.error.value"
+          class="bg-rose-50 mt-4 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+          {{ documentFormState.error.value }}
+        </div>
+
+        <div class="flex justify-end mt-4">
+          <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2"
+            :disabled="documentFormState.isSubmitting.value" @click="submitDocumentForm">
+            <Lucide v-if="documentFormState.isSubmitting.value" icon="Loader2" class="w-4 h-4 animate-spin" />
+            <Lucide v-else :icon="isParentSaved ? 'Upload' : 'Plus'" class="w-4 h-4" />
+            {{ isParentSaved ? "Unggah" : "Tambah ke Daftar" }}
+          </Button>
+        </div>
+      </div>
+
+      <div>
+        <DataList v-if="isParentSaved" min-width="840px" :colspan="5" :loading="documentList.loading.value"
+          :empty="documentList.rows.value.length === 0" empty-description="Belum ada dokumen.">
+          <template #head>
+            <Table.Th class="w-48">Jenis</Table.Th>
+            <Table.Th>File</Table.Th>
+            <Table.Th class="w-32">Berlaku s/d</Table.Th>
+            <Table.Th class="w-48">Diunggah</Table.Th>
+            <Table.Th class="w-36 text-center">Aksi</Table.Th>
+          </template>
+
+          <template #body>
+            <Table.Tr v-for="doc in documentList.rows.value" :key="doc.id" class="hover:bg-slate-50 transition">
+              <Table.Td>
+                <span class="line-clamp-2" :title="doc.document_type.label">{{ doc.document_type.label }}</span>
+              </Table.Td>
+              <Table.Td>
+                <a v-if="doc.file_url" :href="doc.file_url" target="_blank" class="line-clamp-2 text-body !text-primary underline" :title="doc.file_name ?? undefined">
+                  {{ doc.file_name }}
+                </a>
+                <span v-else>-</span>
+              </Table.Td>
+              <Table.Td>{{ formatDate(doc.valid_until) }}</Table.Td>
+              <Table.Td>
+                <div class="line-clamp-2" :title="doc.uploader?.name">{{ doc.uploader?.name ?? "-" }}</div>
+                <div class="text-caption">{{ formatDateTime(doc.uploaded_at) }}</div>
+              </Table.Td>
+              <Table.Td class="text-center">
+                <div class="inline-flex justify-center items-center gap-2">
+                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
+                    @click="confirmDeleteDocument(doc.id)">
+                    <Lucide icon="Trash2" class="w-4 h-4" />
+                  </Button>
+                </div>
+              </Table.Td>
+            </Table.Tr>
+          </template>
+        </DataList>
+
+        <DataList v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
+          empty-description="Belum ada dokumen yang ditambahkan.">
+          <template #head>
+            <Table.Th class="w-48">Jenis</Table.Th>
+            <Table.Th>File</Table.Th>
+            <Table.Th class="w-32">Berlaku s/d</Table.Th>
+            <Table.Th class="w-36 text-center">Aksi</Table.Th>
+          </template>
+
+          <template #body>
+            <Table.Tr v-for="(doc, index) in modelValue" :key="index" class="hover:bg-slate-50 transition">
+              <Table.Td>
+                <span class="line-clamp-2" :title="documentTypeLabel(doc.document_type)">{{ documentTypeLabel(doc.document_type) }}</span>
+              </Table.Td>
+              <Table.Td>
+                <span class="line-clamp-2" :title="doc.file.name">{{ doc.file.name }}</span>
+                <Badge variant="soft-pending" class="ml-2">Belum diunggah</Badge>
+              </Table.Td>
+              <Table.Td>{{ doc.valid_until ? formatDate(doc.valid_until) : "-" }}</Table.Td>
+              <Table.Td class="text-center">
+                <div class="inline-flex justify-center items-center gap-2">
+                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
+                    @click="removeStagedDocument(index)">
+                    <Lucide icon="Trash2" class="w-4 h-4" />
+                  </Button>
+                </div>
+              </Table.Td>
+            </Table.Tr>
+          </template>
+        </DataList>
+      </div>
+    </div>
+
+    <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Dokumen" :loading="deleteDialog.isLoading.value"
+      @close="closeDeleteDialog" @confirm="submitDeleteDocument" />
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
@@ -221,126 +348,3 @@ function closeDeleteDialog() {
   deleteDialog.targetId.value = null;
 }
 </script>
-
-<template>
-  <div class="p-4 border border-slate-200 rounded-lg">
-    <h3 class="mb-3 text-overline">Dokumen Pendukung</h3>
-
-    <p v-if="!isParentSaved" class="mb-4 text-body">
-      Dokumen yang ditambahkan akan ikut tersimpan bersama data {{ parentLabel }} ini.
-    </p>
-
-    <div class="gap-4 grid grid-cols-2">
-      <div>
-        <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
-          <div>
-            <FormLabel>Jenis Dokumen</FormLabel>
-            <FormSelect v-model="documentForm.document_type"
-              :class="getDocumentFieldError('document_type') ? 'border-rose-500' : ''">
-              <option disabled value="">-- Pilih Jenis Dokumen --</option>
-              <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </FormSelect>
-            <small v-if="getDocumentFieldError('document_type')" class="text-caption !text-rose-600">
-              {{ getDocumentFieldError("document_type") }}
-            </small>
-          </div>
-
-          <div>
-            <DateField v-model="documentForm.valid_until" label="Berlaku s/d" />
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <FileUploadField v-model="documentForm.file" accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5"
-            :error="getDocumentFieldError('file')" />
-        </div>
-
-        <div v-if="documentFormState.error.value"
-          class="bg-rose-50 mt-4 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
-          {{ documentFormState.error.value }}
-        </div>
-
-        <div class="flex justify-end mt-4">
-          <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2"
-            :disabled="documentFormState.isSubmitting.value" @click="submitDocumentForm">
-            <Lucide v-if="documentFormState.isSubmitting.value" icon="Loader2" class="w-4 h-4 animate-spin" />
-            <Lucide v-else :icon="isParentSaved ? 'Upload' : 'Plus'" class="w-4 h-4" />
-            {{ isParentSaved ? "Unggah" : "Tambah ke Daftar" }}
-          </Button>
-        </div>
-      </div>
-
-      <div>
-        <DataList v-if="isParentSaved" :colspan="5" :loading="documentList.loading.value"
-          :empty="documentList.rows.value.length === 0" empty-description="Belum ada dokumen.">
-          <template #head>
-            <Table.Th>Jenis</Table.Th>
-            <Table.Th>File</Table.Th>
-            <Table.Th>Berlaku s/d</Table.Th>
-            <Table.Th>Diunggah</Table.Th>
-            <Table.Th class="text-center">Aksi</Table.Th>
-          </template>
-
-          <template #body>
-            <Table.Tr v-for="doc in documentList.rows.value" :key="doc.id" class="hover:bg-slate-50 transition">
-              <Table.Td>{{ doc.document_type.label }}</Table.Td>
-              <Table.Td>
-                <a v-if="doc.file_url" :href="doc.file_url" target="_blank" class="text-body !text-primary underline">
-                  {{ doc.file_name }}
-                </a>
-                <span v-else>-</span>
-              </Table.Td>
-              <Table.Td>{{ formatDate(doc.valid_until) }}</Table.Td>
-              <Table.Td>
-                <div>{{ doc.uploader?.name ?? "-" }}</div>
-                <div class="text-caption">{{ formatDateTime(doc.uploaded_at) }}</div>
-              </Table.Td>
-              <Table.Td class="text-center">
-                <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="confirmDeleteDocument(doc.id)">
-                    <Lucide icon="Trash2" class="w-4 h-4" />
-                  </Button>
-                </div>
-              </Table.Td>
-            </Table.Tr>
-          </template>
-        </DataList>
-
-        <DataList v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
-          empty-description="Belum ada dokumen yang ditambahkan.">
-          <template #head>
-            <Table.Th>Jenis</Table.Th>
-            <Table.Th>File</Table.Th>
-            <Table.Th>Berlaku s/d</Table.Th>
-            <Table.Th class="text-center">Aksi</Table.Th>
-          </template>
-
-          <template #body>
-            <Table.Tr v-for="(doc, index) in modelValue" :key="index" class="hover:bg-slate-50 transition">
-              <Table.Td>{{ documentTypeLabel(doc.document_type) }}</Table.Td>
-              <Table.Td>
-                <span>{{ doc.file.name }}</span>
-                <Badge variant="soft-pending" class="ml-2">Belum diunggah</Badge>
-              </Table.Td>
-              <Table.Td>{{ doc.valid_until ? formatDate(doc.valid_until) : "-" }}</Table.Td>
-              <Table.Td class="text-center">
-                <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="removeStagedDocument(index)">
-                    <Lucide icon="Trash2" class="w-4 h-4" />
-                  </Button>
-                </div>
-              </Table.Td>
-            </Table.Tr>
-          </template>
-        </DataList>
-      </div>
-    </div>
-
-    <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Dokumen" :loading="deleteDialog.isLoading.value"
-      @close="closeDeleteDialog" @confirm="submitDeleteDocument" />
-  </div>
-</template>

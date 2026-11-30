@@ -1,3 +1,132 @@
+<template>
+  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Transporter' : 'Edit Transporter'" size="xxl"
+    :loading="loading" :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" :cancel-text="cancelText" @close="$emit('close')"
+    @submit="submitForm">
+    <div class="space-y-4">
+      <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
+        <div class="md:row-span-2 p-4 border border-slate-200 rounded-lg">
+          <h3 class="mb-3 text-overline">Informasi Umum</h3>
+          <div class="space-y-4">
+            <div>
+              <FormLabel htmlFor="transporter-company-name">
+                Nama Perusahaan
+                <RequiredAsterisk />
+              </FormLabel>
+              <FormInput id="transporter-company-name" v-model="form.company_name"
+                placeholder="Contoh: PT Sinergi Logistik Indonesia"
+                :class="getFieldError('company_name') ? 'border-rose-500' : ''" />
+              <small v-if="getFieldError('company_name')" class="text-caption !text-rose-600">{{
+                getFieldError("company_name") }}</small>
+            </div>
+
+            <div>
+              <FormLabel htmlFor="transporter-short-name">Singkatan</FormLabel>
+              <FormInput id="transporter-short-name" v-model="form.short_name" placeholder="Contoh: SLI" />
+            </div>
+
+            <div>
+              <FormLabel htmlFor="transporter-cabang">Lokasi (Cabang)</FormLabel>
+              <FormSelect id="transporter-cabang" v-model="form.id_cabang">
+                <option value="">-- Pilih Cabang --</option>
+                <option v-for="c in cabangOptions" :key="c.id_cabang" :value="c.id_cabang">{{ c.nama_cabang }}</option>
+              </FormSelect>
+            </div>
+
+            <div>
+              <FormLabel>
+                Kepemilikan
+                <RequiredAsterisk />
+              </FormLabel>
+              <div class="flex flex-wrap gap-2">
+                <RadioCard v-for="opt in OWNERSHIP_OPTIONS" :key="opt.value" v-model="form.ownership" :value="opt.value"
+                  :title="opt.label" class="flex-1" />
+              </div>
+              <small v-if="getFieldError('ownership')" class="text-caption !text-rose-600">{{ getFieldError("ownership")
+              }}</small>
+            </div>
+
+            <div>
+              <FormLabel>
+                Kemampuan Angkutan
+                <RequiredAsterisk />
+              </FormLabel>
+              <div class="flex flex-wrap gap-2">
+                <RadioCard v-for="opt in CAPABILITY_OPTIONS" :key="opt.value" v-model="form.transport_capability"
+                  :value="opt.value" :title="opt.label" class="flex-1" />
+              </div>
+              <small v-if="getFieldError('transport_capability')" class="text-caption !text-rose-600">
+                {{ getFieldError("transport_capability") }}
+              </small>
+            </div>
+
+            <div>
+              <FormLabel>Status</FormLabel>
+              <div class="flex items-center gap-3 mt-2">
+                <FormSwitch>
+                  <FormSwitch.Input v-model="form.is_active" type="checkbox" />
+                </FormSwitch>
+                <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 border border-slate-200 rounded-lg">
+          <h3 class="mb-3 text-overline">Informasi Kontak</h3>
+          <div class="space-y-4">
+            <div class="gap-4 grid grid-cols-2">
+              <div>
+                <FormLabel htmlFor="transporter-phone">Telepon</FormLabel>
+                <FormInput id="transporter-phone" v-model="form.phone" placeholder="Contoh: 021-5551234" />
+              </div>
+
+              <div>
+                <FormLabel htmlFor="transporter-mobile-phone">Nomor HP</FormLabel>
+                <FormInput id="transporter-mobile-phone" v-model="form.mobile_phone"
+                  placeholder="Contoh: 0812-3456-7890" />
+              </div>
+            </div>
+
+            <div>
+              <FormLabel htmlFor="transporter-email">Email</FormLabel>
+              <FormInput id="transporter-email" v-model="form.email" placeholder="Contoh: admin@perusahaan.com"
+                :class="getFieldError('email') ? 'border-rose-500' : ''" />
+              <small v-if="getFieldError('email')" class="text-caption !text-rose-600">{{ getFieldError("email")
+              }}</small>
+            </div>
+
+            <div>
+              <FormLabel htmlFor="transporter-address">Alamat</FormLabel>
+              <FormTextarea id="transporter-address" v-model="form.address" rows="3"
+                placeholder="Contoh: Jl. Industri Raya No. 10, Cikarang, Bekasi 17530" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 border border-slate-200 rounded-lg">
+          <h3 class="mb-3 text-overline">Informasi Tambahan (Opsional)</h3>
+          <div class="space-y-4">
+            <div>
+              <FormLabel htmlFor="transporter-terms">Terms</FormLabel>
+              <FormInput id="transporter-terms" v-model="form.terms" placeholder="Contoh: Net 30 / COD / TOP 14 Hari" />
+            </div>
+
+            <div>
+              <FormLabel htmlFor="transporter-note">Catatan</FormLabel>
+              <FormTextarea id="transporter-note" v-model="form.note" rows="3"
+                placeholder="Catatan tambahan mengenai transporter ini, misalnya kondisi khusus kerja sama (opsional)" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <LogisticDocumentsSection parent-type="transporters" :parent-id="documentParentId"
+        :allowed-types="DOCUMENT_TYPE_OPTIONS" v-model="stagedDocuments" />
+    </div>
+  </FormModal>
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
@@ -54,6 +183,7 @@ const emit = defineEmits<{
 const loading = ref(false);
 const formError = ref<string | null>(null);
 const cabangs = ref<{ id_cabang: number; nama_cabang: string }[]>([]);
+const savedCabang = ref<{ id: number; nama_cabang: string } | null>(null);
 const stagedDocuments = ref<StagedDocument[]>([]);
 
 const form = reactive({
@@ -103,6 +233,15 @@ const rules = {
 
 const v$ = useVuelidate(rules, form);
 
+const cabangOptions = computed(() => {
+  const options = [...cabangs.value];
+  const saved = savedCabang.value;
+  if (saved && !options.some((option) => option.id_cabang === saved.id)) {
+    options.push({ id_cabang: saved.id, nama_cabang: `${saved.nama_cabang} (nonaktif)` });
+  }
+  return options;
+});
+
 const cancelText = computed(() => (props.mode === "edit" ? "Selesai" : "Batal"));
 
 const documentParentId = computed(() => (props.mode === "edit" && props.item ? props.item.id : null));
@@ -121,8 +260,8 @@ onMounted(() => {
 
 async function fetchCabangs() {
   try {
-    const { data } = await cabangApi.getAll({ as_list: true });
-    cabangs.value = data;
+    const { data } = await cabangApi.getAll({ as_list: 1 });
+    cabangs.value = Array.isArray(data?.data) ? data.data : [];
   } catch (e: any) {
     error("Gagal", e.response?.data?.message ?? "Gagal memuat data cabang");
   }
@@ -136,6 +275,7 @@ function resetForm() {
     const item = props.item;
     form.company_name = item.company_name;
     form.short_name = item.short_name ?? "";
+    savedCabang.value = item.cabang;
     form.id_cabang = item.cabang?.id ?? "";
     form.ownership = item.ownership?.value ?? "";
     form.transport_capability = item.transport_capability?.value ?? "";
@@ -149,6 +289,7 @@ function resetForm() {
     return;
   }
 
+  savedCabang.value = null;
   form.company_name = "";
   form.short_name = "";
   form.id_cabang = "";
@@ -272,132 +413,3 @@ async function submitForm() {
   }
 }
 </script>
-
-<template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Transporter' : 'Edit Transporter'" size="xxl"
-    :loading="loading" :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" :cancel-text="cancelText" @close="$emit('close')"
-    @submit="submitForm">
-    <div class="space-y-4">
-      <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
-        <div class="md:row-span-2 p-4 border border-slate-200 rounded-lg">
-          <h3 class="mb-3 text-overline">Informasi Umum</h3>
-          <div class="space-y-4">
-            <div>
-              <FormLabel htmlFor="transporter-company-name">
-                Nama Perusahaan
-                <RequiredAsterisk />
-              </FormLabel>
-              <FormInput id="transporter-company-name" v-model="form.company_name"
-                placeholder="Contoh: PT Sinergi Logistik Indonesia"
-                :class="getFieldError('company_name') ? 'border-rose-500' : ''" />
-              <small v-if="getFieldError('company_name')" class="text-caption !text-rose-600">{{
-                getFieldError("company_name") }}</small>
-            </div>
-
-            <div>
-              <FormLabel htmlFor="transporter-short-name">Singkatan</FormLabel>
-              <FormInput id="transporter-short-name" v-model="form.short_name" placeholder="Contoh: SLI" />
-            </div>
-
-            <div>
-              <FormLabel htmlFor="transporter-cabang">Lokasi (Cabang)</FormLabel>
-              <FormSelect id="transporter-cabang" v-model="form.id_cabang">
-                <option value="">-- Pilih Cabang --</option>
-                <option v-for="c in cabangs" :key="c.id_cabang" :value="c.id_cabang">{{ c.nama_cabang }}</option>
-              </FormSelect>
-            </div>
-
-            <div>
-              <FormLabel>
-                Kepemilikan
-                <RequiredAsterisk />
-              </FormLabel>
-              <div class="flex flex-wrap gap-2">
-                <RadioCard v-for="opt in OWNERSHIP_OPTIONS" :key="opt.value" v-model="form.ownership" :value="opt.value"
-                  :title="opt.label" class="flex-1" />
-              </div>
-              <small v-if="getFieldError('ownership')" class="text-caption !text-rose-600">{{ getFieldError("ownership")
-              }}</small>
-            </div>
-
-            <div>
-              <FormLabel>
-                Kemampuan Angkutan
-                <RequiredAsterisk />
-              </FormLabel>
-              <div class="flex flex-wrap gap-2">
-                <RadioCard v-for="opt in CAPABILITY_OPTIONS" :key="opt.value" v-model="form.transport_capability"
-                  :value="opt.value" :title="opt.label" class="flex-1" />
-              </div>
-              <small v-if="getFieldError('transport_capability')" class="text-caption !text-rose-600">
-                {{ getFieldError("transport_capability") }}
-              </small>
-            </div>
-
-            <div>
-              <FormLabel>Status</FormLabel>
-              <div class="flex items-center gap-3 mt-2">
-                <FormSwitch>
-                  <FormSwitch.Input v-model="form.is_active" type="checkbox" />
-                </FormSwitch>
-                <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-4 border border-slate-200 rounded-lg">
-          <h3 class="mb-3 text-overline">Informasi Kontak</h3>
-          <div class="space-y-4">
-            <div class="gap-4 grid grid-cols-2">
-              <div>
-                <FormLabel htmlFor="transporter-phone">Telepon</FormLabel>
-                <FormInput id="transporter-phone" v-model="form.phone" placeholder="Contoh: 021-5551234" />
-              </div>
-
-              <div>
-                <FormLabel htmlFor="transporter-mobile-phone">Nomor HP</FormLabel>
-                <FormInput id="transporter-mobile-phone" v-model="form.mobile_phone"
-                  placeholder="Contoh: 0812-3456-7890" />
-              </div>
-            </div>
-
-            <div>
-              <FormLabel htmlFor="transporter-email">Email</FormLabel>
-              <FormInput id="transporter-email" v-model="form.email" placeholder="Contoh: admin@perusahaan.com"
-                :class="getFieldError('email') ? 'border-rose-500' : ''" />
-              <small v-if="getFieldError('email')" class="text-caption !text-rose-600">{{ getFieldError("email")
-              }}</small>
-            </div>
-
-            <div>
-              <FormLabel htmlFor="transporter-address">Alamat</FormLabel>
-              <FormTextarea id="transporter-address" v-model="form.address" rows="3"
-                placeholder="Contoh: Jl. Industri Raya No. 10, Cikarang, Bekasi 17530" />
-            </div>
-          </div>
-        </div>
-
-        <div class="p-4 border border-slate-200 rounded-lg">
-          <h3 class="mb-3 text-overline">Informasi Tambahan (Opsional)</h3>
-          <div class="space-y-4">
-            <div>
-              <FormLabel htmlFor="transporter-terms">Terms</FormLabel>
-              <FormInput id="transporter-terms" v-model="form.terms" placeholder="Contoh: Net 30 / COD / TOP 14 Hari" />
-            </div>
-
-            <div>
-              <FormLabel htmlFor="transporter-note">Catatan</FormLabel>
-              <FormTextarea id="transporter-note" v-model="form.note" rows="3"
-                placeholder="Catatan tambahan mengenai transporter ini, misalnya kondisi khusus kerja sama (opsional)" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <LogisticDocumentsSection parent-type="transporters" :parent-id="documentParentId"
-        :allowed-types="DOCUMENT_TYPE_OPTIONS" v-model="stagedDocuments" />
-    </div>
-  </FormModal>
-</template>

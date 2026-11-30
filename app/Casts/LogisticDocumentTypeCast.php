@@ -3,6 +3,7 @@
 namespace App\Casts;
 
 use App\Enums\PersonnelDocumentType;
+use App\Enums\ProofOfDeliveryDocumentType;
 use App\Enums\TransporterDocumentType;
 use App\Enums\TruckDocumentType;
 use App\Enums\VesselDocumentType;
@@ -19,6 +20,7 @@ class LogisticDocumentTypeCast implements CastsAttributes
             'personnel' => PersonnelDocumentType::class,
             'vessel' => VesselDocumentType::class,
             'truck' => TruckDocumentType::class,
+            'proof_of_delivery' => ProofOfDeliveryDocumentType::class,
             default => throw new InvalidArgumentException("Unknown documentable type: {$documentableType}"),
         };
     }

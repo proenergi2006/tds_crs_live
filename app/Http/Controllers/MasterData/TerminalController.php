@@ -2,76 +2,123 @@
 
 namespace App\Http\Controllers\MasterData;
 
+use App\Actions\Terminal\DeleteTerminalAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\MasterData\StoreTerminalRequest as StoreRequest;
+use App\Http\Requests\MasterData\UpdateTerminalRequest as UpdateRequest;
+use App\Http\Resources\TerminalOptionResource;
+use App\Http\Resources\TerminalResource;
+use App\Http\Responses\ApiResponse;
 use App\Models\Terminal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TerminalController extends Controller
 {
-    public function index(Request $request)
+    private const CABANG_RELATION = 'cabang:id_cabang,nama_cabang';
+
+    public function index(Request $request): JsonResponse
     {
-        $q = Terminal::with('cabang');
-        if ($s = $request->query('search')) {
-            $q->where('nama_terminal', 'like', "%{$s}%")
-              ->orWhere('kategori_terminal', 'like', "%{$s}%");
+        $validated = $request->validate([
+            'per_page'  => ['nullable', 'integer', 'min:1', 'max:100'],
+            'search'    => ['nullable', 'string', 'max:100'],
+            'id_cabang' => ['nullable', 'integer'],
+        ]);
+
+        $asList = $request->boolean('as_list');
+
+        $this->authorize($asList ? 'viewOptions' : 'viewAny', Terminal::class);
+
+        if ($asList) {
+            return ApiResponse::success(
+                TerminalOptionResource::collection(
+                    $this->applyFilters(Terminal::query(), $validated)
+                        ->orderBy('nama_terminal')
+                        ->orderBy('id_terminal')
+                        ->get()
+                ),
+                'Daftar pilihan terminal berhasil dimuat.'
+            );
         }
 
-        if ($request->boolean('as_list')) {
-            return response()->json($q->get());
+        $query = $this->applyFilters(
+            Terminal::query()->with(self::CABANG_RELATION),
+            $validated
+        )->orderBy('nama_terminal')->orderBy('id_terminal');
+
+        return ApiResponse::success(
+            TerminalResource::collection($query->paginate($validated['per_page'] ?? 10)),
+            'Daftar terminal berhasil dimuat.'
+        );
+    }
+
+    public function store(StoreRequest $request): JsonResponse
+    {
+        $terminal = Terminal::create([
+            ...$request->validated(),
+            'created_time' => now(),
+            'created_by'   => $request->user()->name,
+        ]);
+
+        return ApiResponse::success(
+            new TerminalResource($terminal->load(self::CABANG_RELATION)),
+            'Terminal berhasil dibuat.',
+            201
+        );
+    }
+
+    public function show(Terminal $terminal): JsonResponse
+    {
+        $this->authorize('view', $terminal);
+
+        return ApiResponse::success(
+            new TerminalResource($terminal->load(self::CABANG_RELATION)),
+            'Detail terminal berhasil dimuat.'
+        );
+    }
+
+    public function update(UpdateRequest $request, Terminal $terminal): JsonResponse
+    {
+        $terminal->update([
+            ...$request->validated(),
+            'lastupdate_time' => now(),
+            'lastupdate_by'   => $request->user()->name,
+        ]);
+
+        return ApiResponse::success(
+            new TerminalResource($terminal->load(self::CABANG_RELATION)),
+            'Terminal berhasil diperbarui.'
+        );
+    }
+
+    public function destroy(Terminal $terminal, DeleteTerminalAction $action): JsonResponse
+    {
+        $this->authorize('delete', $terminal);
+
+        $action->execute($terminal);
+
+        return ApiResponse::success(
+            null,
+            'Terminal berhasil dihapus.'
+        );
+    }
+
+    private function applyFilters(Builder $query, array $validated): Builder
+    {
+        if (! empty($validated['search'])) {
+            $term = $validated['search'];
+
+            $query->where(function ($w) use ($term) {
+                $w->where('nama_terminal', 'ilike', "%{$term}%")
+                    ->orWhere('inisial', 'ilike', "%{$term}%");
+            });
         }
 
-        $perPage = $request->query('per_page', 10);
-        return response()->json($q->paginate($perPage));
-    }
+        if (! empty($validated['id_cabang'])) {
+            $query->where('id_cabang', $validated['id_cabang']);
+        }
 
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'nama_terminal'      => 'required|string|max:255',
-            'id_cabang'          => 'required|exists:cabangs,id_cabang',
-            'kategori_terminal'  => 'required|string|max:100',
-            'inisial'            => 'nullable|string|max:50',
-            'lokasi'             => 'nullable|string|max:255',
-            'telp_terminal'      => 'nullable|string|max:30',
-            'alamat'             => 'nullable|string',
-            'fax'                => 'nullable|string|max:30',
-            'pic'                => 'nullable|string|max:100',
-        ]);
-        $data['created_time'] = now();
-        $data['created_by']   = $request->user()->name;
-        $terminal = Terminal::create($data);
-        return response()->json($terminal->load('cabang'), 201);
-    }
-
-    public function show(Terminal $terminal)
-    {
-        $terminal->load('cabang');
-        return response()->json($terminal);
-    }
-
-    public function update(Request $request, Terminal $terminal)
-    {
-        $data = $request->validate([
-            'nama_terminal'      => 'required|string|max:255',
-            'id_cabang'          => 'required|exists:cabangs,id_cabang',
-            'kategori_terminal'  => 'required|string|max:100',
-            'inisial'            => 'nullable|string|max:50',
-            'lokasi'             => 'nullable|string|max:255',
-            'telp_terminal'      => 'nullable|string|max:30',
-            'alamat'             => 'nullable|string',
-            'fax'                => 'nullable|string|max:30',
-            'pic'                => 'nullable|string|max:100',
-        ]);
-        $data['lastupdate_time'] = now();
-        $data['lastupdate_by']   = $request->user()->name;
-        $terminal->update($data);
-        return response()->json($terminal->fresh('cabang'));
-    }
-
-    // destroy($id) sengaja, Model::destroy no-op kalau id gak ada jadi tetap 204 (bukan 404)
-    public function destroy($id)
-    {
-        Terminal::destroy($id);
-        return response()->json(null, 204);
+        return $query;
     }
 }

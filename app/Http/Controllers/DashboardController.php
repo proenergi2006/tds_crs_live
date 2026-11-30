@@ -5,14 +5,16 @@ namespace App\Http\Controllers;
 use App\Actions\Dashboard\BuildMarketingRecentActivityAction;
 use App\Enums\DocumentApprovalStatus;
 use App\Enums\DocumentApprovalStepStatus;
+use App\Enums\PoSupplierStatus;
 use App\Enums\QuotationBrand;
 use App\Enums\QuotationStatus;
 use App\Enums\QuotationVerifierRole;
-use App\Enums\VendorPoApprovalState;
+use App\Http\Responses\ApiResponse;
 use App\Models\Customer;
+use App\Models\PoSupplier;
 use App\Models\Quotation;
-use App\Models\VendorPo;
 use App\Support\ProductPrice\PricePeriodCompletenessQuery;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -79,115 +81,113 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function ceoSummary(Request $request)
+    public function ceoSummary(Request $request, PricePeriodCompletenessQuery $completeness): JsonResponse
     {
-        if ($request->user()->cant('dashboard.view-ceo')) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $this->authorize('dashboard.view-ceo');
 
         $currentYear = (int) now()->format('Y');
 
-        return response()->json([
-            'vendor_po_approval_queue' => $this->vendorPoApprovalQueue(),
-            'vendor_po_value_summary'  => [
-                'by_status' => $this->vendorPoStatusSummary($currentYear),
-                'by_vendor' => $this->vendorPoVendorSummary($currentYear),
+        return ApiResponse::success(
+            [
+                'po_supplier_approval_queue' => $this->poSupplierApprovalQueue(),
+                'po_supplier_value_summary'  => [
+                    'by_status'   => $this->poSupplierStatusSummary($currentYear),
+                    'by_supplier' => $this->poSupplierSupplierSummary($currentYear),
+                ],
+                'po_supplier_monthly_trend'  => $this->poSupplierMonthlyTrend($currentYear),
+                'pending_ceo_price_period'   => $this->pendingCeoPricePeriod($completeness),
             ],
-            'vendor_po_monthly_trend'  => $this->vendorPoMonthlyTrend($currentYear),
-            'pending_ceo_price_period' => $this->pendingCeoPricePeriod(),
-        ]);
+            'Ringkasan dashboard CEO berhasil dimuat.'
+        );
     }
 
-    public function ceoPoMonthlyTrend(Request $request)
+    public function ceoPoMonthlyTrend(Request $request): JsonResponse
     {
-        if ($request->user()->cant('dashboard.view-ceo')) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $this->authorize('dashboard.view-ceo');
 
-        $year = (int) ($request->query('year') ?: now()->format('Y'));
+        $year = $this->validatedYear($request);
 
         return response()->json([
             'year'   => $year,
-            'points' => $this->vendorPoMonthlyTrend($year),
+            'points' => $this->poSupplierMonthlyTrend($year),
         ]);
     }
 
-    public function ceoVendorValueSummary(Request $request)
+    public function ceoVendorValueSummary(Request $request): JsonResponse
     {
-        if ($request->user()->cant('dashboard.view-ceo')) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $this->authorize('dashboard.view-ceo');
 
-        $year = (int) ($request->query('year') ?: now()->format('Y'));
+        $year = $this->validatedYear($request);
 
         return response()->json([
-            'year'      => $year,
-            'by_vendor' => $this->vendorPoVendorSummary($year),
+            'year'        => $year,
+            'by_supplier' => $this->poSupplierSupplierSummary($year),
         ]);
     }
 
-    private function vendorPoApprovalQueue(): array
+    private function validatedYear(Request $request): int
     {
-        $query = VendorPo::where('disposisi_po', VendorPoApprovalState::WaitingCeo->value)->with('vendor');
+        $validated = $request->validate([
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+        ]);
 
-        $items = (clone $query)
-            ->orderBy('cfo_tgl', 'asc')
-            ->limit(10)
-            ->get()
-            ->map(fn ($po) => [
-                'id_po'         => $po->id_po,
-                'nomor_po'      => $po->nomor_po,
-                'vendor_name'   => optional($po->vendor)->nama_vendor,
-                'total_order'   => $po->total_order,
-                'waiting_since' => $po->cfo_tgl,
-                'aging_days'    => now()->diffInDays($po->cfo_tgl),
-            ]);
-
-        return ['total' => (clone $query)->count(), 'items' => $items->all()];
+        return (int) ($validated['year'] ?? now()->format('Y'));
     }
 
-    private function vendorPoStatusSummary(int $year): array
+    private function poSupplierApprovalQueue(): array
     {
-        $start = \Carbon\Carbon::create($year, 1, 1)->startOfDay();
-        $end   = \Carbon\Carbon::create($year, 12, 31)->endOfDay();
-
-        $byStatus = VendorPo::whereBetween('tanggal_inven', [$start, $end])
+        $orders = PoSupplier::where('status', PoSupplierStatus::InApproval->value)
+            ->with(['supplier:id,name', 'latestDocumentApproval'])
             ->get()
-            ->groupBy(fn ($po) => VendorPoApprovalState::resolve($po)->name)
+            ->map(fn (PoSupplier $po) => [
+                'id_po'         => $po->id,
+                'nomor_po'      => $po->number,
+                'vendor_name'   => $po->supplier?->name,
+                'total_order'   => $po->total,
+                'waiting_since' => $po->latestDocumentApproval?->started_at,
+            ])
+            ->sortBy('waiting_since')
+            ->values();
+
+        $items = $orders->take(10)->map(fn (array $row) => [
+            ...$row,
+            'aging_days' => $row['waiting_since'] ? (int) now()->diffInDays($row['waiting_since']) : null,
+        ]);
+
+        return ['total' => $orders->count(), 'items' => $items->all()];
+    }
+
+    private function poSupplierStatusSummary(int $year): array
+    {
+        return PoSupplier::whereYear('po_date', $year)
+            ->get()
+            ->groupBy(fn (PoSupplier $po) => $po->status->value)
             ->map(fn ($group) => [
                 'count'       => $group->count(),
-                'total_order' => $group->sum('total_order'),
-            ]);
-
-        return $byStatus->all();
+                'total_order' => $group->sum('total'),
+            ])
+            ->all();
     }
 
-    private function vendorPoVendorSummary(int $year): array
+    private function poSupplierSupplierSummary(int $year): array
     {
-        $start = \Carbon\Carbon::create($year, 1, 1)->startOfDay();
-        $end   = \Carbon\Carbon::create($year, 12, 31)->endOfDay();
-
-        $byVendor = VendorPo::where('disposisi_po', VendorPoApprovalState::Approved->value)
-            ->whereBetween('tanggal_inven', [$start, $end])
-            ->with('vendor')
+        return PoSupplier::where('status', PoSupplierStatus::Approved->value)
+            ->whereYear('po_date', $year)
+            ->with('supplier:id,name')
             ->get()
-            ->groupBy('id_vendor')
+            ->groupBy('supplier_id')
             ->map(fn ($group) => [
-                'vendor_name' => optional($group->first()->vendor)->nama_vendor,
+                'vendor_name' => $group->first()->supplier?->name,
                 'count'       => $group->count(),
-                'total_order' => $group->sum('total_order'),
-            ]);
-
-        return $byVendor->all();
+                'total_order' => $group->sum('total'),
+            ])
+            ->all();
     }
 
-    private function vendorPoMonthlyTrend(int $year): array
+    private function poSupplierMonthlyTrend(int $year): array
     {
-        $start = \Carbon\Carbon::create($year, 1, 1)->startOfDay();
-        $end   = \Carbon\Carbon::create($year, 12, 31)->endOfDay();
-
-        $counts = VendorPo::whereBetween('tanggal_inven', [$start, $end])
-            ->selectRaw("TO_CHAR(tanggal_inven, 'MM') as m, COUNT(*) as total")
+        $counts = PoSupplier::whereYear('po_date', $year)
+            ->selectRaw("TO_CHAR(po_date, 'MM') as m, COUNT(*) as total")
             ->groupBy('m')
             ->pluck('total', 'm');
 
@@ -206,9 +206,9 @@ class DashboardController extends Controller
         return $result;
     }
 
-    private function pendingCeoPricePeriod(): array
+    private function pendingCeoPricePeriod(PricePeriodCompletenessQuery $completeness): array
     {
-        $pending = app(PricePeriodCompletenessQuery::class)->groupedCurrentAndUpcoming()
+        $pending = $completeness->groupedCurrentAndUpcoming()
             ->filter(fn ($row) => (int) $row->jumlah_belum_lengkap > 0)
             ->values();
 
@@ -228,7 +228,7 @@ class DashboardController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $brands = QuotationBrand::viewableAnyBy($request->user());
+        $brands = QuotationBrand::verifiableBy($request->user());
 
         return response()->json([
             'penawaran_approval_queue' => $this->quotationApprovalQueue($brands),

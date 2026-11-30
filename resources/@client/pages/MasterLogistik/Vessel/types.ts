@@ -12,6 +12,7 @@ export interface Vessel {
   type: string | null;
   is_active: boolean;
   logistic_documents_count: number;
+  nearest_document_valid_until?: string | null;
   logistic_documents?: LogisticDocument[];
   created_at: string;
   updated_at: string;

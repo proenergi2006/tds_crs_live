@@ -2,17 +2,18 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
 
-class Cabang extends Model
+class Cabang extends Model implements ActivitySubject
 {
-    // Primary key custom
+    use RecordsCrudActivity;
+
     protected $primaryKey = 'id_cabang';
 
-    // Tidak pakai timestamps default
     public $timestamps = false;
 
-    // Kolom yang dapat diisi secara massal (fillable)
     protected $fillable = [
         'nama_cabang',
         'is_active',
@@ -20,9 +21,13 @@ class Cabang extends Model
         'created_by',
         'lastupdate_time',
         'lastupdate_by',
-        'inisial_cabang',   // Kolom baru
-        'inisial_segel',    // Kolom baru
-        'catatan_cabang', 
-        'no_po',  // Kolom baru
+        'inisial_cabang',
+        'inisial_segel',
+        'catatan_cabang',
     ];
+
+    public function activityLabel(): string
+    {
+        return $this->nama_cabang ?: 'Cabang #' . $this->getKey();
+    }
 }

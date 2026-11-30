@@ -2,21 +2,96 @@
 
 namespace App\Models;
 
+use App\Contracts\ActivitySubject;
+use App\Enums\StockAllocationStatus;
+use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class StockAllocation extends Model
+class StockAllocation extends Model implements ActivitySubject
 {
-    protected $table = 'stock_allocations';
+    use RecordsCrudActivity;
+
+    public const PO_CUSTOMER_UNCONFIRMED_MESSAGE = 'PO Customer belum terkonfirmasi; Stock Allocation belum bisa dibuat.';
+
+    public const ALREADY_ALLOCATED_MESSAGE = 'Delivery Plan sudah dialokasikan.';
+
+    public const FORBIDDEN_MESSAGE = 'Anda tidak punya izin mengalokasikan stok.';
 
     protected $fillable = [
-        'stock_id', 'id_prd', 'qty', 'allocated_volume', 'harga_tebus', 'created_by'
+        'delivery_plan_id',
+        'number',
+        'supplier_id',
+        'status',
+        'completed_at',
+        'completed_by',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
+        'notes',
+        'created_by',
+        'updated_by',
     ];
 
-    public $timestamps = true;
+    protected $casts = [
+        'status' => StockAllocationStatus::class,
+        'completed_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+    ];
 
-    // Relasi opsional
-    public function stock()
+    public static function splitIncompleteMessage(string $splitVolume, string $planVolume): string
     {
-        return $this->belongsTo(\App\Models\Stock::class, 'stock_id', 'id');
+        return "Delivery Plan belum dibagi menjadi Delivery Order secara penuh ({$splitVolume} dari {$planVolume} m³). Logistik perlu melengkapi pembagian trip.";
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === StockAllocationStatus::Completed;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === StockAllocationStatus::Cancelled;
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function deliveryPlan(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryPlan::class, 'delivery_plan_id');
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(StockAllocationLine::class);
+    }
+
+    public function completer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->number ?: 'Alokasi Stok #' . $this->getKey();
     }
 }

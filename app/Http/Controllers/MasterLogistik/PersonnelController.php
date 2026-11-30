@@ -30,21 +30,19 @@ class PersonnelController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $query = Personnel::with('transporter:id,company_name')->withCount('logisticDocuments');
+        $query = Personnel::with('transporter:id,company_name')->withCount('logisticDocuments')->withMin('logisticDocuments', 'valid_until');
 
         if ($search = $request->query('search')) {
             $query->where('name', 'ilike', "%{$search}%");
         }
 
-        $query->latest();
-
         if ($request->boolean('as_list')) {
-            return PersonnelResource::collection($query->get());
+            return PersonnelResource::collection($query->orderBy('name')->orderBy('id')->get());
         }
 
         $perPage = min((int) $request->query('per_page', 10), 100);
 
-        return PersonnelResource::collection($query->paginate($perPage));
+        return PersonnelResource::collection($query->latest()->paginate($perPage));
     }
 
     public function show(Request $request, Personnel $personnel): JsonResponse|PersonnelResource

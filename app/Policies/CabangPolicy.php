@@ -28,9 +28,4 @@ class CabangPolicy
     {
         return $user->can(self::MANAGE_PERMISSION);
     }
-
-    public function delete(User $user): bool
-    {
-        return $user->can(self::MANAGE_PERMISSION);
-    }
 }

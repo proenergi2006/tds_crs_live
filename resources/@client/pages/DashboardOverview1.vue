@@ -42,13 +42,13 @@ const adminQuickLinks: {
     description: "Kelola user, role, dan cabang.",
   },
   {
-    routeName: "role-overview",
+    routeName: "roles.index",
     icon: "ShieldCheck",
     label: "Role",
     description: "Atur role dan permission per role.",
   },
   {
-    routeName: "permission-overview",
+    routeName: "permissions.index",
     icon: "Key",
     label: "Permission",
     description: "Kelola daftar permission sistem.",

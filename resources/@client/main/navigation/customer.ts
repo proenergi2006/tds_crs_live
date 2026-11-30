@@ -1,5 +1,5 @@
 import type { NavSection } from "@/stores/menu";
-import { quotationPermissionsForAllBrands } from "@/utils/quotation-brand";
+import { PO_CUSTOMER_VIEW_ANY_PERMISSIONS, quotationPermissionsForAllBrands } from "@/utils/quotation-brand";
 
 export const commercialSection: NavSection = {
   key: "commercial",
@@ -26,21 +26,21 @@ export const commercialSection: NavSection = {
     },
     {
       icon: "ShoppingCart",
-      pageName: "po-customers-index",
+      pageName: "po-customers.index",
       title: "PO Customer",
-      activePageNames: ["po-customers-detail", "po-customers-edit", "penawarans-po"],
+      activePageNames: ["po-customers.show", "po-customers.edit", "po-customers.create"],
       permission: [
-        ...quotationPermissionsForAllBrands("viewAny"),
+        ...PO_CUSTOMER_VIEW_ANY_PERMISSIONS,
         ...quotationPermissionsForAllBrands("manage"),
         "sales-confirmation.manage",
       ],
     },
     {
       icon: "CalendarClock",
-      pageName: "ar-agings-index",
+      pageName: "ar-agings.index",
       title: "AR Aging Customer",
       activePageNames: [],
-      permission: "sales-confirmation.manage",
+      permission: "ar-aging.manage",
     },
   ],
 };

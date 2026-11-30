@@ -21,6 +21,7 @@ export interface Transporter {
   personnels_count?: number;
   vessels_count?: number;
   trucks_count?: number;
+  nearest_document_valid_until?: string | null;
   logistic_documents?: LogisticDocument[];
   created_at: string;
   updated_at: string;

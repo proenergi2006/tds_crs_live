@@ -29,6 +29,7 @@ class TransporterResource extends JsonResource
                 'vessels_count' => (int) $this->vessels_count,
                 'trucks_count' => (int) $this->trucks_count,
             ]),
+            'nearest_document_valid_until' => $this->when(array_key_exists('logistic_documents_min_valid_until', $this->resource->getAttributes()), fn () => $this->logistic_documents_min_valid_until),
             $this->mergeWhen($this->relationLoaded('logisticDocuments'), fn () => [
                 'logistic_documents' => LogisticDocumentResource::collection($this->logisticDocuments),
             ]),

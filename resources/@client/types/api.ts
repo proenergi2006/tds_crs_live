@@ -26,3 +26,7 @@ export interface ApiPaginatedResponse<T> extends ApiResponse<T[]> {
   links: ApiPaginationLinks
   meta: ApiPaginationMeta
 }
+
+export interface ApiPaginatedSummaryResponse<T, S> extends ApiPaginatedResponse<T> {
+  meta: ApiPaginationMeta & { summary?: S };
+}

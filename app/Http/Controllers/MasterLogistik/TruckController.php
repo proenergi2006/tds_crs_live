@@ -23,21 +23,19 @@ class TruckController extends Controller
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $query = Truck::with('transporter:id,company_name')->withCount('logisticDocuments');
+        $query = Truck::with('transporter:id,company_name')->withCount('logisticDocuments')->withMin('logisticDocuments', 'valid_until');
 
         if ($search = $request->query('search')) {
             $query->where(fn ($q) => $q->where('license_plate', 'ilike', "%{$search}%")->orWhere('name', 'ilike', "%{$search}%"));
         }
 
-        $query->latest();
-
         if ($request->boolean('as_list')) {
-            return TruckResource::collection($query->get());
+            return TruckResource::collection($query->orderBy('license_plate')->orderBy('id')->get());
         }
 
         $perPage = min((int) $request->query('per_page', 10), 100);
 
-        return TruckResource::collection($query->paginate($perPage));
+        return TruckResource::collection($query->latest()->paginate($perPage));
     }
 
     public function show(Request $request, Truck $truck): JsonResponse|TruckResource

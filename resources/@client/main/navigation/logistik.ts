@@ -1,4 +1,5 @@
 import type { NavSection } from "@/stores/menu";
+import { DELIVERY_SCHEDULE_PERMISSION_GROUPS } from "@/utils/delivery-schedule-access";
 
 export const logistikSection: NavSection = {
   key: "logistik",
@@ -6,29 +7,32 @@ export const logistikSection: NavSection = {
   icon: "Truck",
   items: [
     {
-      icon: "MapPin",
-      pageName: "logistik-lcrs",
-      title: "LCR Verification",
-      permission: "logistik.lcr.verify",
-    },
-    {
       icon: "Route",
-      pageName: "logistics-delivery-plan",
+      pageName: "delivery-plans.index",
       title: "Delivery Plan",
+      activePageNames: ["delivery-plans.show"],
       permission: "logistik.delivery-plan.view",
     },
     {
-      icon: "FolderCog",
-      title: "Logistics Master Data",
-      children: [
-        { icon: "Building", pageName: "transporters-list", title: "Transporter", permission: "logistik.master.manage" },
-        { icon: "HardHat", pageName: "personnels-list", title: "Personnel", permission: "logistik.master.manage" },
-        { icon: "Container", pageName: "volumes-list", title: "Volume", permission: "logistik.master.manage" },
-        { icon: "Map", pageName: "transport-areas-list", title: "Transport Area", permission: "logistik.master.manage" },
-        { icon: "Ship", pageName: "vessels-list", title: "Vessel", permission: "logistik.master.manage" },
-        { icon: "Truck", pageName: "trucks-list", title: "Truck", permission: "logistik.master.manage" },
-        { icon: "Coins", pageName: "transport-tariffs-list", title: "Transport Tariff", permission: "logistik.master.manage" },
-      ],
+      icon: "ClipboardList",
+      pageName: "po-transporters.index",
+      title: "PO Transporter",
+      activePageNames: ["po-transporters.show", "po-transporters.create", "po-transporters.edit"],
+      permission: "po-transporter.view",
+      badgeKey: "po_transporter",
+    },
+    {
+      icon: "Truck",
+      pageName: "delivery-schedules.index",
+      title: "Delivery Schedule",
+      permissionGroups: DELIVERY_SCHEDULE_PERMISSION_GROUPS,
+    },
+    {
+      icon: "Percent",
+      pageName: "transport-margins",
+      title: "Transport Margin",
+      permission: "product-price.manage-transport-margin",
+      badgeKey: "transport_margin",
     },
   ],
 };

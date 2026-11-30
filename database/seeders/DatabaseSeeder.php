@@ -13,8 +13,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             PermissionSeeder::class,
             ApprovalTemplatePenawaranSeeder::class,
-            ApprovalTemplatePoCustomerUnblockSeeder::class,
             ApprovalTemplateSalesConfirmationSeeder::class,
+            ApprovalTemplatePoSupplierSeeder::class,
         ]);
     }
 }
