@@ -109,9 +109,10 @@ export interface PoSupplierIndexRow {
   can_delete: boolean
   can_submit: boolean
   can_decide: boolean
+  can_reopen: boolean
 }
 
-export interface PoSupplierVerificationRow extends PoSupplierIndexRow {
+export interface PoSupplierVerificationRow extends Omit<PoSupplierIndexRow, 'can_reopen'> {
   submitted_by: { id: number; name: string } | null
   waiting_since: string | null
   active_step: { step_order: number; step_name: string | null } | null

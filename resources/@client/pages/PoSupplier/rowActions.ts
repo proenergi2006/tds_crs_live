@@ -3,11 +3,12 @@ import type { PoSupplierIndexRow } from '@/types'
 
 export type PoSupplierActionRecord = Pick<
   PoSupplierIndexRow,
-  'id' | 'number' | 'can_update' | 'can_delete' | 'can_submit'
+  'id' | 'number' | 'can_update' | 'can_delete' | 'can_submit' | 'can_reopen'
 > & { pdf_url?: string | null }
 
 export interface PoSupplierRowActionHandlers {
   submit?: (record: PoSupplierActionRecord) => void
+  reopen?: (record: PoSupplierActionRecord) => void
   openPdf?: (record: PoSupplierActionRecord) => void
   remove: (record: PoSupplierActionRecord) => void
 }
@@ -30,6 +31,13 @@ export function buildPoSupplierRowActions(
       icon: 'Send',
       visible: !!handlers.submit && record.can_submit,
       onClick: () => handlers.submit?.(record),
+    },
+    {
+      key: 'reopen',
+      label: 'Buka Revisi',
+      icon: 'Undo2',
+      visible: !!handlers.reopen && record.can_reopen,
+      onClick: () => handlers.reopen?.(record),
     },
     {
       key: 'pdf',

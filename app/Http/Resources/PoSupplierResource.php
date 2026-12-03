@@ -65,6 +65,7 @@ class PoSupplierResource extends JsonResource
             'can_delete'           => ($user?->can('delete', $this->resource) ?? false) && $this->resource->isEditable(),
             'can_submit'           => ($user?->can('submit', $this->resource) ?? false) && $this->resource->isEditable(),
             'can_decide'           => $user?->can('decide', $this->resource) ?? false,
+            'can_reopen'           => ($user?->can('reopen', $this->resource) ?? false) && $this->resource->reopenBlocker() === null,
             'pdf_url'              => Route::has('po-suppliers.pdf') ? route('po-suppliers.pdf', $this->resource, false) : null,
         ];
     }

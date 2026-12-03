@@ -7,12 +7,14 @@ use App\Actions\PoSupplier\CreatePoSupplierAction;
 use App\Actions\PoSupplier\DeletePoSupplierAction;
 use App\Actions\PoSupplier\GeneratePoSupplierPdfAction;
 use App\Actions\PoSupplier\LoadPoSupplierDetailAction;
+use App\Actions\PoSupplier\ReopenPoSupplierAction;
 use App\Actions\PoSupplier\SubmitPoSupplierAction;
 use App\Actions\PoSupplier\UpdatePoSupplierAction;
 use App\Enums\PoSupplierRealizationStatus;
 use App\Enums\PoSupplierStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PoSupplier\ClosePoSupplierItemRequest as CloseItemRequest;
+use App\Http\Requests\PoSupplier\ReopenPoSupplierRequest as ReopenRequest;
 use App\Http\Requests\PoSupplier\StorePoSupplierRequest as StoreRequest;
 use App\Http\Requests\PoSupplier\UpdatePoSupplierRequest as UpdateRequest;
 use App\Http\Resources\PoSupplierIndexResource;
@@ -47,7 +49,8 @@ class PoSupplierController extends Controller
         $query = PoSupplier::query()
             ->with(PoSupplier::INDEX_RELATIONS)
             ->withCount('items')
-            ->withRealizationSums();
+            ->withRealizationSums()
+            ->withReopenEligibility();
 
         $paginator = $this->applyFilters($query, $validated)
             ->orderByDesc('po_date')
@@ -136,6 +139,24 @@ class PoSupplierController extends Controller
         return ApiResponse::success(
             new PoSupplierResource($detail->execute($submitted)),
             'PO Supplier berhasil diajukan untuk persetujuan.'
+        );
+    }
+
+    public function reopen(
+        ReopenRequest $request,
+        PoSupplier $poSupplier,
+        ReopenPoSupplierAction $action,
+        LoadPoSupplierDetailAction $detail
+    ): JsonResponse {
+        $reopened = $action->execute(
+            $poSupplier,
+            $request->validated()['reason'],
+            $request->user()
+        );
+
+        return ApiResponse::success(
+            new PoSupplierResource($detail->execute($reopened)),
+            'PO Supplier dikembalikan ke Draft.'
         );
     }
 

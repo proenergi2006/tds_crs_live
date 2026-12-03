@@ -19,4 +19,9 @@ class PoSupplierVerificationQueueResource extends PoSupplierIndexResource
             'active_step' => $step ? ['step_order' => $step->step_order, 'step_name' => $step->displayName()] : null,
         ];
     }
+
+    protected function reopenAbility(Request $request): array
+    {
+        return [];
+    }
 }

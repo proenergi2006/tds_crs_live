@@ -73,6 +73,11 @@ class PoSupplier extends Model implements ActivitySubject
         return $this->hasMany(PoSupplierItem::class);
     }
 
+    public function closedItems(): HasMany
+    {
+        return $this->items()->whereNotNull('closed_at');
+    }
+
     public function goodsReceipts(): HasMany
     {
         return $this->hasMany(GoodsReceipt::class);
@@ -107,6 +112,37 @@ class PoSupplier extends Model implements ActivitySubject
     public function isEditable(): bool
     {
         return in_array($this->status, [PoSupplierStatus::Draft, PoSupplierStatus::Rejected], true);
+    }
+
+    public function reopenBlocker(): ?string
+    {
+        return match (true) {
+            ! in_array($this->status, [PoSupplierStatus::InApproval, PoSupplierStatus::Approved], true)
+                => 'Hanya PO Supplier yang menunggu persetujuan atau sudah disetujui yang dapat dibuka untuk revisi.',
+            $this->hasGoodsReceiptHistory()
+                => 'PO Supplier sudah memiliki riwayat penerimaan barang dan tidak dapat dibuka untuk revisi.',
+            $this->hasClosedItem()
+                => 'PO Supplier memiliki item yang sisanya sudah ditutup dan tidak dapat dibuka untuk revisi.',
+            default => null,
+        };
+    }
+
+    public function scopeWithReopenEligibility(Builder $query): Builder
+    {
+        return $query->withExists([
+            'goodsReceipts as goods_receipt_history_exists',
+            'closedItems as closed_item_exists',
+        ]);
+    }
+
+    private function hasGoodsReceiptHistory(): bool
+    {
+        return (bool) ($this->getAttributes()['goods_receipt_history_exists'] ?? $this->goodsReceipts()->exists());
+    }
+
+    private function hasClosedItem(): bool
+    {
+        return (bool) ($this->getAttributes()['closed_item_exists'] ?? $this->closedItems()->exists());
     }
 
     public function activeApprovalStep(): ?DocumentApprovalStep
