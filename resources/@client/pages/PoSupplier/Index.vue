@@ -130,7 +130,7 @@
             <Table.Td class="right-0 z-10 sticky bg-white w-28 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-suppliers.show', params: { id: row.id } } }"
-                :actions="buildPoSupplierRowActions(row, { remove: confirmDelete })" />
+                :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })" />
             </Table.Td>
           </Table.Tr>
         </template>
@@ -140,6 +140,9 @@
         :title="`Hapus Supplier PO ${deleteDialog.target.value?.number ?? '(Belum bernomor)'}`"
         description="Supplier PO beserta item-nya akan dihapus." :loading="deleteDialog.isLoading.value"
         @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+
+      <PoSupplierReopenDialog :open="reopenDialog.isOpen.value" :po-supplier-id="reopenDialog.targetId.value"
+        @close="reopenDialog.isOpen.value = false" @changed="fetchData(currentPage, true)" />
     </div>
   </div>
 </template>
@@ -176,6 +179,7 @@ import type {
   TerminalListOption,
 } from "@/types";
 
+import PoSupplierReopenDialog from "./components/PoSupplierReopenDialog.vue";
 import {
   PO_SUPPLIER_STATUS_OPTIONS,
   poSupplierNumberLabel,
@@ -213,6 +217,11 @@ const deleteDialog = {
   isOpen: ref(false),
   isLoading: ref(false),
   target: ref<PoSupplierActionRecord | null>(null),
+};
+
+const reopenDialog = {
+  isOpen: ref(false),
+  targetId: ref<number | null>(null),
 };
 
 const canManage = computed<boolean>(() => auth.can("po-supplier.manage"));
@@ -351,6 +360,11 @@ function resetFilters(): void {
 function setIdFilter(target: Ref<number | "">, value: string | string[]): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   target.value = Number.isInteger(id) && id > 0 ? id : "";
+}
+
+function openReopenDialog(row: PoSupplierActionRecord): void {
+  reopenDialog.targetId.value = row.id;
+  reopenDialog.isOpen.value = true;
 }
 
 function confirmDelete(row: PoSupplierActionRecord): void {

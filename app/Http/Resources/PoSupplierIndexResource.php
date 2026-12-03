@@ -44,6 +44,14 @@ class PoSupplierIndexResource extends JsonResource
             'can_delete'          => ($user?->can('delete', $this->resource) ?? false) && $this->resource->isEditable(),
             'can_submit'          => ($user?->can('submit', $this->resource) ?? false) && $this->resource->isEditable(),
             'can_decide'          => $user?->can('decide', $this->resource) ?? false,
+            ...$this->reopenAbility($request),
+        ];
+    }
+
+    protected function reopenAbility(Request $request): array
+    {
+        return [
+            'can_reopen' => ($request->user()?->can('reopen', $this->resource) ?? false) && $this->resource->reopenBlocker() === null,
         ];
     }
 }

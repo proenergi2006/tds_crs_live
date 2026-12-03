@@ -45,6 +45,11 @@ class PoSupplierPolicy
         return $user->can(self::MANAGE_PERMISSION);
     }
 
+    public function reopen(User $user, PoSupplier $poSupplier): bool
+    {
+        return $user->can(self::MANAGE_PERMISSION);
+    }
+
     public function viewQueue(User $user): bool
     {
         return $user->can(self::APPROVE_PERMISSION);

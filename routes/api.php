@@ -201,6 +201,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('po-suppliers/{poSupplier}/pdf', [PoSupplierController::class, 'pdf'])
         ->name('po-suppliers.pdf');
     Route::post('po-suppliers/{poSupplier}/submit', [PoSupplierController::class, 'submit']);
+    Route::patch('po-suppliers/{poSupplier}/reopen', [PoSupplierController::class, 'reopen']);
     Route::post('po-suppliers/{poSupplier}/items/{item}/close', [PoSupplierController::class, 'closeItem'])
         ->scopeBindings();
     Route::get('po-supplier-verifications', [PoSupplierVerificationController::class, 'index']);

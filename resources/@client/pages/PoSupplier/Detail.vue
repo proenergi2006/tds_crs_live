@@ -17,6 +17,10 @@
               <Lucide icon="FileText" class="mr-2 w-4 h-4" />
               PDF
             </Button>
+            <Button v-if="!loading && poSupplier?.can_reopen" variant="white" @click="openReopenDialog">
+              <Lucide icon="Undo2" class="mr-2 w-4 h-4" />
+              Buka Revisi
+            </Button>
           </div>
         </template>
       </PageHeader>
@@ -105,6 +109,9 @@
     <DeleteRecordDialog :open="deleteDialog.isOpen.value" :title="`Hapus Supplier PO ${poSupplier?.number ?? `(${PO_SUPPLIER_UNNUMBERED_LABEL})`}`"
       description="Supplier PO beserta item-nya akan dihapus." :loading="deleteDialog.isLoading.value"
       @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+
+    <PoSupplierReopenDialog :open="reopenDialog.isOpen.value" :po-supplier-id="poSupplierId"
+      @close="reopenDialog.isOpen.value = false" @changed="load" />
   </div>
 </template>
 
@@ -137,6 +144,7 @@ import PoSupplierDecisionPanel from './components/PoSupplierDecisionPanel.vue'
 import PoSupplierItemsTable from './components/PoSupplierItemsTable.vue'
 import PoSupplierRealizationCard from './components/PoSupplierRealizationCard.vue'
 import PoSupplierReceiptsCard from './components/PoSupplierReceiptsCard.vue'
+import PoSupplierReopenDialog from './components/PoSupplierReopenDialog.vue'
 import { PO_SUPPLIER_UNNUMBERED_LABEL, poSupplierStatusBadgeClass } from './status'
 
 const route = useRoute()
@@ -162,6 +170,11 @@ interface PanelNextAction {
 
 const PAGE_TITLE = 'Detail Supplier PO'
 const PAGE_DESCRIPTION = 'Rincian Supplier PO beserta item dan status persetujuannya.'
+const SUBMIT_PANEL_COPY = {
+  draft: { title: 'Ajukan untuk persetujuan', description: 'Supplier PO belum diajukan ke CEO.' },
+  reopened: { title: 'Revisi lalu ajukan ulang', description: 'Supplier PO dibuka untuk revisi. Ubah data, lalu ajukan kembali.' },
+  rejected: { title: 'Perbaiki lalu ajukan ulang', description: 'Supplier PO ditolak. Perbaiki bila perlu, lalu ajukan kembali.' },
+}
 
 const poSupplierId = Number(route.params.id)
 
@@ -187,6 +200,10 @@ const receiptModal = {
   isOpen: ref(false),
 }
 
+const reopenDialog = {
+  isOpen: ref(false),
+}
+
 const receiptsCard = ref<InstanceType<typeof PoSupplierReceiptsCard> | null>(null)
 
 const canManageReceipts = computed<boolean>(() => auth.can('good-receipt.manage'))
@@ -201,6 +218,10 @@ const activeStep = computed<number | null>(() =>
   poSupplier.value?.approval_steps.find(step => step.status === 'pending')?.step_order ?? null,
 )
 
+const isReopenedCycle = computed<boolean>(() =>
+  poSupplier.value?.approval_steps.some(step => step.status === 'cancelled') ?? false,
+)
+
 const steps = computed<StepItem[]>(() => {
   const order = poSupplier.value
   if (!order) return []
@@ -212,7 +233,11 @@ const steps = computed<StepItem[]>(() => {
     status: 'completed',
   }
 
-  const approvalSteps = order.approval_steps.map((step): StepItem => {
+  const shownSteps = isReopenedCycle.value
+    ? order.approval_steps.filter(step => step.status !== 'pending')
+    : order.approval_steps
+
+  const approvalSteps = shownSteps.map((step): StepItem => {
     const base = {
       title: `Verifikasi ${step.step_name || `Step ${step.step_order}`}`,
       description: step.actor_name || undefined,
@@ -222,6 +247,7 @@ const steps = computed<StepItem[]>(() => {
 
     if (step.status === 'approved') return { ...base, status: 'completed' }
     if (step.status === 'rejected') return { ...base, status: 'rejected' }
+    if (step.status === 'cancelled') return { ...base, title: 'Dibuka untuk revisi', icon: 'Undo2', status: 'completed' }
     if (step.step_order === activeStep.value) return { ...base, status: 'active', note: 'Dalam antrian verifikator' }
     return { ...base, status: 'pending' }
   })
@@ -254,15 +280,9 @@ const nextAction = computed<PanelNextAction | null>(() => {
     if (order.can_update) actions.push({ key: 'edit', label: 'Edit', variant: 'soft-primary', run: goToEdit })
     if (order.can_delete) actions.push({ key: 'delete', label: 'Hapus', variant: 'outline-danger', run: openDeleteDialog })
 
-    const isRejected = order.status === 'rejected'
-    return {
-      tone: 'action',
-      title: isRejected ? 'Perbaiki lalu ajukan ulang' : 'Ajukan untuk persetujuan',
-      description: isRejected
-        ? 'Supplier PO ditolak. Perbaiki bila perlu, lalu ajukan kembali.'
-        : 'Supplier PO belum diajukan ke CEO.',
-      actions,
-    }
+    const draftCopy = isReopenedCycle.value ? SUBMIT_PANEL_COPY.reopened : SUBMIT_PANEL_COPY.draft
+    const copy = order.status === 'rejected' ? SUBMIT_PANEL_COPY.rejected : draftCopy
+    return { tone: 'action', ...copy, actions }
   }
 
   if (canRecordReceipt.value) {
@@ -363,6 +383,10 @@ function openSubmitDialog(): void {
 
 function openReceiptModal(): void {
   receiptModal.isOpen.value = true
+}
+
+function openReopenDialog(): void {
+  reopenDialog.isOpen.value = true
 }
 
 async function submitForApproval(): Promise<void> {
