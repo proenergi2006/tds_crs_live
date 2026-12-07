@@ -18,7 +18,7 @@
         <dl v-if="!loading" class="grid border-slate-100 border-t [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
           <div v-for="cell in metaCells" :key="cell.key" class="px-5 py-3 border-slate-100 sm:border-l first:sm:border-l-0 min-w-0">
             <dt class="text-overline">{{ cell.label }}</dt>
-            <dd class="mt-0.5 min-w-0 text-body-strong">{{ cell.value }}</dd>
+            <dd class="mt-0.5 min-w-0 text-body-strong" :class="{ 'font-mono': cell.mono }">{{ cell.value }}</dd>
           </div>
 
           <div class="px-5 py-3 border-slate-100 sm:border-l min-w-0 [grid-column:span_2]">
@@ -105,9 +105,12 @@ const submitLabel = computed(() =>
   isRejected.value || props.customer?.needs_reverification ? 'Ajukan Ulang Verifikasi' : 'Proses Verifikasi',
 )
 
-const completeCount = computed(
-  () => REQUIREMENT_KEYS.filter((key) => props.customer?.tab_status?.[key] === 'complete').length,
-)
+const isRequirementMet = (key: (typeof REQUIREMENT_KEYS)[number]): boolean => {
+  const status = props.customer?.tab_status?.[key]
+  return key === 'credit' ? !!status && status !== 'empty' : status === 'complete'
+}
+
+const completeCount = computed(() => REQUIREMENT_KEYS.filter(isRequirementMet).length)
 const requirementsComplete = computed(() => completeCount.value === REQUIREMENT_KEYS.length)
 const submitDisabled = computed(() => props.submitting || props.dirty || !requirementsComplete.value)
 
@@ -129,7 +132,7 @@ const metaCells = computed(() =>
   [
     { key: 'owner', label: 'Marketing', value: props.customer?.user?.name },
     { key: 'branch', label: 'Cabang', value: props.customer?.cabang?.nama_cabang },
-    { key: 'code', label: 'Kode', value: props.customer?.customer_code },
+    { key: 'code', label: 'Kode', value: props.customer?.customer_code, mono: true },
   ].filter((cell) => !!cell.value),
 )
 
