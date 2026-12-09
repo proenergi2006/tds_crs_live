@@ -1,5 +1,6 @@
 const plugin = require("tailwindcss/plugin");
 const colors = require("tailwindcss/colors");
+const defaultTheme = require("tailwindcss/defaultTheme");
 const { parseColor } = require("tailwindcss/lib/util/color");
 
 const toRGB = (value) => {
@@ -38,7 +39,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        outfit: ["Noto Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"Sora Variable"', '"Sora"', ...defaultTheme.fontFamily.sans],
+        mono: ['"Courier Prime"', ...defaultTheme.fontFamily.mono],
       },
       container: { center: true },
       maxWidth: { "1/4": "25%", "1/2": "50%", "3/4": "75%" },
@@ -92,11 +94,11 @@ module.exports = {
           "--color-theme-2": toRGB(colors.emerald["900"]),
           "--color-primary": toRGB(colors.emerald["900"]),
           "--color-secondary": toRGB(colors.slate["200"]),
-          "--color-success": toRGB(colors.emerald["600"]),
-          "--color-info": toRGB(colors.cyan["500"]),
-          "--color-warning": toRGB(colors.yellow["400"]),
-          "--color-pending": toRGB(colors.amber["500"]),
-          "--color-danger": toRGB(colors.rose["600"]),
+          "--color-success": toRGB(colors.green["700"]),
+          "--color-info": toRGB(colors.sky["600"]),
+          "--color-warning": toRGB(colors.amber["500"]),
+          "--color-pending": toRGB(colors.violet["600"]),
+          "--color-danger": toRGB(colors.red["600"]),
           "--color-light": toRGB(colors.slate["100"]),
           "--color-dark": toRGB(colors.slate["800"]),
           "&.dark": { "--color-primary": toRGB(colors.emerald["800"]) },

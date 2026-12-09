@@ -44,6 +44,7 @@ class DeliveryOrder extends Model implements ActivitySubject
         'estimated_loading_at',
         'estimated_arrival_at',
         'number',
+        'delivery_note_number',
         'dispatched_at',
         'dispatched_by',
         'notes',

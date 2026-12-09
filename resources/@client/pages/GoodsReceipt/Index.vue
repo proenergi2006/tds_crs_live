@@ -51,7 +51,7 @@
             <Table.Th>Terminal</Table.Th>
             <Table.Th class="w-24">Item</Table.Th>
             <Table.Th class="w-28 text-center">Status</Table.Th>
-            <Table.Th class="right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+            <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
           </template>
 
           <template #body>
@@ -62,12 +62,12 @@
                 {{ (currentPage - 1) * perPage + idx + 1 }}.
               </Table.Td>
 
-              <Table.Td class="text-body-strong">{{ row.number }}</Table.Td>
+              <Table.Td class="text-body-strong font-mono">{{ row.number }}</Table.Td>
 
               <Table.Td class="whitespace-nowrap">{{ formatDate(row.received_at) }}</Table.Td>
 
               <Table.Td>
-                <div>{{ row.po_supplier ? poSupplierNumberLabel(row.po_supplier.number) : '-' }}</div>
+                <div :class="{ 'font-mono': row.po_supplier?.number }">{{ row.po_supplier ? poSupplierNumberLabel(row.po_supplier.number) : '-' }}</div>
                 <div v-if="row.po_supplier?.supplier" class="line-clamp-2 text-slate-500" :title="row.po_supplier.supplier.name">{{ row.po_supplier.supplier.name }}</div>
               </Table.Td>
 
@@ -83,7 +83,7 @@
                 </Badge>
               </Table.Td>
 
-              <Table.Td class="right-0 z-10 sticky bg-white w-20 text-center" @click.stop>
+              <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-20 text-center" @click.stop>
                 <RowActions :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'goods-receipts.show', params: { id: row.id } } }" />
               </Table.Td>
             </Table.Tr>
@@ -107,7 +107,7 @@
                 class="flex justify-between items-center gap-3 hover:bg-slate-50 px-1 py-3 w-full text-left transition"
                 @click="openPoSupplier(po.id)">
                 <div class="min-w-0">
-                  <div class="text-body-strong">{{ poSupplierNumberLabel(po.number) }}</div>
+                  <div class="text-body-strong" :class="{ 'font-mono': po.number }">{{ poSupplierNumberLabel(po.number) }}</div>
                   <div class="text-caption truncate">{{ po.supplier?.name || '-' }}</div>
                 </div>
                 <div class="text-right shrink-0">

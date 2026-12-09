@@ -16,7 +16,7 @@
       </div>
 
       <DataList v-model:search="searchQuery" v-model:per-page="perPage" class="[&_td]:!px-3 [&_th]:!px-3"
-        :loading="loading" min-width="1140px" :empty="rows.length === 0" :colspan="8" :show-footer="true"
+        :loading="loading" min-width="1250px" :empty="rows.length === 0" :colspan="9" :show-footer="true"
         :show-toolbar="true" :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
         :active-filter-count="activeFilterCount" search-placeholder="Cari nomor DO, PO Transporter, DP, PO Customer, atau customer"
         loading-text="Memuat Delivery Schedule..." @page-change="goToPage">
@@ -29,6 +29,16 @@
             <div>
               <div class="px-3 pt-1 pb-2 text-overline">Jadwal muat</div>
               <DateRangeField v-model="dateRange" />
+            </div>
+
+            <div>
+              <div class="px-3 pt-1 pb-2 text-overline">Cabang</div>
+              <FormSelect v-model="branchId" class="w-full" aria-label="Cabang">
+                <option value="">Semua cabang</option>
+                <option v-for="option in branchOptions" :key="option.id" :value="String(option.id)">
+                  {{ option.name }}
+                </option>
+              </FormSelect>
             </div>
 
             <div>
@@ -89,6 +99,7 @@
           </Table.Th>
           <Table.Th class="w-36 2xl:w-[150px]">{{ MOMENT_COLUMN_TITLE[loadedTab] }}</Table.Th>
           <Table.Th class="w-40">No. DO</Table.Th>
+          <Table.Th class="w-28">Cabang</Table.Th>
           <Table.Th>Tujuan</Table.Th>
           <Table.Th class="w-44 2xl:w-[200px]">Muatan</Table.Th>
           <Table.Th class="w-40 2xl:w-[190px]">Angkutan</Table.Th>
@@ -118,8 +129,12 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-strong">{{ row.number }}</div>
-              <div class="text-caption">{{ row.delivery_plan.number }}</div>
+              <div class="text-body-strong font-mono">{{ row.number }}</div>
+              <div class="text-caption font-mono">{{ row.delivery_plan.number }}</div>
+            </Table.Td>
+
+            <Table.Td>
+              <div class="text-body line-clamp-2" :title="row.branch?.name">{{ row.branch?.name ?? '-' }}</div>
             </Table.Td>
 
             <Table.Td>
@@ -149,13 +164,16 @@
                 :title="row.stock_allocation.supplier.name">
                 asal: {{ row.stock_allocation.supplier.name }}
               </div>
+              <div v-if="row.stock_allocation?.supplier?.address_missing" class="text-caption !text-rose-600">
+                Alamat supplier belum diisi
+              </div>
             </Table.Td>
 
             <Table.Td>
               <div class="text-body line-clamp-2" :title="row.transport.transporter?.name ?? undefined">
                 {{ row.transport.transporter?.name ?? '-' }}
               </div>
-              <div v-if="row.transport.po_transporter?.number" class="text-caption">
+              <div v-if="row.transport.po_transporter?.number" class="text-caption font-mono">
                 {{ row.transport.po_transporter.number }}
               </div>
               <div v-if="fleetCaption(row)" class="text-caption">{{ fleetCaption(row) }}</div>
@@ -212,6 +230,7 @@ import { debounce } from 'lodash'
 import axios from 'axios'
 
 import Button from '@/components/Base/Button'
+import { FormSelect } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
@@ -292,6 +311,8 @@ const transporterOptions = ref<DeliveryScheduleListMeta['transporter_options']>(
 const searchQuery = ref(initialSearch)
 const dateRange = ref('')
 const transporterId = ref('')
+const branchOptions = ref<DeliveryScheduleListMeta['branch_options']>([])
+const branchId = ref('')
 const perPage = ref(25)
 const currentPage = ref(1)
 const totalPages = ref(1)
@@ -333,7 +354,9 @@ const tabs = computed(() => TAB_LABELS.map(tab => ({ ...tab, count: counts.value
 
 const showsArrival = computed(() => loadedTab.value === 'ready' || loadedTab.value === 'all')
 
-const activeFilterCount = computed(() => (dateRange.value ? 1 : 0) + (transporterId.value !== '' ? 1 : 0))
+const activeFilterCount = computed(
+  () => [dateRange.value, transporterId.value, branchId.value].filter(value => value !== '').length,
+)
 
 const hasActiveCriteria = computed(() => searchQuery.value.trim() !== '' || activeFilterCount.value > 0)
 
@@ -371,7 +394,7 @@ watch(searchQuery, () => {
   debouncedSearch()
 })
 
-watch([activeTab, dateRange, transporterId, perPage], () => {
+watch([activeTab, dateRange, transporterId, branchId, perPage], () => {
   clearSelection()
   void fetchData(1)
 })
@@ -397,6 +420,7 @@ async function fetchData(page: number): Promise<void> {
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
         transporter_id: transporterId.value || undefined,
+        branch_id: branchId.value || undefined,
         page,
         per_page: perPage.value,
       },
@@ -412,6 +436,7 @@ async function fetchData(page: number): Promise<void> {
     loadedTab.value = tab
     counts.value = data.meta.counts
     transporterOptions.value = data.meta.transporter_options
+    branchOptions.value = data.meta.branch_options
     currentPage.value = data.meta.current_page
     totalPages.value = data.meta.last_page
     totalRecords.value = data.meta.total
@@ -462,6 +487,7 @@ function setTransporter(value: string | string[]): void {
 function resetFilters(): void {
   dateRange.value = ''
   transporterId.value = ''
+  branchId.value = ''
 }
 
 function resetCriteria(): void {

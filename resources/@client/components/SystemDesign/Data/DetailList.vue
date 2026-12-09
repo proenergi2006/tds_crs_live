@@ -4,7 +4,7 @@
       <div v-for="row in visibleRows" :key="row.index" class="grid items-baseline gap-x-3 py-[5px]"
         :style="{ gridTemplateColumns: `${labelWidth} minmax(0, 1fr)` }">
         <dt class="text-body !text-slate-500">{{ row.item.label }}</dt>
-        <dd class="text-body-strong min-w-0 break-words">
+        <dd class="text-body-strong min-w-0 break-words" :class="{ 'font-mono': row.item.mono }">
           <slot :name="`value-${row.item.key ?? row.index}`" :item="row.item" :index="row.index">
             <slot name="item" :item="row.item" :index="row.index">{{ row.item.value ?? '-' }}</slot>
           </slot>
@@ -28,6 +28,7 @@ interface DetailItem {
   label: string;
   value?: DetailValue;
   empty?: boolean;
+  mono?: boolean;
 }
 
 const props = withDefaults(

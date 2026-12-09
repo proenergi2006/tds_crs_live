@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Contracts\ActivitySubject;
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\DeliveryPlanStatus;
 use App\Enums\PoTransporterStatus;
+use App\Enums\ProcessEventType;
 use App\Enums\StockAllocationStatus;
 use App\Models\Traits\RecordsCrudActivity;
 use App\Queries\DeliveryPlanStatusQuery;
@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use LogicException;
 
 class DeliveryPlan extends Model implements ActivitySubject
@@ -27,6 +31,10 @@ class DeliveryPlan extends Model implements ActivitySubject
 
     public const SPLIT_INTO_DELIVERY_ORDERS_MESSAGE = 'Delivery Plan sudah dibagi menjadi Delivery Order oleh Logistik. Minta Logistik menghapus pembagian Delivery Order bila perlu diubah.';
 
+    public const VOLUME_RETURNED_UPDATE_MESSAGE = 'Delivery Plan sudah pernah mengembalikan volume ke PO Customer dan tidak bisa diubah. Buat Delivery Plan baru untuk kebutuhan tambahan.';
+
+    public const VOLUME_RETURNED_DELETE_MESSAGE = 'Delivery Plan sudah pernah mengembalikan volume ke PO Customer dan tidak bisa dihapus.';
+
     private const VIEW_ALL_PERMISSION = 'logistik.delivery-plan.view';
 
     protected $fillable = [
@@ -35,12 +43,14 @@ class DeliveryPlan extends Model implements ActivitySubject
         'customer_lcr_id',
         'planned_date',
         'notes',
+        'allocation_request_status',
         'created_by',
         'updated_by',
     ];
 
     protected $casts = [
         'planned_date' => 'date:Y-m-d',
+        'allocation_request_status' => DeliveryPlanAllocationRequestStatus::class,
     ];
 
     public static function isPlannablePoCustomer(PoCustomer $poCustomer): bool
@@ -59,6 +69,21 @@ class DeliveryPlan extends Model implements ActivitySubject
             'poTransporters as has_active_po_transporter' => fn (Builder $pos) => $pos->where('status', '<>', PoTransporterStatus::Cancelled),
             'poTransporters as has_po_transporter',
             'trips as has_trips',
+            'volumeReturns as has_volume_return',
+            'activeStockAllocation as has_active_allocation',
+        ];
+    }
+
+    public static function allocationRequestRelations(): array
+    {
+        return [
+            'latestProcessEvent.actor:id,name',
+            'processEvents' => fn (MorphMany $events) => $events
+                ->where('event', ProcessEventType::VolumeReturned)
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id'),
+            'processEvents.actor:id,name',
+            'processEvents.volumeReturns',
         ];
     }
 
@@ -127,9 +152,40 @@ class DeliveryPlan extends Model implements ActivitySubject
         return $this->lockFlag('has_trips', fn () => $this->trips()->exists());
     }
 
+    public function hasVolumeReturns(): bool
+    {
+        return $this->lockFlag('has_volume_return', fn () => $this->volumeReturns()->exists());
+    }
+
+    public function hasActiveStockAllocation(): bool
+    {
+        return $this->lockFlag('has_active_allocation', fn () => $this->activeStockAllocation()->exists());
+    }
+
+    public function isDraftAllocationRequest(): bool
+    {
+        return $this->allocation_request_status === DeliveryPlanAllocationRequestStatus::Draft;
+    }
+
+    public function isSubmittedForAllocation(): bool
+    {
+        return $this->allocation_request_status === DeliveryPlanAllocationRequestStatus::Submitted;
+    }
+
+    public function activeAllocationRejection(): ?ProcessEvent
+    {
+        if (! $this->isDraftAllocationRequest()) {
+            return null;
+        }
+
+        $event = $this->latestProcessEvent;
+
+        return $event?->event === ProcessEventType::AllocationRejected ? $event : null;
+    }
+
     public function isEditable(): bool
     {
-        return ! $this->hasTrips() && ! $this->lockFlag(
+        return ! $this->hasTrips() && ! $this->hasVolumeReturns() && ! $this->lockFlag(
             'has_active_po_transporter',
             fn () => $this->poTransporters()->where('status', '<>', PoTransporterStatus::Cancelled)->exists()
         );
@@ -138,6 +194,7 @@ class DeliveryPlan extends Model implements ActivitySubject
     public function isDeletable(): bool
     {
         return ! $this->hasTrips()
+            && ! $this->hasVolumeReturns()
             && ! $this->lockFlag('has_po_transporter', fn () => $this->poTransporters()->exists());
     }
 
@@ -226,6 +283,21 @@ class DeliveryPlan extends Model implements ActivitySubject
         return $this->hasManyThrough(DeliveryOrder::class, DeliveryPlanItem::class);
     }
 
+    public function processEvents(): MorphMany
+    {
+        return $this->morphMany(ProcessEvent::class, 'subject');
+    }
+
+    public function latestProcessEvent(): MorphOne
+    {
+        return $this->morphOne(ProcessEvent::class, 'subject')->ofMany(['occurred_at' => 'max', 'id' => 'max']);
+    }
+
+    public function volumeReturns(): HasManyThrough
+    {
+        return $this->hasManyThrough(DeliveryPlanVolumeReturn::class, DeliveryPlanItem::class);
+    }
+
     public function poTransporters(): HasMany
     {
         return $this->hasMany(PoTransporter::class);
@@ -250,6 +322,11 @@ class DeliveryPlan extends Model implements ActivitySubject
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    protected function activityExcludedAttributes(): array
+    {
+        return ['allocation_request_status'];
     }
 
     private function lockFlag(string $attribute, callable $fallback): bool

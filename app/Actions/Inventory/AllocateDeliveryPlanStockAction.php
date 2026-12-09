@@ -78,6 +78,10 @@ class AllocateDeliveryPlanStockAction
             throw new BusinessRuleException(StockAllocation::ALREADY_ALLOCATED_MESSAGE, 422);
         }
 
+        if (! $plan->isSubmittedForAllocation()) {
+            throw new BusinessRuleException(StockAllocation::unsubmittedMessage($plan), 422);
+        }
+
         $dispatched = $orders->first(fn ($order) => $order->dispatched_at !== null);
 
         if ($dispatched !== null) {

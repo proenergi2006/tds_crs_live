@@ -26,7 +26,7 @@
     <div class="flex flex-wrap items-center gap-6 px-5 py-4">
       <div class="flex-1 basis-[280px] min-w-0">
         <div class="flex flex-wrap items-center gap-2.5">
-          <h2 class="text-card-title">{{ plan.allocation.number }}</h2>
+          <h2 class="text-card-title font-mono">{{ plan.allocation.number }}</h2>
           <Badge variant="soft-success">Selesai</Badge>
         </div>
 

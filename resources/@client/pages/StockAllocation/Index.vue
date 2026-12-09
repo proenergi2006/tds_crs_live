@@ -84,11 +84,11 @@
 
             <Table.Td class="align-top">
               <RouterLink :to="{ name: 'stock-allocations.show', params: { id: row.delivery_plan.id } }"
-                class="block text-body-strong text-primary hover:underline whitespace-nowrap">
+                class="block text-body-strong font-mono text-primary hover:underline whitespace-nowrap">
                 {{ row.delivery_plan.number }}
               </RouterLink>
               <div class="text-caption line-clamp-2" :title="row.po_customer.customer_po_number">
-                Nomor PO: {{ row.po_customer.customer_po_number }}
+                Nomor PO: <span class="font-mono">{{ row.po_customer.customer_po_number }}</span>
               </div>
             </Table.Td>
 
@@ -128,7 +128,7 @@
             </Table.Td>
 
             <Table.Td v-if="tab === 'completed'" class="align-top">
-              <div class="text-body-strong">{{ row.allocation?.number ?? '-' }}</div>
+              <div class="text-body-strong font-mono">{{ row.allocation?.number ?? '-' }}</div>
               <div v-if="row.allocation?.supplier" class="text-caption line-clamp-2"
                 :title="row.allocation.supplier.name">
                 {{ row.allocation.supplier.name }}

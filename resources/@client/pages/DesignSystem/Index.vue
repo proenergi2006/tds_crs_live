@@ -8,6 +8,7 @@ import { useDarkModeStore } from "@/stores/dark-mode";
 
 import Badges from "./sections/Badges.vue";
 import Buttons from "./sections/Buttons.vue";
+import CardSections from "./sections/CardSections.vue";
 import Colors from "./sections/Colors.vue";
 import DataDisplay from "./sections/DataDisplay.vue";
 import Feedback from "./sections/Feedback.vue";
@@ -47,6 +48,7 @@ const navGroups = [
       { id: "forms", label: "Form Components" },
       { id: "feedback", label: "Feedback" },
       { id: "data-display", label: "Data Display" },
+      { id: "card-section", label: "Card Section" },
     ],
   },
   {
@@ -97,6 +99,7 @@ function scrollTo(id: string) {
         <Forms />
         <Feedback />
         <DataDisplay />
+        <CardSections />
         <States />
       </div>
     </div>

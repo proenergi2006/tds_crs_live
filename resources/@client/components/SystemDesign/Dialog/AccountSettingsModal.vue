@@ -178,13 +178,13 @@ function handleClose() {
         <Lucide icon="X" class="w-5 h-5" />
       </button>
 
-      <div class="flex flex-1 min-h-0">
+      <div class="flex flex-col flex-1 min-h-0 md:flex-row">
         <!-- Sidebar -->
-        <div class="flex flex-col py-5 border-slate-200 dark:border-darkmode-400 border-r w-56 shrink-0">
+        <div class="flex flex-col pt-5 pb-3 border-slate-200 dark:border-darkmode-400 border-b shrink-0 md:w-56 md:py-5 md:border-b-0 md:border-r">
           <div class="px-5 font-medium text-slate-400 text-xs uppercase tracking-wide">
             Settings
           </div>
-          <nav class="flex flex-col gap-0.5 mt-3 px-3">
+          <nav class="flex gap-1 mt-3 px-3 md:flex-col md:gap-0.5">
             <button v-for="section in sections" :key="section.key" type="button"
               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left transition" :class="activeSection === section.key
                 ? 'bg-primary/10 font-medium text-primary'
@@ -197,7 +197,7 @@ function handleClose() {
         </div>
 
         <!-- Content -->
-        <div class="flex-1 px-8 py-6 min-w-0 overflow-y-auto">
+        <div class="flex-1 px-5 py-5 min-h-0 min-w-0 overflow-y-auto md:px-8 md:py-6">
           <!-- Profil -->
           <div v-if="activeSection === 'profil'">
             <h3 class="font-medium text-slate-700 dark:text-slate-200 text-base">Profil</h3>
@@ -207,9 +207,9 @@ function handleClose() {
                 class="flex justify-center items-center bg-primary/10 rounded-full w-14 h-14 font-medium text-primary text-lg shrink-0">
                 {{ initial }}
               </div>
-              <div>
-                <div class="font-medium text-slate-700 dark:text-slate-200 text-sm">{{ userName }}</div>
-                <div class="text-slate-400 text-xs">{{ userEmail }}</div>
+              <div class="min-w-0">
+                <div class="font-medium text-slate-700 dark:text-slate-200 text-sm truncate">{{ userName }}</div>
+                <div class="text-slate-400 text-xs truncate">{{ userEmail }}</div>
               </div>
             </div>
 

@@ -8,6 +8,7 @@ type Variant =
   | "secondary"
   | "success"
   | "warning"
+  | "pending"
   | "danger"
   | "dark"
   | "white"
@@ -16,6 +17,7 @@ type Variant =
   | "outline-secondary"
   | "outline-success"
   | "outline-warning"
+  | "outline-pending"
   | "outline-danger"
   | "outline-dark"
   | "outline-white"
@@ -24,6 +26,7 @@ type Variant =
   | "soft-secondary"
   | "soft-success"
   | "soft-warning"
+  | "soft-pending"
   | "soft-danger"
   | "soft-dark"
   | "soft-white"
@@ -59,9 +62,8 @@ const attrs = useAttrs();
 
 const generalStyles = [
   "transition duration-200 border shadow-sm inline-flex items-center justify-center py-2 px-3 rounded-md font-medium cursor-pointer",
-  "focus:ring-4 focus:ring-primary focus:ring-opacity-20",
+  "focus:ring-4 focus:ring-opacity-40",
   "focus-visible:outline-none",
-  "dark:focus:ring-slate-700 dark:focus:ring-opacity-50",
   "[&:hover:not(:disabled)]:bg-opacity-90 [&:hover:not(:disabled)]:border-opacity-90",
   "[&:not(button)]:text-center",
   "disabled:opacity-70 disabled:cursor-not-allowed",
@@ -84,8 +86,12 @@ const success = [
   "dark:border-success",
 ];
 const warning = [
-  "bg-warning border-warning text-slate-900",
+  "bg-warning border-warning text-white",
   "dark:border-warning",
+];
+const pending = [
+  "bg-pending border-pending text-white",
+  "dark:border-pending",
 ];
 const danger = [
   "bg-danger border-danger text-white",
@@ -97,7 +103,7 @@ const dark = [
   "[&:hover:not(:disabled)]:dark:dark:bg-darkmode-800/70",
 ];
 const white = [
-  "bg-white border-0 text-slate-800",
+  "bg-white border-white text-slate-800",
   "dark:bg-darkmode-100/20 dark:border-darkmode-100/30 dark:text-slate-300",
   "[&:hover:not(:disabled)]:bg-slate-100",
   "[&:hover:not(:disabled)]:dark:bg-darkmode-100/10",
@@ -127,6 +133,11 @@ const outlineWarning = [
   "border-warning text-warning",
   "dark:border-warning",
   "[&:hover:not(:disabled)]:bg-warning/10",
+];
+const outlinePending = [
+  "border-pending text-pending",
+  "dark:border-pending",
+  "[&:hover:not(:disabled)]:bg-pending/10",
 ];
 const outlineDanger = [
   "border-danger text-danger",
@@ -170,6 +181,11 @@ const softWarning = [
   "dark:bg-warning/10 dark:border-warning/30",
   "[&:hover:not(:disabled)]:bg-warning/25",
 ];
+const softPending = [
+  "bg-pending/10 border-pending/20 text-pending",
+  "dark:bg-pending/10 dark:border-pending/30",
+  "[&:hover:not(:disabled)]:bg-pending/25",
+];
 const softDanger = [
   "bg-danger/10 border-danger/20 text-danger",
   "dark:bg-danger/10 dark:border-danger/30",
@@ -191,15 +207,29 @@ const softInfo = [
   "[&:hover:not(:disabled)]:bg-info/25",
 ];
 
+const focusRing: Record<string, string> = {
+  primary: "focus:ring-primary",
+  secondary: "focus:ring-slate-400",
+  success: "focus:ring-success",
+  warning: "focus:ring-warning",
+  pending: "focus:ring-pending",
+  danger: "focus:ring-danger",
+  dark: "focus:ring-dark",
+  white: "focus:ring-white",
+  info: "focus:ring-info",
+};
+
 const computedClass = computed(() =>
   twMerge([
     generalStyles,
+    focusRing[String(variant).split("-").pop() ?? "primary"] ?? focusRing.primary,
     size == "sm" && small,
     size == "lg" && large,
     variant == "primary" && primary,
     variant == "secondary" && secondary,
     variant == "success" && success,
     variant == "warning" && warning,
+    variant == "pending" && pending,
     variant == "danger" && danger,
     variant == "dark" && dark,
     variant == "white" && white,
@@ -208,6 +238,7 @@ const computedClass = computed(() =>
     variant == "outline-secondary" && outlineSecondary,
     variant == "outline-success" && outlineSuccess,
     variant == "outline-warning" && outlineWarning,
+    variant == "outline-pending" && outlinePending,
     variant == "outline-danger" && outlineDanger,
     variant == "outline-dark" && outlineDark,
     variant == "outline-white" && outlineWhite,
@@ -216,6 +247,7 @@ const computedClass = computed(() =>
     variant == "soft-secondary" && softSecondary,
     variant == "soft-success" && softSuccess,
     variant == "soft-warning" && softWarning,
+    variant == "soft-pending" && softPending,
     variant == "soft-danger" && softDanger,
     variant == "soft-dark" && softDark,
     variant == "soft-white" && softWhite,

@@ -58,6 +58,8 @@ import { createPinia } from "pinia";
 import axios from "axios";
 import App from "./App.vue";
 import router from "./router";
+import "@fontsource-variable/sora";
+import "./assets/css/fonts/courier-prime.css";
 import "./assets/css/app.css";
 import "sweetalert2/dist/sweetalert2.min.css";
 import Vue3SignaturePad from "vue3-signature-pad";

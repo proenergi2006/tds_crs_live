@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\ActivitySubject;
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\StockAllocationStatus;
 use App\Models\Traits\RecordsCrudActivity;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,10 @@ class StockAllocation extends Model implements ActivitySubject
     public const ALREADY_ALLOCATED_MESSAGE = 'Delivery Plan sudah dialokasikan.';
 
     public const FORBIDDEN_MESSAGE = 'Anda tidak punya izin mengalokasikan stok.';
+
+    private const UNSUBMITTED_MESSAGE = 'Delivery Plan belum diajukan Logistik untuk alokasi stok.';
+
+    private const PLAN_RETURNED_MESSAGE = 'Delivery Plan sudah dikembalikan seluruhnya ke PO Customer.';
 
     protected $fillable = [
         'delivery_plan_id',
@@ -39,6 +44,13 @@ class StockAllocation extends Model implements ActivitySubject
         'completed_at' => 'datetime',
         'cancelled_at' => 'datetime',
     ];
+
+    public static function unsubmittedMessage(DeliveryPlan $plan): string
+    {
+        return $plan->allocation_request_status === DeliveryPlanAllocationRequestStatus::Returned
+            ? self::PLAN_RETURNED_MESSAGE
+            : self::UNSUBMITTED_MESSAGE;
+    }
 
     public static function splitIncompleteMessage(string $splitVolume, string $planVolume): string
     {

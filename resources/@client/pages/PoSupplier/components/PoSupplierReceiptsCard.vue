@@ -26,7 +26,7 @@
       <tr v-for="receipt in receipts" :key="receipt.id" :class="receipt.status === 'cancelled' ? 'opacity-60' : ''">
         <td>
           <RouterLink :to="{ name: 'goods-receipts.show', params: { id: receipt.id } }"
-            class="text-body-strong text-primary hover:underline">
+            class="text-body-strong font-mono text-primary hover:underline">
             {{ receipt.number }}
           </RouterLink>
         </td>

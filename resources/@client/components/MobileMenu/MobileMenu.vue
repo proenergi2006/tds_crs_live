@@ -53,17 +53,9 @@
       </a>
     </div>
     <div
-      class="fixed z-20 h-screen top-0 left-0 w-[270px] -ml-[100%] bg-primary transition-all duration-300 ease-in-out dark:bg-darkmode-800 flex flex-col group-[.mobile-menu--active]:ml-0"
+      class="fixed z-20 h-screen h-[100dvh] top-0 left-0 w-[270px] -ml-[100%] bg-primary transition-all duration-300 ease-in-out dark:bg-darkmode-800 flex flex-col group-[.mobile-menu--active]:ml-0"
     >
-      <div
-        ref="scrollableRef"
-        :class="
-          twMerge([
-            'flex-1 min-h-0',
-            '[&_.simplebar-scrollbar]:before:bg-black/50',
-          ])
-        "
-      >
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin]">
       <a
         href="#"
         @click="(e) => e.preventDefault()"
@@ -255,8 +247,16 @@
         </div>
         <button
           type="button"
-          @click="onLogout"
+          @click="openSettings"
           class="mt-3 flex w-full items-center justify-center rounded-md bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20"
+        >
+          <Lucide icon="Settings" class="w-4 h-4 mr-2" />
+          Settings
+        </button>
+        <button
+          type="button"
+          @click="onLogout"
+          class="mt-2 flex w-full items-center justify-center rounded-md bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20"
         >
           <Lucide icon="ToggleRight" class="w-4 h-4 mr-2" />
           Logout
@@ -264,21 +264,21 @@
       </div>
     </div>
   </div>
+
+  <AccountSettingsModal :open="showSettingsModal" @close="showSettingsModal = false" />
 </template>
 
 <script setup lang="ts">
 import { watch, reactive, computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import SimpleBar from "simplebar";
 import Lucide from "@/components/Base/Lucide";
 import BrandMark from "@/components/Brand/BrandMark.vue";
+import AccountSettingsModal from "@/components/SystemDesign/Dialog/AccountSettingsModal.vue";
 import { useAccount } from "@/composables/useAccount";
 import { useImpersonation } from "@/composables/useImpersonation";
 import { useMenuStore } from "@/stores/menu";
 import { useThemeStore } from "@/stores/theme";
 import { useAuthStore } from "@/stores/auth";
-import { twMerge } from "@/utils/tw-merge";
-import "@/assets/css/vendors/simplebar.css";
 import "@/assets/css/components/mobile-menu.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import {
@@ -320,17 +320,17 @@ const setActiveMobileMenu = (active: boolean) => {
   activeMobileMenu.value = active;
 };
 
-const scrollableRef = ref<HTMLDivElement>();
+const showSettingsModal = ref(false);
+const openSettings = () => {
+  setActiveMobileMenu(false);
+  showSettingsModal.value = true;
+};
 
 watch(menu, () => {
   setFormattedMenu(menu.value);
 });
 
 onMounted(() => {
-  if (scrollableRef.value) {
-    new SimpleBar(scrollableRef.value);
-  }
-
   setFormattedMenu(menu.value);
 });
 </script>

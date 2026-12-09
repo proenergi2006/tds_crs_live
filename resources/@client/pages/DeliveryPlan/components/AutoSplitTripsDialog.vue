@@ -1,7 +1,7 @@
 <template>
-  <ConfirmDialog :open="open" icon="Wand2" title="Bagi otomatis"
-    :description="`Sisa ${formatVolume(remainingCents / 100)} ${productLabel} dibagi menjadi trip baru.`"
-    confirm-text="Buat trip" :confirm-disabled="!canConfirm" @close="emit('close')" @confirm="confirm">
+  <ConfirmDialog :open="open" icon="Plus" title="Tambah trip"
+    :description="`Sisa ${formatVolume(remainingCents / 100)} · ${productLabel}`"
+    confirm-text="Tambah trip" :confirm-disabled="!canConfirm" @close="emit('close')" @confirm="confirm">
     <div class="flex flex-col gap-4">
       <div class="space-y-2">
         <div class="gap-2 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_40px] text-form-label">
@@ -97,7 +97,7 @@ const overRemaining = computed(() => totalCents.value > props.remainingCents)
 const overLimit = computed(() => props.existingTrips + tripCents.value.length > props.maxTrips)
 
 const overCapacity = computed(
-  () => props.capacityMax !== null && props.capacityMax > 0 && tripCents.value.some(cents => cents > props.capacityMax! * 100),
+  () => props.capacityMax !== null && props.capacityMax > 0 && tripCents.value.some(cents => cents > toCents(props.capacityMax!)),
 )
 
 const canConfirm = computed(() => tripCents.value.length > 0 && !overRemaining.value && !overLimit.value)
@@ -105,18 +105,22 @@ const canConfirm = computed(() => tripCents.value.length > 0 && !overRemaining.v
 watch(
   () => props.open,
   isOpen => {
-    if (isOpen) groups.value = [initialGroup()]
+    if (isOpen) groups.value = initialGroups()
   },
 )
 
-// Baris pertama langsung terisi: sebanyak mungkin trip penuh sebesar kapasitas truk. Sisa volume dibiarkan untuk trip manual.
-function initialGroup(): GroupDraft {
-  groupSequence += 1
-
+function initialGroups(): GroupDraft[] {
   const capacity = props.capacityMax !== null && props.capacityMax > 0 ? props.capacityMax : null
-  const fullTrips = capacity === null ? 0 : Math.floor(props.remainingCents / toCents(capacity))
+  const capacityCents = capacity === null ? 0 : toCents(capacity)
+  const fullTrips = capacityCents > 0 ? Math.floor(props.remainingCents / capacityCents) : 0
+  const leftoverCents = props.remainingCents - fullTrips * capacityCents
 
-  return { id: groupSequence, count: fullTrips > 0 ? fullTrips : null, volume: capacity }
+  const drafts: Omit<GroupDraft, 'id'>[] = []
+  if (fullTrips > 0) drafts.push({ count: fullTrips, volume: capacity })
+  if (leftoverCents > 0) drafts.push({ count: 1, volume: leftoverCents / 100 })
+  if (drafts.length === 0) drafts.push({ count: null, volume: null })
+
+  return drafts.map(draft => ({ id: ++groupSequence, ...draft }))
 }
 
 function addGroup(): void {

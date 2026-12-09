@@ -28,7 +28,7 @@
             </Table.Td>
 
             <Table.Td class="whitespace-nowrap">
-              <div class="text-body-strong">{{ poSupplierNumberLabel(row.number) }}</div>
+              <div class="text-body-strong" :class="{ 'font-mono': row.number }">{{ poSupplierNumberLabel(row.number) }}</div>
               <div class="text-slate-500">{{ row.items_count }} produk</div>
               <Badge v-if="row.awaiting_my_decision" variant="soft-pending" class="mt-1">Perlu keputusan</Badge>
             </Table.Td>

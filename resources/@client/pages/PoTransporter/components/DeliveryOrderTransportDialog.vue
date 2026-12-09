@@ -1,7 +1,7 @@
 <template>
   <FormModal
     :open="open"
-    title="Isian angkutan"
+    :title="scheduleOnly ? 'Atur jadwal' : 'Isian angkutan'"
     :description="deliveryOrder ? `Delivery Order ${deliveryOrder.number}` : undefined"
     :loading="saving"
     :error="formError"
@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <div class="space-y-3 pt-3 border-slate-100 border-t">
+      <div v-if="!scheduleOnly" class="space-y-3 pt-3 border-slate-100 border-t">
         <div class="text-overline">
           Armada &amp; personel <span class="font-normal normal-case text-caption">(opsional)</span>
         </div>
@@ -136,12 +136,16 @@ interface PersonnelOption {
 
 type FieldKey = 'unit' | 'driver' | 'loadingDate' | 'arrivalDate'
 
-const props = defineProps<{
-  open: boolean
-  deliveryOrder: PoTransporterTrip | null
-  transportType: DeliveryTransportType
-  transporterId: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    deliveryOrder: PoTransporterTrip | null
+    transportType: DeliveryTransportType
+    transporterId: number
+    scheduleOnly?: boolean
+  }>(),
+  { scheduleOnly: false },
+)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -192,7 +196,7 @@ watch(
     if (!isOpen) return
 
     resetForm()
-    void loadOptions()
+    if (!props.scheduleOnly) void loadOptions()
   },
 )
 
@@ -335,7 +339,7 @@ async function submit(): Promise<void> {
 
   try {
     await axios.patch(`/api/delivery-orders/${props.deliveryOrder.id}/transport-details`, payload)
-    success('Berhasil', 'Isian angkutan disimpan.')
+    success('Berhasil', props.scheduleOnly ? 'Jadwal disimpan.' : 'Isian angkutan disimpan.')
     emit('saved')
     emit('close')
   } catch (e: any) {

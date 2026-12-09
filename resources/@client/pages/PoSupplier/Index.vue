@@ -13,8 +13,8 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="3" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1520px"
-        :empty="poSuppliers.length === 0" :colspan="9" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1490px"
+        :empty="poSuppliers.length === 0" :colspan="8":show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor PO atau supplier" loading-text="Memuat data Supplier PO..."
         :empty-description="emptyDescription" @page-change="goToPage">
@@ -73,14 +73,13 @@
 
         <template #head>
           <Table.Th class="w-16 text-center">No</Table.Th>
-          <Table.Th class="w-52">Nomor PO</Table.Th>
+          <Table.Th class="w-64">Nomor PO</Table.Th>
           <Table.Th class="w-44">Tgl PO</Table.Th>
-          <Table.Th class="w-64">Supplier</Table.Th>
-          <Table.Th>Terminal</Table.Th>
-          <Table.Th class="w-40 text-right">Total</Table.Th>
-          <Table.Th class="w-32 text-center">Status</Table.Th>
+          <Table.Th>Supplier</Table.Th>
+          <Table.Th class="w-48 text-right">Total</Table.Th>
+          <Table.Th class="w-60 text-center">Status</Table.Th>
           <Table.Th class="w-40">Realisasi</Table.Th>
-          <Table.Th class="right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -90,7 +89,7 @@
             </Table.Td>
 
             <Table.Td>
-              <div :class="row.number ? 'text-body-strong' : 'text-slate-500'">{{ poSupplierNumberLabel(row.number) }}</div>
+              <div :class="row.number ? 'text-body-strong font-mono' : 'text-slate-500'">{{ poSupplierNumberLabel(row.number) }}</div>
               <div class="text-slate-500">{{ row.items_count }} produk</div>
             </Table.Td>
 
@@ -100,15 +99,10 @@
               <span class="line-clamp-2" :title="row.supplier?.name">{{ row.supplier?.name || '-' }}</span>
             </Table.Td>
 
-            <Table.Td>
-              <div class="line-clamp-2" :title="row.terminal?.nama_terminal">{{ row.terminal?.nama_terminal || '-' }}</div>
-              <div v-if="row.terminal?.cabang" class="text-slate-500">{{ row.terminal.cabang.nama_cabang }}</div>
-            </Table.Td>
-
             <Table.Td class="num-sm text-right whitespace-nowrap">{{ formatCurrency(row.total) }}</Table.Td>
 
             <Table.Td class="text-center">
-              <span class="text-form-label inline-flex items-center rounded-full px-3 py-1"
+              <span class="text-form-label inline-flex items-center rounded-full px-3 py-1 whitespace-nowrap"
                 :class="poSupplierStatusBadgeClass(row.status)">
                 {{ row.status_label }}
               </span>
@@ -127,7 +121,7 @@
               <template v-else>—</template>
             </Table.Td>
 
-            <Table.Td class="right-0 z-10 sticky bg-white w-28 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-36 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-suppliers.show', params: { id: row.id } } }"
                 :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })" />

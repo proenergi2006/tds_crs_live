@@ -336,8 +336,8 @@ const selectedVolume = computed<number>(() => preview.value.lines.reduce((sum, l
 const estimate = computed<number | null>(() => (preview.value.complete ? preview.value.subtotal : null));
 
 const planInfoItems = computed(() => [
-  { key: "customer", label: "Customer / PO Customer", value: planSummary.value?.customer, caption: planSummary.value?.customerPo },
-  { key: "number", label: "Delivery Plan", value: planSummary.value?.number },
+  { key: "customer", label: "Customer / PO Customer", value: planSummary.value?.customer, caption: planSummary.value?.customerPo, captionMono: true },
+  { key: "number", label: "Delivery Plan", value: planSummary.value?.number, mono: true },
   { key: "plannedDate", label: "Tanggal kirim", value: planSummary.value?.plannedDate ? formatDate(planSummary.value.plannedDate) : null, nowrap: true },
   { key: "origin", label: "Asal (Loading Site)", value: planSummary.value?.origin },
   { key: "destination", label: "Tujuan (Unloading Site)", value: planSummary.value?.destination?.siteName, caption: planSummary.value?.destination?.address },

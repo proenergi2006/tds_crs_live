@@ -20,7 +20,7 @@
       >
         <div>
           <div class="text-overline">Delivery Order</div>
-          <div class="text-body-strong">{{ row.number }}</div>
+          <div class="text-body-strong font-mono">{{ row.number }}</div>
         </div>
 
         <div v-if="loadedVolumeText" class="num-md">{{ loadedVolumeText }}</div>

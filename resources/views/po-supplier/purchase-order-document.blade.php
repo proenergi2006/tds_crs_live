@@ -13,6 +13,7 @@
     'delivery'   => 'Delivery Date',
     'taxable'    => 'Supplier is taxable',
     'yes'        => 'Yes',
+    'composition' => 'Composition:',
     'colNo'      => 'No',
     'colItem'    => 'Item',
     'colQty'     => 'Quantity',
@@ -245,20 +246,16 @@
         @php
           $produk    = optional($it->product);
           $taxAmount = (float) ($it->tax_amount ?? 0);
-          $subParts  = [];
-          if (filled(optional($produk->jenis)->nama)) {
-            $subParts[] = $produk->jenis->nama;
-          }
-          if (filled(optional($produk->ukuran)->nama_ukuran)) {
-            $subParts[] = trim($produk->ukuran->nama_ukuran . ' ' . (optional($produk->ukuran->satuan)->nama_satuan ?? ''));
-          }
+          $composition = filled(optional($produk->ukuran)->nama_ukuran)
+            ? trim($produk->ukuran->nama_ukuran . ' ' . (optional($produk->ukuran->satuan)->nama_satuan ?? ''))
+            : null;
         @endphp
         <tr>
           <td class="t-center">{{ $loop->iteration }}</td>
           <td>
             <strong>{{ $produk->nama_produk ?? '-' }}</strong>
-            @if($subParts)
-              <div class="spec">{{ implode(' · ', $subParts) }}</div>
+            @if($composition)
+              <div class="spec">{{ $t['composition'] }} {{ $composition }}</div>
             @endif
           </td>
           <td class="num">{{ number_format((float) $it->volume, 2, ',', '.') }}</td>

@@ -25,6 +25,7 @@ class DeliveryScheduleController extends Controller
             meta: [
                 'counts'              => $query->counts($filters),
                 'transporter_options' => $query->transporterOptions(),
+                'branch_options'      => $query->branchOptions(),
             ]
         );
     }
@@ -35,6 +36,9 @@ class DeliveryScheduleController extends Controller
 
         $orders->each(fn (DeliveryOrder $order) => $this->authorize('viewDeliveryOrder', $order));
 
-        return $action->executeBatch($orders);
+        return $action->executeBatch(
+            $orders,
+            $request->user()
+        );
     }
 }

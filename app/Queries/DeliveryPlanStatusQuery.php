@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\DeliveryPlanStatus;
 use App\Enums\PoTransporterStatus;
 use App\Enums\StockAllocationStatus;
@@ -128,7 +129,8 @@ class DeliveryPlanStatusQuery
                     )
                     ->whereColumn('po_customer_items.po_customer_id', 'po_customers.id'),
             ])
-            ->withCount('deliveryPlans as delivery_plans_count');
+            ->withCount(['deliveryPlans as delivery_plans_count' => fn (Builder $plans) => $plans
+                ->where('allocation_request_status', '<>', DeliveryPlanAllocationRequestStatus::Returned->value)]);
     }
 
     private function planItemVolumeQuery(): Builder
@@ -165,13 +167,18 @@ class DeliveryPlanStatusQuery
             . ' WHERE tpl.id = dt.po_transporter_line_id AND tp.status IN (' . self::issuedPoTransporterStatusList() . '))))';
         $allocationCompleted = self::allocationCompletedSql('delivery_plans');
 
+        $requestStatus = 'delivery_plans.allocation_request_status';
+        $returned = "{$requestStatus} = '" . DeliveryPlanAllocationRequestStatus::Returned->value . "'";
+        $submitted = "{$requestStatus} = '" . DeliveryPlanAllocationRequestStatus::Submitted->value . "'";
+
         return 'CASE'
+            . " WHEN {$returned} THEN '" . DeliveryPlanStatus::Returned->value . "'"
             . " WHEN {$dispatchedCount} > 0 AND {$dispatchedCount} = {$tripCount} AND {$unverifiedCount} = 0"
             . " AND {$dispatchedVolume} >= {$planVolume} THEN '" . DeliveryPlanStatus::Completed->value . "'"
             . " WHEN {$dispatchedCount} > 0 THEN '" . DeliveryPlanStatus::InDelivery->value . "'"
             . " WHEN {$splitComplete} AND {$allocationCompleted} AND NOT {$tripWithoutIssuedPo} THEN '" . DeliveryPlanStatus::Ready->value . "'"
             . " WHEN {$splitComplete} AND {$allocationCompleted} THEN '" . DeliveryPlanStatus::WaitingTransport->value . "'"
-            . " WHEN {$splitComplete} THEN '" . DeliveryPlanStatus::WaitingAllocation->value . "'"
+            . " WHEN {$splitComplete} AND {$submitted} THEN '" . DeliveryPlanStatus::WaitingAllocation->value . "'"
             . " ELSE '" . DeliveryPlanStatus::WaitingSplit->value . "'"
             . ' END';
     }

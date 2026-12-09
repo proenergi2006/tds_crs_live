@@ -3,6 +3,7 @@
 namespace App\Queries;
 
 use App\Enums\PoCustomerClosureStatus;
+use App\Models\Cabang;
 use App\Models\DeliveryOrder;
 use App\Models\PoCustomerItem;
 use App\Models\ProofOfDelivery;
@@ -63,6 +64,26 @@ class DeliveryScheduleListQuery
             ->all();
     }
 
+    public function branchOptions(): array
+    {
+        return Cabang::query()
+            ->whereIn('id_cabang', DeliveryOrder::query()
+                ->onDeliverySchedule()
+                ->join('delivery_plan_items', 'delivery_plan_items.id', '=', 'delivery_orders.delivery_plan_item_id')
+                ->join('delivery_plans', 'delivery_plans.id', '=', 'delivery_plan_items.delivery_plan_id')
+                ->join('po_customers', 'po_customers.id', '=', 'delivery_plans.po_customer_id')
+                ->join('quotations', 'quotations.id', '=', 'po_customers.quotation_id')
+                ->select('quotations.branch_id'))
+            ->orderBy('nama_cabang')
+            ->orderBy('id_cabang')
+            ->get(['id_cabang', 'nama_cabang'])
+            ->map(fn (Cabang $branch) => [
+                'id'   => $branch->id_cabang,
+                'name' => $branch->nama_cabang,
+            ])
+            ->all();
+    }
+
     private function filtered(array $filters): Builder
     {
         return DeliveryOrder::query()
@@ -79,6 +100,10 @@ class DeliveryScheduleListQuery
             ->when($filters['transporter_id'] ?? null, fn (Builder $query, mixed $transporterId) => $query->whereHas(
                 'poTransporterLine.poTransporter',
                 fn (Builder $po) => $po->where('transporter_id', (int) $transporterId)
+            ))
+            ->when($filters['branch_id'] ?? null, fn (Builder $query, mixed $branchId) => $query->whereHas(
+                'deliveryPlanItem.deliveryPlan.poCustomer.quotation',
+                fn (Builder $quotation) => $quotation->where('branch_id', (int) $branchId)
             ));
     }
 
@@ -141,6 +166,7 @@ class DeliveryScheduleListQuery
                     ->where('status', PoCustomerClosureStatus::Approved),
             ]),
             'deliveryPlanItem.deliveryPlan.poCustomer.salesConfirmation',
+            'deliveryPlanItem.deliveryPlan.poCustomer.quotation.branch:id_cabang,nama_cabang',
             'deliveryPlanItem.deliveryPlan.poCustomer.customer:id_customer,company_name',
             'deliveryPlanItem.deliveryPlan.poCustomer.items' => fn (HasMany $items) => $items
                 ->withSum('deliveryPlanItems as planned_volume_sum', 'volume'),

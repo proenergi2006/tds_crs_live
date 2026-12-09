@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\DeliveryPlanStatus;
+use App\Http\Resources\Traits\PresentsAllocationRequest;
 use App\Http\Resources\Traits\PresentsDeliveryPlanContext;
 use App\Http\Resources\Traits\PresentsDeliveryScheduleRow;
 use App\Http\Resources\Traits\PresentsPoCustomerProduct;
@@ -16,6 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class DeliveryScheduleResource extends JsonResource
 {
+    use PresentsAllocationRequest;
     use PresentsDeliveryPlanContext;
     use PresentsDeliveryScheduleRow;
     use PresentsPoCustomerProduct;
@@ -47,6 +49,8 @@ class DeliveryScheduleResource extends JsonResource
             'customer'     => $this->customerBlock($poCustomer->customer),
             'lcr'          => $this->lcrBlock(),
             'items'        => $this->items->map(fn (DeliveryPlanItem $item) => $this->itemBlock($item))->values()->all(),
+            'allocation_request' => $this->allocationRequestBlock($this->resource),
+            'volume_returns'     => $this->volumeReturnBlocks($this->resource),
         ];
     }
 
@@ -77,6 +81,8 @@ class DeliveryScheduleResource extends JsonResource
             'product'               => $this->productBlock($item->poCustomerItem),
             'source_branch'         => $this->sourceBranchBlock($item->poCustomerItem),
             'volume'                => (float) $item->volume,
+            'requested_volume'      => (float) $item->requestedVolume(),
+            'returned_volume'       => (float) $item->returnedVolume(),
             'split_volume'          => (float) $item->splitVolume(),
             'remaining'             => (float) $item->remainingToSplit(),
             'is_complete'           => $item->isSplitComplete(),
@@ -118,12 +124,14 @@ class DeliveryScheduleResource extends JsonResource
     {
         return [
             'manage_trips'     => ($request->user()?->can('manageTrips', $this->resource) ?? false)
-                && DeliveryPlan::isSplittablePoCustomer($this->poCustomer),
+                && DeliveryPlan::isSplittablePoCustomer($this->poCustomer)
+                && $this->isDraftAllocationRequest(),
             'allocate'         => $this->canAllocate($request),
             'manage_transport' => $this->canManageTransport($request),
             'record_loading'   => $this->anyOrder($request, 'dispatch'),
             'record_pod'       => $this->anyOrder($request, 'record_pod'),
             'view_detail'      => $this->canViewDetail,
+            ...$this->allocationRequestAbilities($request, $this->resource),
         ];
     }
 }

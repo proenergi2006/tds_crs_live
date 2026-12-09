@@ -4,6 +4,7 @@ namespace App\Actions\Delivery;
 
 use App\Actions\Delivery\Traits\ManagesDeliveryPlanItems;
 use App\Actions\Traits\ResolvesPoCustomerBranchCode;
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\DocumentType;
 use App\Models\DeliveryPlan;
 use App\Models\PoCustomer;
@@ -36,6 +37,7 @@ class CreateDeliveryPlanAction
                 'customer_lcr_id' => $validated['customer_lcr_id'],
                 'planned_date' => $validated['planned_date'],
                 'notes' => $validated['notes'] ?? null,
+                'allocation_request_status' => DeliveryPlanAllocationRequestStatus::Draft,
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]);

@@ -16,10 +16,10 @@
     <div v-else class="space-y-5">
       <div class="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <div class="text-body-strong">{{ context.po_customer.customer_po_number ?? "-" }}</div>
+          <div class="text-body-strong font-mono">{{ context.po_customer.customer_po_number ?? "-" }}</div>
           <div class="text-caption text-slate-500">
-            {{ context.po_customer.customer?.company_name || "-" }} · {{ context.po_customer.customer?.customer_code ||
-            "-" }}
+            {{ context.po_customer.customer?.company_name || "-" }} · <span class="font-mono">{{ context.po_customer.customer?.customer_code ||
+              "-" }}</span>
           </div>
         </div>
         <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label"

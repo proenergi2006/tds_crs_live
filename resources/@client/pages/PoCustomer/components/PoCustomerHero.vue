@@ -2,7 +2,7 @@
   <section aria-label="Ringkasan PO Customer" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div class="flex min-w-0 flex-1 basis-[320px] flex-col gap-1.5">
-        <h1 class="text-screen-title !text-slate-800">{{ poCustomer.customer_po_number ?? '-' }}</h1>
+        <h1 class="text-screen-title font-mono !text-slate-800">{{ poCustomer.customer_po_number ?? '-' }}</h1>
         <div class="text-body-lg !text-slate-700">{{ poCustomer.customer?.company_name || '-' }}</div>
       </div>
 

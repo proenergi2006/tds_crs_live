@@ -37,7 +37,29 @@
             @retry-balances="fetchBalances"
           />
 
-          <PlanTripsCard :trips="plan.delivery_orders" />
+          <div v-if="plan.abilities.reject_allocation" class="flex justify-end">
+            <Button
+              type="button"
+              variant="soft-danger"
+              class="inline-flex items-center gap-2"
+              :disabled="allocating"
+              @click="rejectDialog = true"
+            >
+              <Lucide icon="Undo2" class="w-4 h-4" />
+              Kembalikan ke Logistik
+            </Button>
+          </div>
+
+          <DeliveryScheduleTable v-if="schedule" :schedule="schedule" stage="allocation"
+            :delivery-plan-id="planId" :columns="SCHEDULE_COLUMNS" :show-header="false"
+            :po-transporter-linkable="auth.can('po-transporter.view')" />
+          <CardSection v-else title="Delivery Order">
+            <div v-if="scheduleFailed" class="flex flex-wrap items-center justify-between gap-3">
+              <p class="text-body">Gagal memuat daftar Delivery Order.</p>
+              <Button type="button" variant="outline-secondary" size="sm" @click="fetchSchedule">Coba lagi</Button>
+            </div>
+            <div v-else class="bg-slate-100 rounded-lg h-24 animate-pulse" aria-busy="true"></div>
+          </CardSection>
 
           <CancellationHistoryCard v-if="plan.history.length > 0" :history="plan.history" />
         </div>
@@ -105,6 +127,8 @@
     />
 
     <CancelAllocationDialog v-model="cancelDialog" :plan="plan" @cancelled="onCancelled" @stale="onStale" />
+
+    <RejectAllocationRequestDialog v-model="rejectDialog" :plan="plan" @rejected="onRejected" @stale="onRejectStale" />
   </div>
 </template>
 
@@ -120,18 +144,35 @@ import DetailList from '@/components/SystemDesign/Data/DetailList.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
+import DeliveryScheduleTable from '@/pages/DeliveryPlan/components/DeliveryScheduleTable.vue'
 import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateShort, formatVolume } from '@/utils/format'
 import { actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
-import type { ApiResponse, PlanSupplierOption, StockAllocationPlanDetail, StockBalance } from '@/types'
+import type {
+  ApiResponse,
+  DeliverySchedule,
+  DeliveryScheduleColumnKey,
+  PlanSupplierOption,
+  StockAllocationPlanDetail,
+  StockBalance,
+} from '@/types'
 
 import AllocateConfirmDialog from './components/AllocateConfirmDialog.vue'
 import AllocationCard from './components/AllocationCard.vue'
 import CancelAllocationDialog from './components/CancelAllocationDialog.vue'
 import CancellationHistoryCard from './components/CancellationHistoryCard.vue'
-import PlanTripsCard from './components/PlanTripsCard.vue'
+import RejectAllocationRequestDialog from './components/RejectAllocationRequestDialog.vue'
 import { buildBalanceIndex, planSupplierOptions } from './stockAvailability'
+
+const SCHEDULE_COLUMNS: DeliveryScheduleColumnKey[] = [
+  'product',
+  'no',
+  'volume',
+  'location',
+  'transporter',
+  'po',
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -147,6 +188,9 @@ const allocating = ref(false)
 const allocateError = ref<string | null>(null)
 const supplierError = ref('')
 const cancelDialog = ref(false)
+const rejectDialog = ref(false)
+const schedule = ref<DeliverySchedule | null>(null)
+const scheduleFailed = ref(false)
 
 const allocateDialog = {
   isOpen: ref(false),
@@ -155,6 +199,7 @@ const allocateDialog = {
 
 let detailSequence = 0
 let balancesSequence = 0
+let scheduleSequence = 0
 
 const planId = computed<number>(() => Number(route.params.id))
 const canOpenDeliveryPlan = computed<boolean>(() => auth.can('logistik.delivery-plan.view'))
@@ -179,24 +224,51 @@ const planItems = computed(() => {
   if (!detail) return []
 
   return [
-    { key: 'number', label: 'Nomor', value: detail.delivery_plan.number },
+    { key: 'number', label: 'Nomor', value: detail.delivery_plan.number, mono: true },
     { key: 'status', label: 'Status', value: detail.delivery_plan.status_label },
     { key: 'planned_date', label: 'Tanggal kirim', value: formatDateShort(detail.delivery_plan.planned_date) },
     { key: 'customer', label: 'Customer', value: detail.customer.company_name },
     { key: 'location', label: 'Lokasi', value: detail.lcr?.site_name ?? null },
-    { key: 'po', label: 'PO customer', value: detail.po_customer.customer_po_number },
+    { key: 'po', label: 'PO customer', value: detail.po_customer.customer_po_number, mono: true },
   ]
 })
 
 watch(planId, () => {
+  if (route.params.id === undefined) return
+
   plan.value = null
+  schedule.value = null
   allocateDialog.isOpen.value = false
   allocateDialog.supplierId.value = null
+  rejectDialog.value = false
   loading.value = true
   loadAll()
 })
 
+watch(plan, (next) => {
+  if (next) fetchSchedule()
+})
+
 onMounted(() => loadAll())
+
+async function fetchSchedule(): Promise<void> {
+  const sequence = ++scheduleSequence
+
+  scheduleFailed.value = false
+
+  try {
+    const { data } = await axios.get<ApiResponse<DeliverySchedule>>(`/api/delivery-plans/${planId.value}/schedule`)
+
+    if (sequence !== scheduleSequence) return
+
+    schedule.value = data.data
+  } catch {
+    if (sequence !== scheduleSequence) return
+
+    schedule.value = null
+    scheduleFailed.value = true
+  }
+}
 
 async function fetchDetail(): Promise<void> {
   const sequence = ++detailSequence
@@ -338,5 +410,15 @@ async function onCancelled(next: StockAllocationPlanDetail): Promise<void> {
 
 async function onStale(): Promise<void> {
   await loadAll()
+}
+
+async function onRejected(): Promise<void> {
+  goBack()
+
+  await approvalBadge.fetch()
+}
+
+async function onRejectStale(): Promise<void> {
+  await Promise.all([approvalBadge.fetch(), loadAll()])
 }
 </script>

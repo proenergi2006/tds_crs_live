@@ -6,7 +6,7 @@
     <div class="flex flex-col gap-4">
       <div v-if="allocation" class="flex flex-col gap-1 bg-slate-50 p-3 border border-slate-200 rounded-lg">
         <span class="text-overline">Stok yang dikembalikan</span>
-        <span class="text-body-strong">{{ allocation.number }}</span>
+        <span class="text-body-strong font-mono">{{ allocation.number }}</span>
         <div class="flex justify-between items-center gap-3 text-body">
           <span>{{ allocation.supplier?.name ?? '-' }}</span>
           <span class="num-sm">{{ formatVolume(totalVolume) }}</span>

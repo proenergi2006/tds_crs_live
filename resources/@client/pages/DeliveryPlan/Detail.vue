@@ -76,26 +76,36 @@ const deleteDialog = {
   isLoading: ref(false),
 }
 
-const abilities = computed(() => plan.value?.abilities ?? { update: false, delete: false, manage_trips: false })
+const canUpdate = computed(() => plan.value?.abilities.update === true)
+const canDelete = computed(() => plan.value?.abilities.delete === true)
+const canReturnAll = computed(() => plan.value?.abilities.submit_allocation === true)
 const canOpenPoCustomer = computed(() => poCustomerViewPermissions().some(permission => auth.can(permission)))
 const menuActions = computed<RowAction[]>(() => [
   {
     key: 'edit-in-po-customer',
     label: 'Ubah di PO Customer',
     icon: 'PencilLine',
-    visible: abilities.value.update,
+    visible: canUpdate.value,
     onClick: openInPoCustomer,
+  },
+  {
+    key: 'return-all',
+    label: 'Kembalikan seluruh volume',
+    icon: 'Undo2',
+    danger: true,
+    visible: canReturnAll.value,
+    onClick: () => deliveryOrdersPanel.value?.openFullReturn(),
   },
   {
     key: 'delete',
     label: 'Hapus',
     icon: 'Trash2',
     danger: true,
-    visible: abilities.value.delete,
+    visible: canDelete.value,
     onClick: () => (deleteDialog.isOpen.value = true),
   },
 ])
-const hasMenu = computed(() => abilities.value.update || abilities.value.delete)
+const hasMenu = computed(() => canUpdate.value || canDelete.value || canReturnAll.value)
 
 onMounted(load)
 

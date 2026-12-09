@@ -183,7 +183,7 @@ onMounted(async () => {
                 <RouterLink v-for="p in summary.penawaran_approval_queue.items" :key="p.quotation_id"
                   :to="{ name: 'verification.quotations.show', params: { id: p.quotation_id } }"
                   class="flex justify-between items-center bg-white hover:bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl text-body text-sm">
-                  {{ p.nomor_penawaran }}
+                  <span class="font-mono">{{ p.nomor_penawaran }}</span>
                   <Lucide icon="ArrowRight" class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 </RouterLink>
               </div>

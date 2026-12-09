@@ -35,7 +35,7 @@
                   :class="getCategoryBadgeClass(item.category)">
                   {{ item.category }}
                 </span>
-                {{ item.code }}
+                <span class="font-mono">{{ item.code }}</span>
               </div>
             </Table.Td>
             <Table.Td>

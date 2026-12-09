@@ -25,12 +25,12 @@
               {{ (currentPage - 1) * perPage + idx + 1 }}.
             </Table.Td>
 
-            <Table.Td class="whitespace-nowrap text-body-strong">
+            <Table.Td class="whitespace-nowrap text-body-strong font-mono">
               {{ row.po_customer?.customer_po_number || '-' }}
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-strong">{{ row.po_customer?.customer?.customer_code || '-' }}</div>
+              <div class="text-body-strong font-mono">{{ row.po_customer?.customer?.customer_code || '-' }}</div>
               <div class="text-slate-500">
                 <span class="line-clamp-2" :title="row.po_customer?.customer?.company_name || '-'">{{ row.po_customer?.customer?.company_name || '-' }}</span>
               </div>

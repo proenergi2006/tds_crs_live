@@ -1,13 +1,24 @@
 import type { ApiPaginatedResponse, ApiPaginationLinks, ApiPaginationMeta, ApiResponse } from './api'
 import type { PoCustomerDeliveryProgress } from './commercial'
+import type { components } from './generated/delivery-plan-allocation-submission'
 
-export type DeliveryPlanStatus =
-  | 'waiting_split'
-  | 'waiting_allocation'
-  | 'waiting_transport'
-  | 'ready'
-  | 'in_delivery'
-  | 'completed'
+type GeneratedSchemas = components['schemas']
+
+export type DeliveryPlanStatus = GeneratedSchemas['DeliveryPlanStatus']
+
+export type DeliveryPlanAllocationRequestStatus = GeneratedSchemas['AllocationRequestStatus']
+
+export type DeliveryPlanVolumeReturnReason = GeneratedSchemas['VolumeReturnReason']
+
+export type DeliveryPlanEventActor = NonNullable<GeneratedSchemas['ActorRef']>
+
+export type DeliveryPlanAllocationRequest = GeneratedSchemas['AllocationRequest']
+
+export type DeliveryPlanVolumeReturn = GeneratedSchemas['VolumeReturn']
+
+export type DeliveryPlanAllocationAbilities = GeneratedSchemas['AllocationRequestAbilities']
+
+export type DeliveryPlanItemVolumes = GeneratedSchemas['ItemVolumes']
 
 export type DeliveryPlanBadgeVariant =
   | 'soft-pending'
@@ -57,7 +68,7 @@ export interface DeliveryPlanLcr {
   max_truck_capacity_max: number | null
 }
 
-export interface DeliveryPlanAbilities {
+export interface DeliveryPlanAbilities extends DeliveryPlanAllocationAbilities {
   update: boolean
   delete: boolean
   manage_trips: boolean
@@ -71,12 +82,11 @@ export interface DeliveryPlanTripSplit {
   trips_count: number
 }
 
-export interface DeliveryPlanItem {
+export interface DeliveryPlanItem extends DeliveryPlanItemVolumes {
   id: number
   po_customer_item_id: number
   product: DeliveryProduct | null
   source_branch: DeliverySourceBranch | null
-  volume: number
 }
 
 export type DeliveryPlanTurn = 'procurement' | 'logistics'
@@ -104,6 +114,7 @@ export interface DeliveryPlanIndexRow {
   is_overdue: boolean
   overdue_days: number | null
   turn: DeliveryPlanTurn | null
+  allocation_rejected: boolean
   po_transporter: DeliveryPlanPoTransporter | null
   po_customer: DeliveryPoCustomerRef
   customer: DeliveryCustomerRef | null
@@ -146,6 +157,8 @@ export interface PoCustomerDeliveryPlan {
   created_at: string | null
   updated_at: string | null
   trip_split: DeliveryPlanTripSplit
+  allocation_request: DeliveryPlanAllocationRequest
+  volume_returns: DeliveryPlanVolumeReturn[]
   trip_progress?: DeliveryPlanTripProgress
   abilities: DeliveryPlanAbilities
 }
@@ -206,15 +219,32 @@ export interface DeliveryPlanFormRow {
   error: string
 }
 
-export type DeliveryScheduleStage = 'header' | 'split' | 'transport' | 'loading' | 'pod'
+export type DeliveryScheduleStage = 'header' | 'split' | 'allocation' | 'transport' | 'loading' | 'pod'
+
+export type DeliveryScheduleColumnKey =
+  | 'no'
+  | 'product'
+  | 'volume'
+  | 'location'
+  | 'transporter'
+  | 'type'
+  | 'po'
+  | 'rate'
+  | 'unit'
+  | 'driver'
+  | 'planned_loading'
+  | 'loaded_at'
+  | 'loaded_volume'
+  | 'received_at'
+  | 'received_volume'
+  | 'shrinkage'
 
 export type DeliveryTransportType = 'truck' | 'vessel'
 
-export interface DeliveryScheduleItem {
+export interface DeliveryScheduleItem extends DeliveryPlanItemVolumes {
   delivery_plan_item_id: number
   product: DeliveryProduct | null
   source_branch: { id: number; name: string } | null
-  volume: number
   split_volume: number
   remaining: number
   is_complete: boolean
@@ -237,6 +267,8 @@ export interface DeliveryScheduleHeader {
     supports_vessel_delivery: boolean | null
   } | null
   items: DeliveryScheduleItem[]
+  allocation_request: DeliveryPlanAllocationRequest
+  volume_returns: DeliveryPlanVolumeReturn[]
 }
 
 export type DeliveryProofResult = 'accepted' | 'rejected'
@@ -276,7 +308,7 @@ export interface DeliveryScheduleRow {
     id: number
     number: string | null
     status: StockAllocationStatus
-    supplier: { id: number; name: string } | null
+    supplier: { id: number; name: string; address_missing: boolean } | null
   } | null
   transport: {
     transporter: { id: number; name: string | null } | null
@@ -300,11 +332,13 @@ export interface DeliveryScheduleListRow extends DeliveryScheduleRow {
   po_customer: DeliveryPoCustomerRef
   customer: { company_name: string | null } | null
   destination: { site_name: string | null; address: string | null } | null
+  branch: { id: number; name: string } | null
 }
 
 export interface DeliveryScheduleListMeta extends Omit<ApiPaginationMeta, 'links'> {
   counts: Record<DeliveryScheduleTab, number>
   transporter_options: { id: number; company_name: string }[]
+  branch_options: { id: number; name: string }[]
 }
 
 export interface DeliveryScheduleListResponse extends ApiResponse<DeliveryScheduleListRow[]> {
@@ -312,7 +346,7 @@ export interface DeliveryScheduleListResponse extends ApiResponse<DeliverySchedu
   meta: DeliveryScheduleListMeta
 }
 
-export interface DeliveryScheduleAbilities {
+export interface DeliveryScheduleAbilities extends DeliveryPlanAllocationAbilities {
   manage_trips: boolean
   allocate: boolean
   manage_transport: boolean
@@ -498,6 +532,11 @@ export interface StockAllocationAllocateState {
   blocker: string | null
 }
 
+export interface StockAllocationPlanItem extends DeliveryPlanItemVolumes {
+  delivery_plan_item_id: number
+  product: StockAllocationProduct | null
+}
+
 export interface StockAllocationPlanDetail {
   delivery_plan: { id: number; number: string; planned_date: string; status: string; status_label: string }
   lcr: { id: number; site_name: string; address: string | null } | null
@@ -510,6 +549,10 @@ export interface StockAllocationPlanDetail {
   allocation: StockAllocationActive | null
   history: StockAllocationHistoryEntry[]
   allocate: StockAllocationAllocateState
+  items: StockAllocationPlanItem[]
+  allocation_request: DeliveryPlanAllocationRequest
+  volume_returns: DeliveryPlanVolumeReturn[]
+  abilities: DeliveryPlanAllocationAbilities
 }
 
 export interface PlanSupplierLine {
@@ -646,6 +689,34 @@ export interface PoTransporterLine {
   volume: number
   amount: number
   trips: PoTransporterTrip[]
+}
+
+export interface PoTransporterDeliveryOrderRow {
+  line: PoTransporterLine
+  deliveryOrder: PoTransporterTrip
+}
+
+export type PoTransporterNextStepTone = 'normal' | 'warn' | 'danger'
+
+export interface PoTransporterNextStep {
+  title: string
+  description: string
+  tone: PoTransporterNextStepTone
+}
+
+export type PoTransporterDeliveryOrderTab = 'all' | 'unscheduled' | 'scheduled' | 'ready' | 'departed'
+
+export interface PoTransporterRouteGroup {
+  key: string | number
+  supplier: string
+  address?: string | null
+  orderCount: number
+  volume: number
+}
+
+export interface PoTransporterRouteDestination {
+  siteName: string | null
+  address: string | null
 }
 
 export interface PoTransporterAbilities {

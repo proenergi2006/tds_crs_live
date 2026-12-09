@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Traits\PresentsAllocationRequest;
 use App\Http\Resources\Traits\PresentsDeliveryPlanContext;
 use App\Models\DeliveryPlan;
 use Illuminate\Http\Request;
@@ -9,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class DeliveryPlanResource extends JsonResource
 {
+    use PresentsAllocationRequest;
     use PresentsDeliveryPlanContext;
 
     private bool $withOrderContext = true;
@@ -38,6 +40,8 @@ class DeliveryPlanResource extends JsonResource
             'items'        => DeliveryPlanItemResource::collection($this->items),
             'total_volume' => (float) $this->totalVolume(),
             'trip_split'   => $this->tripSplitBlock(),
+            'allocation_request' => $this->allocationRequestBlock($this->resource),
+            'volume_returns'     => $this->volumeReturnBlocks($this->resource),
             $this->mergeWhen($this->hasTripProgress(), fn () => ['trip_progress' => $this->tripProgressBlock()]),
             'creator'      => $creator ? ['id' => $creator->id, 'name' => $creator->name] : null,
             'created_at'   => $this->created_at?->format('Y-m-d H:i:s'),
@@ -119,7 +123,9 @@ class DeliveryPlanResource extends JsonResource
             'update'       => ($user?->can('update', $this->resource) ?? false) && $this->isEditable() && $plannable,
             'delete'       => ($user?->can('delete', $this->resource) ?? false) && $this->isDeletable() && $plannable,
             'manage_trips' => ($user?->can('manageTrips', $this->resource) ?? false)
-                && DeliveryPlan::isSplittablePoCustomer($this->poCustomer),
+                && DeliveryPlan::isSplittablePoCustomer($this->poCustomer)
+                && $this->isDraftAllocationRequest(),
+            ...$this->allocationRequestAbilities($request, $this->resource),
         ];
     }
 }

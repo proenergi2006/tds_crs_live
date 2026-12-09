@@ -55,7 +55,7 @@
           <Table.Th class="w-[116px] text-right">Nilai</Table.Th>
           <Table.Th class="w-[112px]">Status</Table.Th>
           <Table.Th class="w-[156px]">Volume</Table.Th>
-          <Table.Th class="right-0 z-10 sticky bg-slate-50 w-24 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-24 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -65,7 +65,7 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-medium break-all line-clamp-2" :title="row.customer_po_number ?? '-'">
+              <div class="text-body-medium font-mono break-all line-clamp-2" :title="row.customer_po_number ?? '-'">
                 {{ row.customer_po_number ?? "-" }}
               </div>
             </Table.Td>
@@ -74,7 +74,7 @@
               <div class="text-body-medium line-clamp-2" :title="row.customer?.company_name || '-'">
                 {{ row.customer?.company_name || "-" }}
               </div>
-              <div class="text-caption text-slate-500 truncate" :title="row.quotation?.nomor_penawaran || '-'">
+              <div class="text-caption font-mono text-slate-500 truncate" :title="row.quotation?.nomor_penawaran || '-'">
                 {{ row.quotation?.nomor_penawaran || "-" }}
               </div>
             </Table.Td>
@@ -101,7 +101,7 @@
               <PoCustomerVolumeCell :row="row" />
             </Table.Td>
 
-            <Table.Td class="right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
               <RowActions compact
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-customers.show', params: { id: row.id } } }"
                 :actions="buildPoCustomerRowActions(row, { remove: confirmDelete })" />

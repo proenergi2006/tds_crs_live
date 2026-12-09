@@ -15,7 +15,11 @@
         :aria-disabled="isInactive(action) || undefined" @click="!isInactive(action) && action.onClick?.()">
         <Lucide :icon="action.loading ? 'Loader2' : action.icon" class="mr-2 w-4 h-4"
           :class="{ 'animate-spin': action.loading }" />
-        {{ action.label }}
+        <span v-if="action.hint" class="flex flex-col">
+          {{ action.label }}
+          <span class="text-caption !text-slate-500">{{ action.hint }}</span>
+        </span>
+        <template v-else>{{ action.label }}</template>
       </Menu.Item>
 
       <Menu.Divider v-if="regularActions.length > 0 && dangerActions.length > 0" />
@@ -26,7 +30,11 @@
         :aria-disabled="isInactive(action) || undefined" @click="!isInactive(action) && action.onClick?.()">
         <Lucide :icon="action.loading ? 'Loader2' : action.icon" class="mr-2 w-4 h-4"
           :class="{ 'animate-spin': action.loading }" />
-        {{ action.label }}
+        <span v-if="action.hint" class="flex flex-col">
+          {{ action.label }}
+          <span class="text-caption !text-slate-500">{{ action.hint }}</span>
+        </span>
+        <template v-else>{{ action.label }}</template>
       </Menu.Item>
     </Menu.Items>
   </Menu>

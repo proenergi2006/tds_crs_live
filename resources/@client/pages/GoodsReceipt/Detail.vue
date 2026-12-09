@@ -87,7 +87,7 @@
             <CardSection title="Supplier PO">
               <template v-if="goodsReceipt.po_supplier">
                 <RouterLink :to="{ name: 'po-suppliers.show', params: { id: goodsReceipt.po_supplier.id } }"
-                  class="text-body-strong text-primary">
+                  class="text-body-strong text-primary" :class="{ 'font-mono': goodsReceipt.po_supplier.number }">
                   {{ poSupplierNumberLabel(goodsReceipt.po_supplier.number) }}
                 </RouterLink>
                 <div class="text-caption">{{ goodsReceipt.po_supplier.supplier?.name || '-' }}</div>
@@ -176,7 +176,7 @@ const detailItems = computed(() => {
   if (!receipt) return []
 
   return [
-    { key: 'number', label: 'Nomor GR', value: receipt.number },
+    { key: 'number', label: 'Nomor GR', value: receipt.number, mono: true },
     { key: 'received_at', label: 'Tgl terima', value: formatDate(receipt.received_at) },
     { key: 'received_by', label: 'Diterima oleh', value: receipt.received_by_name },
     {

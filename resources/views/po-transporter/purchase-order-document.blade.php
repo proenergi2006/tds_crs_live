@@ -88,14 +88,15 @@
     .refrow td{ vertical-align:middle; font-size:10px; background:#eceff1; padding:6px 8px }
     .refright{ text-align:right }
 
-    .parties{ width:100%; border-collapse:collapse; margin-bottom:8px }
-    .parties td{ vertical-align:top; padding-right:10px }
+    .parties{ width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:8px }
+    .parties .party{ width:33.33%; vertical-align:top; padding-right:10px }
+    .parties .party-last{ padding-right:0 }
     .party-label{ font-size:9px; font-weight:700; color:#64748b; letter-spacing:.06em; margin-bottom:2px }
     .party-name{ font-weight:700 }
 
     .mini-kv{ width:100%; border-collapse:collapse }
     .mini-kv td{ padding:2px 4px 2px 0; vertical-align:top; font-size:10px; text-align:left }
-    .mini-kv .lbl{ color:#555 }
+    .mini-kv .lbl{ color:#555; width:72px }
     .mini-kv .colon{ width:8px }
 
     .items{ width:100%; border-collapse:collapse; margin:6px 0 4px }
@@ -108,16 +109,18 @@
     .items .route-arrow{ color:#64748b; margin:2px 0; line-height:1 }
     .items .spec{ font-size:9px; color:#555 }
 
-    .row-nt{ width:100%; border-collapse:collapse; margin:8px 0 6px }
+    .row-nt{ width:100%; border-collapse:collapse; table-layout:fixed; margin:8px 0 6px }
     .row-nt td{ vertical-align:top }
+    .row-nt .words-cell{ width:58%; vertical-align:bottom }
+    .row-nt .totals-cell{ width:42% }
 
     .totals{ width:100%; border-collapse:collapse; table-layout:fixed }
     .totals td{ padding:4px 5px; font-size:10px; border:1px solid #cfd8dc }
-    .totals .lbl{ width:41.86%; text-align:left }
-    .totals .val{ width:58.14%; text-align:right; white-space:nowrap }
+    .totals .lbl{ width:28.57%; text-align:left }
+    .totals .val{ width:71.43%; text-align:right; white-space:nowrap }
     .totals .grand td{ font-weight:700; background:#2a6a3c; color:#ffffff; border-color:#2a6a3c }
 
-    .words-box{ border-left:3px solid #022c22; padding:2px 0 2px 8px; line-height:1.45 }
+    .words-box{ border-left:3px solid #022c22; margin-right:14px; padding:2px 0 2px 8px; line-height:1.45 }
     .words-box + .words-box{ margin-top:6px }
 
     .footer{
@@ -193,13 +196,13 @@
 
   <table class="parties">
     <tr>
-      <td style="width:30%">
+      <td class="party">
         <div class="party-label">{{ mb_strtoupper($t['buyer']) }}</div>
         <div class="party-name">{{ mb_strtoupper($brand->companyName()) }}</div>
         <div>{{ $brand->footerAddress() }}</div>
         <div>{{ $brand->footerAddressArea() }}</div>
       </td>
-      <td style="width:30%">
+      <td class="party">
         <div class="party-label">{{ mb_strtoupper($t['transporter']) }}</div>
         <div class="party-name">{{ mb_strtoupper((string) $document['transporter']['company_name']) }}</div>
         @if(filled($document['transporter']['address']))
@@ -209,7 +212,7 @@
           <div>{{ $t['phone'] }} {{ $document['transporter']['phone'] }}</div>
         @endif
       </td>
-      <td style="width:40%">
+      <td class="party party-last">
         <div class="party-label">{{ mb_strtoupper($t['delivery']) }}</div>
         <table class="mini-kv">
           <tr>
@@ -277,7 +280,7 @@
 
   <table class="row-nt">
     <tr>
-      <td style="width:57%; padding-right:14px">
+      <td class="words-cell">
         @if(filled($document['notes']))
           <div class="words-box"><strong>{{ $t['notes'] }}:</strong><br>{{ $document['notes'] }}</div>
         @endif
@@ -285,7 +288,7 @@
           <div class="words-box"><strong>{{ $t['words'] }}:</strong><br><em>{{ $amountInWords }}</em></div>
         @endif
       </td>
-      <td style="width:43%">
+      <td class="totals-cell">
         <table class="totals">
           <tr><td class="lbl">{{ $t['totalVolume'] }}</td><td class="val">{{ $qty($totalVolume) }}</td></tr>
           <tr><td class="lbl">{{ $t['subtotal'] }}</td><td class="val">{{ $rupiah($document['subtotal']) }}</td></tr>

@@ -7,7 +7,7 @@ const tokens: { name: string; class: string; usage: string }[] = [
   { name: "success", class: "bg-success", usage: "Berhasil, aktif, disetujui" },
   { name: "info", class: "bg-info", usage: "Informasi netral, detail" },
   { name: "warning", class: "bg-warning", usage: "Peringatan, perlu diedit" },
-  { name: "pending", class: "bg-pending", usage: "Menunggu proses" },
+  { name: "pending", class: "bg-pending", usage: "Sedang berjalan, dalam proses" },
   { name: "danger", class: "bg-danger", usage: "Bahaya, hapus, ditolak" },
   { name: "dark", class: "bg-dark", usage: "Aksen gelap / kontras tinggi" },
 ];

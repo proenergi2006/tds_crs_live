@@ -26,7 +26,7 @@
 
         <template #body>
           <Table.Tr v-for="item in templates" :key="item.id_template" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-body-strong">
+            <Table.Td class="text-body-strong font-mono">
               {{ item.code }}
             </Table.Td>
             <Table.Td>

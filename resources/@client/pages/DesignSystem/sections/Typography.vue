@@ -22,10 +22,29 @@
     </div>
 
     <div>
+      <p class="mb-1 text-overline">Monospace — pengubah font</p>
+      <p class="mb-3 text-caption !text-slate-400">Tambahkan <code>font-mono</code> (Courier Prime) di samping class
+        teks yang sudah ada untuk nomor dokumen dan data teknis. Ukuran, bobot, dan warna tetap dari class teksnya.
+        Courier Prime hanya punya bobot 400 dan 700: 500 tampil 400, 600 tampil 700.</p>
+      <div class="space-y-1">
+        <div v-for="c in monoSamples" :key="c" class="items-baseline gap-4 grid grid-cols-1 sm:grid-cols-[220px_1fr]">
+          <code class="num-micro !text-slate-500">.{{ c }} .font-mono</code>
+          <p :class="c" class="!m-0 font-mono">DP/TDS/2026/12/0011 · 0O 1lI</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
       <p class="mb-3 text-overline">Numeric Styles</p>
-      <p class="mb-3 text-caption !text-slate-400">Semua gaya numerik pakai Outfit dengan
-        font-feature-settings "tnum" 1 (tabular-nums) — lebar tiap digit sama, jadi angka di baris berbeda tetap sejajar
+      <p class="mb-3 text-caption !text-slate-400">Semua gaya numerik pakai Sora dengan
+        tabular-nums — lebar tiap digit sama, jadi angka di baris berbeda tetap sejajar
         per kolom.</p>
+
+      <div class="inline-block mb-5 p-3 border border-slate-200 rounded-lg">
+        <p class="mb-1 text-caption">Tes tabular: kedua baris harus sama lebar.</p>
+        <p class="!m-0 num-lg"><span class="bg-primary/10">1111111111</span></p>
+        <p class="!m-0 num-lg"><span class="bg-primary/10">8888888888</span></p>
+      </div>
 
       <div class="gap-x-6 gap-y-5 grid grid-cols-2 sm:grid-cols-5">
         <div v-for="n in numericStyles" :key="n.class">
@@ -155,17 +174,17 @@ interface TextStyle {
 }
 
 const textStyles: TextStyle[] = [
-  { class: "text-screen-title", sample: "JUDUL HALAMAN UTAMA APLIKASI", family: "Outfit", size: "32px", weight: 700, lineHeight: 1.2, usage: "Judul halaman utama" },
-  { class: "text-section-title", sample: "JUDUL SEKSI ATAU MODAL UTAMA", family: "Outfit", size: "20px", weight: 600, lineHeight: 1.25, usage: "Judul seksi / modal" },
-  { class: "text-card-title", sample: "JUDUL KARTU ATAU SUB-GRUP", family: "Outfit", size: "16px", weight: 600, lineHeight: 1.3, usage: "Judul kartu / sub-grup" },
-  { class: "text-overline", sample: "OVERLINE KATEGORI KONTEKSTUAL", family: "Outfit", size: "11px", weight: 600, lineHeight: 1.4, tracking: "0.12em", transform: "uppercase", usage: "Overline kontekstual / judul sub-grup di dalam card" },
-  { class: "text-form-label", sample: "LABEL INPUT FORM / TABEL HEADER", family: "Outfit", size: "13px", weight: 500, lineHeight: 1.4, tracking: "0.04em", transform: "uppercase", usage: "Label input form / header tabel" },
-  { class: "text-body-lg", sample: "Paragraf pengantar atau teks sambutan yang sedikit lebih besar dari isi standar.", family: "Outfit", size: "16px", weight: 400, lineHeight: 1.6, usage: "Paragraf pengantar di bawah judul" },
-  { class: "text-body", sample: "Teks isi standar untuk paragraf, deskripsi, dan sel sel di dalam tabel aplikasi.", family: "Outfit", size: "14px", weight: 400, lineHeight: 1.5, usage: "Paragraf default / isi sel tabel" },
-  { class: "text-body-medium", sample: "Teks isi tingkat tengah untuk identitas baris tabel, seperti nomor dokumen atau nama customer.", family: "Outfit", size: "14px", weight: 500, lineHeight: 1.5, usage: "Identitas utama baris tabel (nomor dokumen, nama customer). Tingkat antara body dan body-strong", emphasis: true },
-  { class: "text-body-strong", sample: "Teks isi yang ditebalkan untuk penekanan inline di dalam paragraf.", family: "Outfit", size: "14px", weight: 600, lineHeight: 1.5, usage: "Penekanan inline (bukan heading tersendiri)", emphasis: true },
-  { class: "text-link", sample: "Tautan inline di dalam kalimat atau pesan, mewarisi warna dan ukuran dari konteksnya.", family: "Outfit", size: "mewarisi", weight: 600, lineHeight: 1.5, usage: "Tombol/tautan inline berupa teks bergaris bawah (mis. 'lihat duplikat'). Tidak mengatur warna & ukuran", emphasis: true },
-  { class: "text-caption", sample: "Helper text, pesan error pada form, atau metadata tanggal dan waktu.", family: "Outfit", size: "12px", weight: 400, lineHeight: 1.4, usage: "Helper text / pesan error / metadata" },
+  { class: "text-screen-title", sample: "JUDUL HALAMAN UTAMA APLIKASI", family: "Sora", size: "30px", weight: 700, lineHeight: 1.2, usage: "Judul halaman utama" },
+  { class: "text-section-title", sample: "JUDUL SEKSI ATAU MODAL UTAMA", family: "Sora", size: "20px", weight: 700, lineHeight: 1.25, usage: "Judul seksi / modal" },
+  { class: "text-card-title", sample: "JUDUL KARTU ATAU SUB-GRUP", family: "Sora", size: "16px", weight: 600, lineHeight: 1.3, usage: "Judul kartu / sub-grup" },
+  { class: "text-overline", sample: "OVERLINE KATEGORI KONTEKSTUAL", family: "Sora", size: "11px", weight: 700, lineHeight: 1.4, tracking: "0.08em", transform: "uppercase", usage: "Overline kontekstual / judul sub-grup di dalam card" },
+  { class: "text-form-label", sample: "LABEL INPUT FORM / TABEL HEADER", family: "Sora", size: "12px", weight: 600, lineHeight: 1.4, tracking: "0.05em", transform: "uppercase", usage: "Label input form / header tabel" },
+  { class: "text-body-lg", sample: "Paragraf pengantar atau teks sambutan yang sedikit lebih besar dari isi standar.", family: "Sora", size: "16px", weight: 400, lineHeight: 1.6, usage: "Paragraf pengantar di bawah judul" },
+  { class: "text-body", sample: "Teks isi standar untuk paragraf, deskripsi, dan sel sel di dalam tabel aplikasi.", family: "Sora", size: "14px", weight: 400, lineHeight: 1.5, usage: "Paragraf default / isi sel tabel" },
+  { class: "text-body-medium", sample: "Teks isi tingkat tengah untuk identitas baris tabel, seperti nomor dokumen atau nama customer.", family: "Sora", size: "14px", weight: 500, lineHeight: 1.5, usage: "Identitas utama baris tabel (nomor dokumen, nama customer). Tingkat antara body dan body-strong", emphasis: true },
+  { class: "text-body-strong", sample: "Teks isi yang ditebalkan untuk penekanan inline di dalam paragraf.", family: "Sora", size: "14px", weight: 600, lineHeight: 1.5, usage: "Penekanan inline (bukan heading tersendiri)", emphasis: true },
+  { class: "text-link", sample: "Tautan inline di dalam kalimat atau pesan, mewarisi warna dan ukuran dari konteksnya.", family: "Sora", size: "mewarisi", weight: 600, lineHeight: 1.5, usage: "Tombol/tautan inline berupa teks bergaris bawah (mis. 'lihat duplikat'). Tidak mengatur warna & ukuran", emphasis: true },
+  { class: "text-caption", sample: "Helper text, pesan error pada form, atau metadata tanggal dan waktu.", family: "Sora", size: "12px", weight: 400, lineHeight: 1.4, usage: "Helper text / pesan error / metadata" },
 ];
 
 interface NumericStyle {
@@ -179,12 +198,14 @@ interface NumericStyle {
 }
 
 const numericStyles: NumericStyle[] = [
-  { class: "num-micro", family: "Outfit", size: "12px", weight: 400, lineHeight: 1.3, tracking: "0.02em", usage: "Tabel padat, hitungan inline" },
-  { class: "num-sm", family: "Outfit", size: "15px", weight: 500, lineHeight: 1.3, tracking: "0.01em", usage: "Angka / nominal default" },
-  { class: "num-md", family: "Outfit", size: "18px", weight: 600, lineHeight: 1.3, tracking: "0", usage: "Nilai ditekankan (highlight card)" },
-  { class: "num-lg", family: "Outfit", size: "22px", weight: 700, lineHeight: 1.2, tracking: "-0.01em", usage: "Statistik / KPI" },
-  { class: "num-display", family: "Outfit", size: "36px", weight: 700, lineHeight: 1.1, tracking: "-0.02em", usage: "Metrik hero" },
+  { class: "num-micro", family: "Sora", size: "12px", weight: 500, lineHeight: 1.3, tracking: "0.02em", usage: "Tabel padat, hitungan inline" },
+  { class: "num-sm", family: "Sora", size: "15px", weight: 500, lineHeight: 1.3, tracking: "0.01em", usage: "Angka / nominal default" },
+  { class: "num-md", family: "Sora", size: "18px", weight: 600, lineHeight: 1.3, tracking: "0", usage: "Nilai ditekankan (highlight card)" },
+  { class: "num-lg", family: "Sora", size: "22px", weight: 700, lineHeight: 1.2, tracking: "-0.01em", usage: "Statistik / KPI" },
+  { class: "num-display", family: "Sora", size: "36px", weight: 800, lineHeight: 1.1, tracking: "-0.02em", usage: "Metrik hero" },
 ];
+
+const monoSamples = ["text-screen-title", "text-body-strong", "text-body-medium", "text-body", "text-caption"];
 
 const quotationRows = [
   { nomor: "00096/TDS-PN/JKT/XI/26", customer: "PT Trubaindo coal mining", titik: "Jetty GPK - multi produk via kapal (1 trip)", marketing: "Rinal Lukita", dibuat: "17 November 2026", status: "APPROVED", tone: "ok" },

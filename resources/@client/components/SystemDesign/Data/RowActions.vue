@@ -36,6 +36,7 @@ import type { Icon } from '@/components/Base/Lucide/Lucide.vue'
 export interface RowAction {
   key: string
   label: string
+  hint?: string
   icon: Icon
   to?: RouteLocationRaw
   onClick?: () => void

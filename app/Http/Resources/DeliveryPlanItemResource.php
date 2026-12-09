@@ -18,6 +18,8 @@ class DeliveryPlanItemResource extends JsonResource
             'product'             => $this->productBlock($this->poCustomerItem),
             'source_branch'       => $this->sourceBranchBlock($this->poCustomerItem),
             'volume'              => (float) $this->volume,
+            'requested_volume'    => (float) $this->requestedVolume(),
+            'returned_volume'     => (float) $this->returnedVolume(),
         ];
     }
 }

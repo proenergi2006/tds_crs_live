@@ -1,4 +1,6 @@
 html {
+    font-family: theme("fontFamily.sans");
+
     &.dark {
         body {
             color: theme("colors.slate.300");
@@ -14,7 +16,6 @@ html {
         font-size: theme("fontSize.sm");
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        font-family: theme("fontFamily.outfit");
         color: theme("colors.slate.600");
         line-height: theme("lineHeight.5");
     }

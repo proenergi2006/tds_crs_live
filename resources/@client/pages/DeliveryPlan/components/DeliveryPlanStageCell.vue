@@ -3,6 +3,7 @@
     <div class="flex items-baseline gap-1.5 whitespace-nowrap">
       <span class="text-body-strong">{{ statusLabel }}</span>
       <span v-if="isProcurementTurn" class="text-caption text-indigo-600">· Procurement</span>
+      <span v-if="rejected" class="text-caption !text-rose-600">· Ditolak Procurement</span>
     </div>
 
     <div class="gap-[3px] grid grid-cols-4 my-1.5">
@@ -32,6 +33,7 @@ const props = defineProps<{
   totalVolume: number;
   progress?: DeliveryPlanIndexTripProgress | null;
   transportLinkable?: boolean;
+  rejected?: boolean;
 }>();
 
 const emit = defineEmits<{ (e: "open-po"): void }>();
@@ -95,6 +97,8 @@ const segments = computed(() =>
 );
 
 const caption = computed<string>(() => {
+  if (props.status === "returned") return "Seluruh volume dikembalikan";
+
   const counts = props.progress;
   if (!counts) return "";
 
@@ -105,6 +109,7 @@ const caption = computed<string>(() => {
   switch (props.status) {
     case "waiting_split": {
       const split = counts.split_volume ?? 0;
+      if (props.totalVolume > 0 && split >= props.totalVolume) return "Sudah dibagi, belum diajukan";
       return split > 0
         ? `${formatNumber(split)} / ${formatNumber(props.totalVolume)} m³ sudah dibagi`
         : "Belum dibagi ke Delivery Order";
@@ -127,7 +132,9 @@ const isTransportLink = computed<boolean>(
 const ariaLabel = computed<string>(() => {
   const turnText = props.turn === "procurement" ? "giliran Procurement" : props.turn === "logistics" ? "giliran Logistik" : "";
 
-  return [`Tahap ${props.statusLabel}`, turnText, caption.value].filter(Boolean).join(", ");
+  const rejectionText = props.rejected ? "ditolak Procurement" : "";
+
+  return [`Tahap ${props.statusLabel}`, turnText, rejectionText, caption.value].filter(Boolean).join(", ");
 });
 
 function toPercent(part: number, whole: number): number {

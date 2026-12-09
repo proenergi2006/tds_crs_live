@@ -34,7 +34,7 @@
           />
         </td>
         <td class="whitespace-nowrap">
-          <div class="num-sm">{{ deliveryOrder.number }}</div>
+          <div class="num-sm font-mono">{{ deliveryOrder.number }}</div>
           <div class="text-caption">#{{ deliveryOrder.trip_no }}</div>
           <div v-if="deliveryOrderErrors[deliveryOrder.id]" class="text-caption !text-rose-600 whitespace-normal">{{ deliveryOrderErrors[deliveryOrder.id] }}</div>
           <div v-else-if="!deliveryOrder.eligible" class="text-caption whitespace-normal">{{ reasonOf(deliveryOrder) }}</div>

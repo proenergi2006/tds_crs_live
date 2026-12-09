@@ -7,10 +7,12 @@ use App\Actions\Delivery\DeletePoTransporterAction;
 use App\Actions\Delivery\GeneratePoTransporterPdfAction;
 use App\Actions\Delivery\IssuePoTransporterAction;
 use App\Actions\Delivery\UpdatePoTransporterAction;
+use App\Actions\Delivery\UpdatePoTransporterDeliveryOrderScheduleAction;
 use App\Enums\PoTransporterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Delivery\CancelPoTransporterRequest as CancelRequest;
 use App\Http\Requests\Delivery\IssuePoTransporterRequest as IssueRequest;
+use App\Http\Requests\Delivery\UpdatePoTransporterDeliveryOrderScheduleRequest as UpdateDeliveryOrderScheduleRequest;
 use App\Http\Requests\Delivery\UpdatePoTransporterRequest as UpdateRequest;
 use App\Http\Resources\PoTransporterResource;
 use App\Http\Resources\PoTransporterWorklistRowResource;
@@ -88,6 +90,26 @@ class PoTransporterController extends Controller
         return ApiResponse::success(
             new PoTransporterResource($query->load($updated)),
             'PO Transporter berhasil disimpan.'
+        );
+    }
+
+    public function updateDeliveryOrderSchedule(
+        UpdateDeliveryOrderScheduleRequest $request,
+        PoTransporter $poTransporter,
+        UpdatePoTransporterDeliveryOrderScheduleAction $action,
+        PoTransporterDetailQuery $query
+    ): JsonResponse {
+        $validated = $request->validated();
+        $updated = $action->execute(
+            $poTransporter,
+            $validated,
+            $request->user()
+        );
+        $count = count($validated['delivery_order_ids']);
+
+        return ApiResponse::success(
+            new PoTransporterResource($query->load($updated)),
+            "Jadwal {$count} Delivery Order berhasil disimpan."
         );
     }
 
