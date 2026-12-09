@@ -1,4 +1,11 @@
-import type { QuotationDisplayStatus, QuotationRefundDisplay, QuotationRefundSource, QuotationStatus } from '@/types'
+import { formatCurrency } from '@/utils/format'
+import type {
+  QuotationApprovalAttempt,
+  QuotationDetailItem,
+  QuotationDisplayStatus,
+  QuotationPeriodStatus,
+  QuotationStatus,
+} from '@/types'
 
 export const QUOTATION_STATUS = {
   Draft: 'draft',
@@ -7,31 +14,27 @@ export const QUOTATION_STATUS = {
   Rejected: 'rejected',
 } as const satisfies Record<string, QuotationStatus>
 
+export const BELOW_CEO_LIMIT_LABEL = 'Di bawah batas CEO'
+
+const STICKY_SIDEBAR_MAX_STEPS = 5
+
 export const QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS: { value: QuotationDisplayStatus | ''; label: string }[] = [
   { value: '', label: 'Semua' },
   { value: 'draft', label: 'Draft' },
   { value: 'waiting_verification', label: 'In Review' },
   { value: 'approved', label: 'Approved' },
-  { value: 'expired', label: 'Expired' },
   { value: 'rejected', label: 'Rejected' },
 ]
 
-export function quotationDisplayStatusBadgeClass(status: string | null | undefined): string {
-  switch (status) {
-    case 'draft':
-      return 'bg-slate-100 text-slate-700'
-    case 'waiting_verification':
-      return 'bg-amber-100 text-amber-700'
-    case 'approved':
-      return 'bg-emerald-100 text-emerald-700'
-    case 'expired':
-      return 'bg-slate-200 text-slate-500 ring-1 ring-inset ring-slate-300'
-    case 'rejected':
-      return 'bg-rose-100 text-rose-700'
-    default:
-      return 'bg-slate-100 text-slate-500'
-  }
-}
+export const QUOTATION_PERIOD_STATUS_FILTER_OPTIONS: { value: QuotationPeriodStatus | ''; label: string }[] = [
+  { value: '', label: 'Semua' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'expired', label: 'Expired' },
+]
+
+export const QUOTATION_PERIOD_EXPIRED_LABEL = 'Expired'
+
+export const QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT = 'soft-secondary' satisfies QuotationBadgeVariant
 
 export function priceTierLabel(tier: string | null | undefined): string {
   switch (tier) {
@@ -87,14 +90,75 @@ export function shrinkageToleranceText(raw: number | string | null | undefined):
   return `${Number(raw).toLocaleString('id-ID')} %`
 }
 
-export function buildRefundDisplay(quotation: QuotationRefundSource | null | undefined): QuotationRefundDisplay | null {
-  if (!quotation || !(Number(quotation.refund_per_unit) > 0)) return null
+interface BreakdownRow {
+  label: string
+  value: string
+  strong?: boolean
+}
 
-  return {
-    perUnit: Number(quotation.refund),
-    otherCost: Number(quotation.other_cost),
-    totalPerUnit: Number(quotation.refund_per_unit),
-    volume: Number(quotation.refund_volume),
-    total: Number(quotation.refund_total),
+function breakdownTooltip(rows: BreakdownRow[]): string {
+  const lines = rows.map(
+    (row) =>
+      `<div class="flex justify-between gap-4 whitespace-nowrap${row.strong ? ' font-semibold' : ''}"><span>${row.label}</span><span>${row.value}</span></div>`,
+  )
+
+  return `<div class="mb-1 opacity-70">Rincian per m³</div>${lines.join('')}`
+}
+
+export function refundBreakdownTooltip(item: QuotationDetailItem): string {
+  return breakdownTooltip([
+    { label: 'Refund', value: formatCurrency(Number(item.refund)) },
+    { label: 'Other cost', value: formatCurrency(Number(item.other_cost)) },
+    { label: 'Total', value: formatCurrency(Number(item.refund_per_unit)), strong: true },
+  ])
+}
+
+export function costBreakdownTooltip(item: QuotationDetailItem): string {
+  const cogs = item.cogs_material_price == null ? null : Number(item.cogs_material_price)
+  const materialMargin = cogs === null ? null : Number(item.unit_price) - cogs
+
+  return breakdownTooltip([
+    { label: 'Harga material', value: formatCurrency(Number(item.unit_price)) },
+    { label: '− COGS', value: formatCurrency(cogs, { empty: '—' }) },
+    { label: 'Margin material', value: formatCurrency(materialMargin, { empty: '—' }), strong: true },
+  ])
+}
+
+export function transportCostBreakdownTooltip(item: QuotationDetailItem): string {
+  const snapshot = item.transport_snapshot
+  const cogs = snapshot?.cogs == null ? null : Number(snapshot.cogs)
+  const margin = snapshot?.margin == null ? null : Number(snapshot.margin)
+
+  return breakdownTooltip([
+    { label: 'Tarif transport', value: formatCurrency(Number(item.transport_price)) },
+    { label: '− COGS', value: formatCurrency(cogs, { empty: '—' }) },
+    { label: 'Margin transport', value: formatCurrency(margin, { empty: '—' }), strong: true },
+  ])
+}
+
+export function marginPercentText(percent: number): string {
+  return `${percent.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+}
+
+export function isQuotationSidebarSticky(attempts: QuotationApprovalAttempt[] | undefined): boolean {
+  const stepCount = (attempts ?? []).reduce((count, attempt) => count + (attempt.steps?.length ?? 0), 0)
+
+  return stepCount <= STICKY_SIDEBAR_MAX_STEPS
+}
+
+export type QuotationBadgeVariant = 'soft-secondary' | 'soft-warning' | 'soft-success' | 'soft-danger' | 'soft-dark'
+
+export function quotationDisplayStatusBadgeVariant(status: string | null | undefined): QuotationBadgeVariant {
+  switch (status) {
+    case 'draft':
+      return 'soft-dark'
+    case 'waiting_verification':
+      return 'soft-warning'
+    case 'approved':
+      return 'soft-success'
+    case 'rejected':
+      return 'soft-danger'
+    default:
+      return 'soft-secondary'
   }
 }

@@ -32,7 +32,7 @@ export const CARD_VARIANTS: Record<CardVariant, { surface: string; icon: string;
   },
   'soft-pending': {
     surface: 'bg-pending/10 border-pending/20',
-    icon: 'bg-pending/20 text-amber-700',
+    icon: 'bg-pending/20 text-pending',
     overline: '!text-amber-700',
   },
   'soft-danger': {

@@ -23,6 +23,8 @@ class QuotationItem extends Model
         'price_tier',
         'transport_price',
         'transport_snapshot',
+        'refund',
+        'other_cost',
     ];
 
     protected $casts = [
@@ -32,6 +34,8 @@ class QuotationItem extends Model
         'price_tier'  => PriceTier::class,
         'transport_price'    => 'decimal:2',
         'transport_snapshot' => 'array',
+        'refund'             => 'decimal:2',
+        'other_cost'         => 'decimal:2',
     ];
 
     protected $hidden = ['transport_snapshot'];
@@ -44,6 +48,16 @@ class QuotationItem extends Model
     public function finalTotal(): float
     {
         return round((float) $this->quantity * $this->finalPrice(), 2);
+    }
+
+    public function refundPerUnit(): float
+    {
+        return round((float) $this->refund + (float) $this->other_cost, 2);
+    }
+
+    public function refundTotal(?float $volume = null): float
+    {
+        return round($this->refundPerUnit() * ($volume ?? (float) $this->quantity), 2);
     }
 
     public function quotation(): BelongsTo

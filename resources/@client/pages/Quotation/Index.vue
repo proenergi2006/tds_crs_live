@@ -13,23 +13,35 @@
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="5" />
 
       <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1380px"
-        :empty="quotations.length === 0" :colspan="dataListColspan" :show-footer="true" :show-toolbar="true"
-        :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
-        :active-filter-count="activeFilterCount" search-placeholder="Cari nomor atau customer..."
-        loading-text="Memuat data penawaran..." :empty-description="emptyDescription" @page-change="goToPage">
+        :empty="quotations.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
+        search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
+        :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
           <DataListTabs v-model="filterStatus" :tabs="STATUS_TABS" />
         </template>
 
-        <template v-if="showBrandFilter" #filters>
+        <template #filters>
           <div class="space-y-4 p-1">
-            <div>
+            <div v-if="showBrandFilter">
               <div class="px-3 pt-1 pb-2 text-overline">
                 Brand
               </div>
 
               <FormSelect v-model="filterBrand">
                 <option v-for="opt in QUOTATION_BRAND_FILTER_OPTIONS" :key="opt.value" :value="opt.value">
+                  {{ opt.label }}
+                </option>
+              </FormSelect>
+            </div>
+
+            <div>
+              <div class="px-3 pt-1 pb-2 text-overline">
+                Masa berlaku
+              </div>
+
+              <FormSelect v-model="filterPeriodStatus">
+                <option v-for="opt in QUOTATION_PERIOD_STATUS_FILTER_OPTIONS" :key="opt.value" :value="opt.value">
                   {{ opt.label }}
                 </option>
               </FormSelect>
@@ -47,16 +59,15 @@
         <template #head>
           <Table.Th class="w-14 text-center">No</Table.Th>
           <DataListSortTh sort-key="nomor_penawaran" label="Nomor Penawaran" :active-key="sort.sortKey.value"
-            :direction="sort.direction.value" class="w-[232px]" @sort="changeSort" />
+            :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <DataListSortTh sort-key="customer" label="Customer" :active-key="sort.sortKey.value"
-            :direction="sort.direction.value" class="w-60" @sort="changeSort" />
-          <Table.Th>Titik Serah Terima</Table.Th>
-          <Table.Th v-if="canViewAnyQuotation" class="w-36">Marketing</Table.Th>
+            :direction="sort.direction.value" class="w-64" @sort="changeSort" />
+          <Table.Th class="min-w-64">Titik Serah Terima</Table.Th>
           <DataListSortTh sort-key="created_at" label="Tanggal" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <DataListSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
-            :direction="sort.direction.value" class="w-36 text-center" @sort="changeSort" />
-          <Table.Th class="right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+            :direction="sort.direction.value" class="w-48 text-center" @sort="changeSort" />
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -64,8 +75,8 @@
             <Table.Td class="text-center">
               {{ (currentPage - 1) * perPage + idx + 1 }}.
             </Table.Td>
-            <Table.Td class="text-body-medium whitespace-nowrap">
-              <span class="hover:underline cursor-pointer" :data-tooltip="`produk-tooltip-${pen.id}`">
+            <Table.Td class="text-body-strong whitespace-nowrap">
+              <span class="font-mono hover:underline cursor-pointer" :data-tooltip="`produk-tooltip-${pen.id}`">
                 {{ pen.nomor_penawaran }}
               </span>
               <div class="tooltip-content">
@@ -119,13 +130,10 @@
             </Table.Td>
             <Table.Td class="text-body">
               <span class="line-clamp-2" :title="pen.customer?.company_name || '-'">{{ pen.customer?.company_name || '-'
-              }}</span>
+                }}</span>
             </Table.Td>
             <Table.Td class="text-body">
               <span class="line-clamp-2" :title="pen.keterangan || ''">{{ pen.keterangan || '-' }}</span>
-            </Table.Td>
-            <Table.Td v-if="canViewAnyQuotation" class="text-body">
-              <span class="line-clamp-2" :title="pen.marketing?.name || '-'">{{ pen.marketing?.name || '-' }}</span>
             </Table.Td>
             <Table.Td class="whitespace-nowrap">
               <div class="text-caption text-slate-500">Dibuat: {{ formatDate(pen.created_at) }}</div>
@@ -133,29 +141,23 @@
             </Table.Td>
             <Table.Td class="text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label whitespace-nowrap"
-                  :class="quotationDisplayStatusBadgeClass(pen.display_status)">
+                <Badge :variant="quotationDisplayStatusBadgeVariant(pen.display_status)" size="sm"
+                  class="whitespace-nowrap">
                   {{ pen.display_status_label }}
-                </span>
-                <Tippy v-if="pen.display_status === 'draft' && pen.is_period_expired"
-                  content="Periode penawaran sudah lewat. Ubah periode ke periode aktif sebelum diajukan." as="span"
-                  class="inline-flex cursor-help"
-                  aria-label="Periode penawaran sudah lewat. Ubah periode ke periode aktif sebelum diajukan.">
-                  <Lucide icon="AlertCircle" class="w-4 h-4 text-danger" />
-                </Tippy>
+                </Badge>
+                <Badge v-if="pen.period_status === 'expired'" :variant="QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT"
+                  size="sm" class="whitespace-nowrap" :title="expiredBadgeHint(pen)">
+                  {{ QUOTATION_PERIOD_EXPIRED_LABEL }}
+                </Badge>
               </div>
             </Table.Td>
-            <Table.Td class="right-0 z-10 sticky bg-white w-28 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-28 text-center">
               <RowActions
-                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }"
-                :actions="buildQuotationRowActions(pen, { remove: confirmDelete })" />
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }" />
             </Table.Td>
           </Table.Tr>
         </template>
       </DataList>
-
-      <DeleteRecordDialog :open="deleteModal" :title="`Hapus Penawaran ${deleteTarget?.nomor ?? ''}`"
-        :loading="deleteLoading" @close="deleteModal = false" @confirm="submitDelete" />
     </div>
   </div>
 </template>
@@ -170,13 +172,12 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
-import Tippy from '@/components/Base/Tippy'
 import TippyContent from '@/components/Base/TippyContent'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
 import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
 import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
-import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { type SummaryStripItem } from '@/components/SystemDesign/Page/SummaryStrip.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -184,27 +185,29 @@ import { useDataListSort } from '@/composables/useDataListSort'
 import { useAuthStore } from '@/stores/auth'
 import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { formatDate } from '@/utils/format'
-import { actionErrorMessage } from '@/utils/http-error-route'
 import {
-  QUOTATION_BRANDS,
   QUOTATION_BRAND_FILTER_OPTIONS,
   manageableBrands,
-  quotationPermission,
   quotationPermissionsForAllBrands,
   viewableBrands,
 } from '@/utils/quotation-brand'
 import type {
-  ApiResponse,
   QuotationBrand,
   QuotationDisplayStatus,
   QuotationIndexRow,
   QuotationIndexSummary,
+  QuotationPeriodStatus,
 } from "@/types"
-import { QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS, quotationDisplayStatusBadgeClass } from './status'
-import { buildQuotationRowActions, type QuotationActionRecord } from './rowActions'
+import {
+  QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS,
+  QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT,
+  QUOTATION_PERIOD_EXPIRED_LABEL,
+  QUOTATION_PERIOD_STATUS_FILTER_OPTIONS,
+  quotationDisplayStatusBadgeVariant,
+} from './status'
 
 const router = useRouter()
-const { success, error } = useNotification()
+const { error } = useNotification()
 const auth = useAuthStore()
 const approvalBadge = useApprovalBadgeStore()
 
@@ -217,6 +220,7 @@ const QUOTATION_API_BASE = '/api/quotations'
 const quotations = ref<QuotationIndexRow[]>([])
 const filterBrand = ref<QuotationBrand | ''>('')
 const filterStatus = ref<QuotationDisplayStatus | ''>('')
+const filterPeriodStatus = ref<QuotationPeriodStatus | ''>('')
 const searchQuery = ref('')
 const perPage = ref(10)
 const currentPage = ref(1)
@@ -225,16 +229,10 @@ const totalRecords = ref(0)
 const loading = ref(true)
 const summary = ref<QuotationIndexSummary | null>(null);
 
-const deleteModal = ref(false)
-const deleteLoading = ref(false)
-const deleteTarget = ref<{ id: number; nomor: string } | null>(null)
 
 const showBrandFilter = computed(() => viewableBrands(auth.can).length > 1)
-const activeFilterCount = computed(() => (filterBrand.value ? 1 : 0))
+const activeFilterCount = computed(() => Number(!!filterBrand.value) + Number(!!filterPeriodStatus.value))
 const canCreateQuotation = computed(() => manageableBrands(auth.can).length > 0)
-const canViewAnyQuotation = computed(() =>
-  QUOTATION_BRANDS.some((brand) => auth.can(quotationPermission(brand, 'viewAny'))),
-)
 const canOpenPoCustomerCreate = computed<boolean>(() =>
   quotationPermissionsForAllBrands("manage").some((permission) => auth.can(permission)),
 );
@@ -298,12 +296,11 @@ const stripItems = computed<SummaryStripItem[]>(() => {
   ]
 })
 const STATUS_TABS = QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))
-const dataListColspan = computed(() => (canViewAnyQuotation.value ? 8 : 7))
 const emptyDescription = computed(() =>
-  filterBrand.value || filterStatus.value ? 'Tidak ada penawaran untuk filter ini.' : 'Belum ada penawaran untuk ditampilkan.',
+  filterBrand.value || filterStatus.value || filterPeriodStatus.value ? 'Tidak ada penawaran untuk filter ini.' : 'Belum ada penawaran untuk ditampilkan.',
 )
 
-watch([filterBrand, filterStatus], () => fetchData(1))
+watch([filterBrand, filterStatus, filterPeriodStatus], () => fetchData(1))
 watch(searchQuery, debounce(() => fetchData(1), 300))
 watch(perPage, () => fetchData(1))
 
@@ -319,6 +316,7 @@ async function fetchData(page = 1) {
         search: searchQuery.value || undefined,
         brand: filterBrand.value || undefined,
         display_status: filterStatus.value || undefined,
+        period_status: filterPeriodStatus.value || undefined,
         ...sort.params.value,
       },
     });
@@ -350,27 +348,13 @@ function openCreate() {
 
 function resetFilters() {
   filterBrand.value = ''
+  filterPeriodStatus.value = ''
 }
 
-function confirmDelete(record: QuotationActionRecord) {
-  deleteTarget.value = { id: record.id, nomor: record.nomor_penawaran ?? '' }
-  deleteModal.value = true
-}
-
-async function submitDelete() {
-  if (!deleteTarget.value) return
-  deleteLoading.value = true
-  try {
-    const { data } = await axios.delete<ApiResponse<null>>(`${QUOTATION_API_BASE}/${deleteTarget.value.id}`)
-    deleteModal.value = false
-    success('Berhasil', data.message || 'Penawaran berhasil dihapus.')
-    fetchData(currentPage.value);
-  } catch (e: any) {
-    error('Gagal', actionErrorMessage(e, 'Gagal menghapus penawaran.'))
-  } finally {
-    deleteLoading.value = false
-    deleteTarget.value = null
-  }
+function expiredBadgeHint(record: QuotationIndexRow): string | undefined {
+  return record.display_status === 'draft'
+    ? 'Periode penawaran sudah lewat. Ubah periode ke periode aktif sebelum diajukan.'
+    : undefined
 }
 
 function sizePills(item: any): string[] {

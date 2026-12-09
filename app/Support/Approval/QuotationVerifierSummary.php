@@ -25,6 +25,7 @@ class QuotationVerifierSummary
         return [
             'internals'       => $internals,
             'cost'            => $cost,
+            'margin_summary'  => $internals || $cost,
             'tier_limit_keys' => $internals ? self::tierLimitKeys($fullTier ? 3 : $rank) : null,
             'below_ceo_limit' => $internals && $fullTier,
         ];

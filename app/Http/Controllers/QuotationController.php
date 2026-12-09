@@ -10,6 +10,7 @@ use App\Actions\Quotation\UpdateQuotationAction;
 use App\Actions\Quotation\UpdateQuotationNonCommercialDetailsAction;
 use App\Enums\QuotationBrand;
 use App\Enums\QuotationDisplayStatus;
+use App\Enums\QuotationPeriodStatus;
 use App\Enums\QuotationStatus;
 use App\Http\Controllers\Traits\BuildsQuotationUrls;
 use App\Http\Requests\Quotation\ReopenQuotationRequest as ReopenRequest;
@@ -44,6 +45,7 @@ class QuotationController extends Controller
         'customer.headOfficeAddress',
         'customerContact',
         'branch',
+        'user',
         'items.product.jenis',
         'items.product.ukuran.satuan',
         'items.productPrice',
@@ -74,6 +76,7 @@ class QuotationController extends Controller
             'brand'               => ['nullable', Rule::enum(QuotationBrand::class)],
             'status'              => ['nullable', Rule::enum(QuotationStatus::class)],
             'display_status'      => ['nullable', Rule::enum(QuotationDisplayStatus::class)],
+            'period_status'       => ['nullable', Rule::enum(QuotationPeriodStatus::class)],
             'customer_id'         => ['nullable', 'integer', 'min:1'],
             'per_page'            => ['nullable', 'integer', 'min:1', 'max:200'],
             'search'              => ['nullable', 'string', 'max:150'],
@@ -108,7 +111,11 @@ class QuotationController extends Controller
         }
 
         if (isset($validated['display_status'])) {
-            $query->whereDisplayStatus(QuotationDisplayStatus::from($validated['display_status']), $today);
+            $query->whereDisplayStatus(QuotationDisplayStatus::from($validated['display_status']));
+        }
+
+        if (isset($validated['period_status'])) {
+            $query->wherePeriodStatus(QuotationPeriodStatus::from($validated['period_status']), $today);
         }
 
         if (isset($validated['customer_id'])) {
@@ -120,7 +127,7 @@ class QuotationController extends Controller
         }
 
         $paginator = $query
-            ->orderForIndex($today,$validated['sort'] ?? null, $validated['direction'] ?? 'asc')
+            ->orderForIndex($validated['sort'] ?? null, $validated['direction'] ?? 'asc')
             ->paginate($perPage);
 
         $meta = ['summary' => $this->summary($user, $today)];

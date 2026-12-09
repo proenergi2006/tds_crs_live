@@ -93,16 +93,11 @@ class PoCustomerDetailResource extends JsonResource
         $contact         = $quotation->customerContact;
         $approvedBy      = $quotation->finalApprovedStep();
         $canSeeInternals = $user !== null && QuotationVerifierSummary::canSeeInternals($user);
-        $poVolume        = $this->resource->totalVolume();
 
         return [
             'metode'           => $quotation->metode,
             'acuan_pembayaran' => $quotation->acuan_pembayaran,
-            'refund'           => (float) $quotation->refund,
-            'other_cost'       => (float) $quotation->other_cost,
-            'refund_per_unit'  => $quotation->refundPerUnit(),
-            'refund_volume'    => $poVolume,
-            'refund_total'     => $quotation->refundTotal($poVolume),
+            ...$this->resource->refundBreakdown(),
             'customer_contact' => $contact ? [
                 'full_name' => $contact->full_name,
                 'position'  => $contact->position,

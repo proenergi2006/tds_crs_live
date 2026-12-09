@@ -7,6 +7,7 @@ use App\Models\QuotationItem;
 use App\Support\Approval\QuotationVerifierSummary;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class QuotationDetailResource extends JsonResource
 {
@@ -27,6 +28,8 @@ class QuotationDetailResource extends JsonResource
             'status'               => $this->status?->value,
             ...$this->displayStatusPayload(),
             'user_id'              => $this->user_id,
+            'created_by_name'      => $this->user?->name ?: ($this->created_by ?: null),
+            'submitted_at'         => $this->resource->submittedAt(),
             'has_po_customer'      => $this->hasPoCustomer(),
             'brand'                => $this->brand?->value,
             'brand_label'          => $this->brand?->label(),
@@ -48,8 +51,6 @@ class QuotationDetailResource extends JsonResource
             'order_method'         => $this->order_method,
             'toleransi_penyusutan' => $this->toleransi_penyusutan,
             'abrasi'               => $this->abrasi,
-            'refund'               => $this->refund,
-            'other_cost'           => $this->other_cost,
             'catatan'              => $this->catatan,
             'syarat_ketentuan'     => $this->syarat_ketentuan,
             'lampiran_tambahan'    => $this->lampiran_tambahan,
@@ -92,6 +93,10 @@ class QuotationDetailResource extends JsonResource
                 'transport_price'   => $item->transport_price,
                 'final_price'       => $item->finalPrice(),
                 'final_total'       => $item->finalTotal(),
+                'refund'            => $item->refund,
+                'other_cost'        => $item->other_cost,
+                'refund_per_unit'   => $item->refundPerUnit(),
+                'refund_total'      => $item->refundTotal(),
                 'price_after_refund' => $this->resource->priceAfterRefund($item),
                 'source_branch_id'  => $item->source_branch_id,
                 'product_price_id'  => $item->product_price_id,
@@ -132,11 +137,13 @@ class QuotationDetailResource extends JsonResource
                 $marginMaterial  = $this->itemMarginMaterial($item);
                 $marginTransport = $this->itemMarginTransport($item);
 
-                $row['cogs_price']         = $productPrice?->cogs_price;
-                $row['transport_snapshot'] = $item->transport_snapshot;
-                $row['margin_material']    = $marginMaterial;
-                $row['margin_transport']   = $marginTransport;
-                $row['margin']             = $marginMaterial === null || $marginTransport === null
+                $row['cogs_price']          = $productPrice?->cogs_price;
+                $row['cogs_material_price'] = $productPrice?->materialCogsPrice();
+                $row['margin_net_per_unit'] = $this->itemMarginNetPerUnit($item);
+                $row['transport_snapshot']  = $item->transport_snapshot;
+                $row['margin_material']     = $marginMaterial;
+                $row['margin_transport']    = $marginTransport;
+                $row['margin']              = $marginMaterial === null || $marginTransport === null
                     ? null
                     : round($marginMaterial + $marginTransport, 2);
             }
@@ -144,7 +151,6 @@ class QuotationDetailResource extends JsonResource
             return $row;
         })->all();
 
-        $data['refund_per_unit']   = $this->resource->refundPerUnit();
         $data['refund_total']      = $this->resource->refundTotal();
         $data['subtotal_material'] = $this->subtotalMaterial();
         $data['transport_total']   = $this->transportTotal();
@@ -165,18 +171,24 @@ class QuotationDetailResource extends JsonResource
             $data['below_ceo_limit'] = $this->items->contains(fn (QuotationItem $item) => $this->belowCeoLimit($item));
         }
 
-        if ($canSeeCost) {
+        if ($visibility['margin_summary']) {
             $marginMaterialTotal  = $this->marginTotal(fn ($item) => $this->itemMarginMaterial($item));
             $marginTransportTotal = $this->marginTotal(fn ($item) => $this->itemMarginTransport($item));
 
-            $data['margin_material_total']  = $marginMaterialTotal;
-            $data['margin_transport_total'] = $marginTransportTotal;
-            $data['margin_total']           = $marginMaterialTotal === null || $marginTransportTotal === null
+            $marginTotal = $marginMaterialTotal === null || $marginTransportTotal === null
                 ? null
                 : round($marginMaterialTotal + $marginTransportTotal, 2);
-            $data['margin_net_total']       = $data['margin_total'] === null
+
+            if ($canSeeCost) {
+                $data['margin_material_total']  = $marginMaterialTotal;
+                $data['margin_transport_total'] = $marginTransportTotal;
+                $data['margin_total']           = $marginTotal;
+            }
+
+            $data['margin_net_total']   = $marginTotal === null
                 ? null
-                : round($data['margin_total'] - $this->resource->refundTotal(), 2);
+                : round($marginTotal - $this->resource->refundTotal(), 2);
+            $data['margin_net_percent'] = $this->marginNetPercent($data['margin_net_total']);
         }
 
         $data['approval_attempts'] = $this->approvalAttempts;
@@ -221,7 +233,7 @@ class QuotationDetailResource extends JsonResource
         })->all();
     }
 
-    private function snapshotLegs(): \Illuminate\Support\Collection
+    private function snapshotLegs(): Collection
     {
         $tariffItem = $this->items->first(
             fn ($item) => ($item->transport_snapshot['source'] ?? null) === QuotationTransportSource::TransportTariff->value
@@ -239,6 +251,28 @@ class QuotationDetailResource extends JsonResource
         }
 
         return round(((float) $item->unit_price - $cogs) * (float) $item->quantity, 2);
+    }
+
+    private function itemMarginNetPerUnit(QuotationItem $item): ?float
+    {
+        $cogs = $item->productPrice?->materialCogsPrice();
+
+        if ($cogs === null) {
+            return null;
+        }
+
+        return round((float) $item->unit_price - $cogs - $item->refundPerUnit(), 2);
+    }
+
+    private function marginNetPercent(?float $marginNetTotal): ?float
+    {
+        $dpp = $this->resource->dpp();
+
+        if ($marginNetTotal === null || $dpp === 0.0) {
+            return null;
+        }
+
+        return round($marginNetTotal / $dpp * 100, 2);
     }
 
     private function itemMarginTransport(QuotationItem $item): ?float
@@ -261,6 +295,6 @@ class QuotationDetailResource extends JsonResource
     {
         $margins = $this->items->map($perItem);
 
-        return $margins->contains(null) ? null : round($margins->sum(), 2);
+        return $margins->containsStrict(null) ? null : round($margins->sum(), 2);
     }
 }

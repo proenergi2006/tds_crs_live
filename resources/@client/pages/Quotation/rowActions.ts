@@ -21,6 +21,11 @@ export function buildQuotationRowActions(
 
   const canModifyDraft =
     record.display_status === 'draft' && Number(record.user_id) === Number(auth.user?.id) && canManageBrand
+  const canEditRejected =
+    record.display_status === 'rejected' &&
+    !record.is_period_expired &&
+    Number(record.user_id) === Number(auth.user?.id) &&
+    canManageBrand
   const canCreatePoCustomerFrom = record.display_status === 'approved' && !record.is_period_expired && canManageBrand
 
   return [
@@ -29,7 +34,7 @@ export function buildQuotationRowActions(
       label: 'Edit',
       icon: 'Edit',
       to: { name: 'quotations.edit', params: { id: record.id } },
-      visible: canModifyDraft,
+      visible: canModifyDraft || canEditRejected,
     },
     {
       key: 'create-po-customer',

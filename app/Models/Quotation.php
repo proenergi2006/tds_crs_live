@@ -9,18 +9,21 @@ use App\Enums\PriceTier;
 use App\Enums\ProductPriceCogsBasis;
 use App\Enums\QuotationBrand;
 use App\Enums\QuotationDisplayStatus;
+use App\Enums\QuotationPeriodStatus;
 use App\Enums\QuotationStatus;
 use App\Enums\QuotationTransportMode;
 use App\Enums\QuotationTransportSource;
 use App\Models\Traits\RecordsCrudActivity;
 use App\Support\Tax;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\DB;
 
 class Quotation extends Model implements ActivitySubject
@@ -54,8 +57,6 @@ class Quotation extends Model implements ActivitySubject
         'toleransi_penyusutan',
         'lokasi_pengiriman',
         'metode',
-        'refund',
-        'other_cost',
         'keterangan',
         'catatan',
         'syarat_ketentuan',
@@ -266,14 +267,9 @@ class Quotation extends Model implements ActivitySubject
         return $quantity > 0 ? $this->dpp() / $quantity : 0.0;
     }
 
-    public function refundPerUnit(): float
+    public function refundTotal(): float
     {
-        return (float) $this->refund + (float) $this->other_cost;
-    }
-
-    public function refundTotal(?float $volume = null): float
-    {
-        return round($this->refundPerUnit() * ($volume ?? $this->totalQuantity()), 2);
+        return round((float) $this->items->sum(fn (QuotationItem $item) => $item->refundTotal()), 2);
     }
 
     public function priceAfterRefund(QuotationItem $item): float
@@ -282,7 +278,7 @@ class Quotation extends Model implements ActivitySubject
             ? $item->finalPrice()
             : (float) $item->unit_price;
 
-        return $basePrice - $this->refundPerUnit();
+        return $basePrice - $item->refundPerUnit();
     }
 
     public function activeVerificationStep(): ?DocumentApprovalStep
@@ -296,7 +292,19 @@ class Quotation extends Model implements ActivitySubject
         return $cycle->steps->firstWhere('step_order', $cycle->current_step_order);
     }
 
-    public function waitingSince(): ?\Illuminate\Support\Carbon
+    public function submittedAt(): ?CarbonInterface
+    {
+        if ($this->status === QuotationStatus::Draft) {
+            return null;
+        }
+
+        return $this->documentApprovals
+            ->sortByDesc('id_approval')
+            ->first(fn (DocumentApproval $cycle) => $cycle->hasNonCancelledStep())
+            ?->started_at;
+    }
+
+    public function waitingSince(): ?SupportCarbon
     {
         $cycle = $this->latestDocumentApproval;
         $step  = $this->activeVerificationStep();
@@ -321,7 +329,7 @@ class Quotation extends Model implements ActivitySubject
             ->first();
     }
 
-    public function finalApprovedAt(): ?\Illuminate\Support\Carbon
+    public function finalApprovedAt(): ?SupportCarbon
     {
         return $this->finalApprovedStep()?->acted_at;
     }
@@ -364,20 +372,23 @@ class Quotation extends Model implements ActivitySubject
             && Carbon::parse($this->sampai_dengan)->toDateString() >= $day;
     }
 
-    public function displayStatus(?Carbon $today = null): QuotationDisplayStatus
+    public function displayStatus(): QuotationDisplayStatus
     {
-        $today ??= Carbon::today();
-
         return match ($this->status) {
             QuotationStatus::Draft               => QuotationDisplayStatus::Draft,
+            QuotationStatus::WaitingVerification => QuotationDisplayStatus::WaitingVerification,
+            QuotationStatus::Approved            => QuotationDisplayStatus::Approved,
             QuotationStatus::Rejected            => QuotationDisplayStatus::Rejected,
-            QuotationStatus::WaitingVerification => $this->isPeriodExpired($today)
-                ? QuotationDisplayStatus::Expired
-                : QuotationDisplayStatus::WaitingVerification,
-            QuotationStatus::Approved            => $this->isPeriodExpired($today) && ! $this->hasPoCustomer()
-                ? QuotationDisplayStatus::Expired
-                : QuotationDisplayStatus::Approved,
         };
+    }
+
+    public function periodStatus(?Carbon $today = null): QuotationPeriodStatus
+    {
+        $isUsedByPoCustomer = $this->status === QuotationStatus::Approved && $this->hasPoCustomer();
+
+        return $this->isPeriodExpired($today) && ! $isUsedByPoCustomer
+            ? QuotationPeriodStatus::Expired
+            : QuotationPeriodStatus::Active;
     }
 
     public function isPeriodExpired(?Carbon $today = null): bool
@@ -387,18 +398,6 @@ class Quotation extends Model implements ActivitySubject
         }
 
         return Carbon::parse($this->sampai_dengan)->toDateString() < ($today ?? Carbon::today())->toDateString();
-    }
-
-    public function scopePeriodEndedBefore(Builder $query, Carbon $today): Builder
-    {
-        return $query->whereDate('sampai_dengan', '<', $today->toDateString());
-    }
-
-    public function scopePeriodNotEndedBefore(Builder $query, Carbon $today): Builder
-    {
-        return $query->where(fn (Builder $q) => $q
-            ->whereNull('sampai_dengan')
-            ->orWhereDate('sampai_dengan', '>=', $today->toDateString()));
     }
 
     public function scopeAwaitingDecisionFirst(Builder $query, array $roleIds, Carbon $today): Builder
@@ -413,7 +412,6 @@ class Quotation extends Model implements ActivitySubject
 
     public function scopeOrderForIndex(
         Builder $query,
-        Carbon $today,
         ?string $sort,
         string $direction
     ): Builder {
@@ -427,20 +425,20 @@ class Quotation extends Model implements ActivitySubject
                     ->whereColumn('customers.id_customer', 'quotations.customer_id'),
                 $dir
             ),
-            'display_status' => $this->orderByDisplayStatusRank($query, $today, $dir),
+            'display_status' => $this->orderByDisplayStatusRank($query, $dir),
             default          => null,
         };
 
         return $query->orderBy('quotations.created_at', 'desc')->orderBy('quotations.id', 'desc');
     }
 
-    private function orderByDisplayStatusRank(Builder $query, Carbon $today, string $dir): void
+    private function orderByDisplayStatusRank(Builder $query, string $dir): void
     {
         $whens    = [];
         $bindings = [];
 
         foreach (QuotationDisplayStatus::cases() as $rank => $case) {
-            $sub        = static::query()->whereDisplayStatus($case, $today)->select('quotations.id')->toBase();
+            $sub        = static::query()->whereDisplayStatus($case)->select('quotations.id')->toBase();
             $whens[]    = "WHEN quotations.id IN ({$sub->toSql()}) THEN {$rank}";
             $bindings[] = $sub->getBindings();
         }
@@ -448,23 +446,32 @@ class Quotation extends Model implements ActivitySubject
         $query->orderByRaw('CASE ' . implode(' ', $whens) . " END {$dir}", array_merge(...$bindings));
     }
 
-    public function scopeWhereDisplayStatus(Builder $query, QuotationDisplayStatus $displayStatus, Carbon $today): Builder
+    public function scopeWhereDisplayStatus(Builder $query, QuotationDisplayStatus $displayStatus): Builder
     {
-        return match ($displayStatus) {
-            QuotationDisplayStatus::Draft               => $query->where('status', QuotationStatus::Draft),
-            QuotationDisplayStatus::Rejected            => $query->where('status', QuotationStatus::Rejected),
-            QuotationDisplayStatus::WaitingVerification => $query->where('status', QuotationStatus::WaitingVerification)
-                ->periodNotEndedBefore($today),
-            QuotationDisplayStatus::Approved            => $query->where('status', QuotationStatus::Approved)
-                ->where(fn (Builder $q) => $q->periodNotEndedBefore($today)->orWhereHas('poCustomers')),
-            QuotationDisplayStatus::Expired             => $query->where(fn (Builder $q) => $q
-                ->where(fn (Builder $waiting) => $waiting
-                    ->where('status', QuotationStatus::WaitingVerification)
-                    ->periodEndedBefore($today))
-                ->orWhere(fn (Builder $approved) => $approved
+        return $query->where('status', match ($displayStatus) {
+            QuotationDisplayStatus::Draft               => QuotationStatus::Draft,
+            QuotationDisplayStatus::WaitingVerification => QuotationStatus::WaitingVerification,
+            QuotationDisplayStatus::Approved            => QuotationStatus::Approved,
+            QuotationDisplayStatus::Rejected            => QuotationStatus::Rejected,
+        });
+    }
+
+    public function scopeWherePeriodStatus(Builder $query, QuotationPeriodStatus $periodStatus, Carbon $today): Builder
+    {
+        $day = $today->toDateString();
+
+        return match ($periodStatus) {
+            QuotationPeriodStatus::Expired => $query
+                ->whereDate('sampai_dengan', '<', $day)
+                ->where(fn (Builder $q) => $q
+                    ->where('status', '!=', QuotationStatus::Approved)
+                    ->orWhereDoesntHave('poCustomers')),
+            QuotationPeriodStatus::Active  => $query->where(fn (Builder $q) => $q
+                ->whereNull('sampai_dengan')
+                ->orWhereDate('sampai_dengan', '>=', $day)
+                ->orWhere(fn (Builder $used) => $used
                     ->where('status', QuotationStatus::Approved)
-                    ->periodEndedBefore($today)
-                    ->whereDoesntHave('poCustomers'))),
+                    ->whereHas('poCustomers'))),
         };
     }
 
@@ -476,6 +483,7 @@ class Quotation extends Model implements ActivitySubject
             'display_status'       => $displayStatus->value,
             'display_status_label' => $displayStatus->label(),
             'is_period_expired'    => $this->isPeriodExpired(),
+            'period_status'        => $this->periodStatus()->value,
         ];
     }
 

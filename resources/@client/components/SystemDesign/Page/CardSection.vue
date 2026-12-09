@@ -1,6 +1,6 @@
 <template>
   <section class="bg-white border border-[#DCE5E0] rounded-lg overflow-hidden shadow-[0_1px_2px_0_rgba(16,42,32,0.05),0_4px_12px_-2px_rgba(16,42,32,0.04)]">
-    <div v-if="hasHeader" class="bg-[#F2F6F4] border-b border-[#E4ECE8] px-4 py-2.5 flex items-center justify-between gap-3"
+    <div v-if="hasHeader" class="bg-white border-b border-[#E4ECE8] px-4 py-2.5 flex items-center justify-between gap-3"
       :class="collapsible ? 'cursor-pointer select-none' : ''" @click="collapsible && (isOpen = !isOpen)">
       <div class="min-w-0">
         <div v-if="title" class="flex items-baseline gap-2">

@@ -1,0 +1,82 @@
+<template>
+  <div v-if="visible" class="flex flex-col gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-md">
+    <div>
+      <div class="text-form-label">Tarif transport</div>
+      <p v-if="quotation.transport_basis === 'franco'" class="mt-0.5 text-body">
+        Basis franco, harga transport mengikuti harga produk
+      </p>
+      <p v-else-if="quotation.transport_mode === 'pickup'" class="mt-0.5 text-body">Diambil customer, transport Rp 0</p>
+      <p v-else-if="transports.length === 0" class="mt-0.5 text-caption">Tidak ada tarif angkutan.</p>
+    </div>
+
+    <ul v-if="showLegs" class="flex flex-col gap-2">
+      <li v-for="leg in transports" :key="leg.id"
+        class="items-center gap-x-4 gap-y-1 grid grid-cols-[auto_minmax(0,1fr)_auto] bg-white px-3 py-2.5 border border-slate-200 rounded-md">
+        <span class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded text-caption text-slate-700">
+          <Lucide :icon="leg.transport_type === 'VESSEL' ? 'Ship' : 'Truck'" class="w-3.5 h-3.5" />
+          {{ transportLegLabel(leg.transport_type) }}
+        </span>
+
+        <div class="min-w-0">
+          <div class="text-body-strong truncate">{{ leg.transporter?.company_name ?? '-' }}</div>
+          <div class="text-caption truncate">{{ legDetail(leg) }}</div>
+          <div v-if="legInternals(leg)" class="text-caption">{{ legInternals(leg) }}</div>
+        </div>
+
+        <div class="text-right whitespace-nowrap num-sm">{{ formatCurrency(leg.price) }}/m³</div>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import Lucide from '@/components/Base/Lucide'
+import { formatCurrency, formatVolume } from '@/utils/format'
+import type { QuotationDetail, QuotationTransport } from '@/types'
+import { transportLegLabel } from '../status'
+
+const props = defineProps<{
+  quotation: QuotationDetail
+}>()
+
+const transports = computed<QuotationTransport[]>(() => props.quotation.transports ?? [])
+
+const visible = computed<boolean>(() => {
+  const { transport_basis, transport_mode } = props.quotation
+
+  return transport_basis === 'franco' || transport_basis === 'loco' || transport_mode === 'pickup' || transports.value.length > 0
+})
+
+function legDetail(leg: QuotationTransport): string {
+  return `${areaLabel(leg.transport_area)} @ ${leg.volume ? formatVolume(Number(leg.volume.volume)) : '-'}`
+}
+
+const showLegs = computed<boolean>(
+  () => props.quotation.transport_basis !== 'franco' && props.quotation.transport_mode !== 'pickup' && transports.value.length > 0,
+)
+
+function legInternals(leg: QuotationTransport): string {
+  return [
+    'rate' in leg ? `COGS ${formatCurrency(leg.rate)}/m³` : '',
+    'margin' in leg ? `Margin ${formatCurrency(leg.margin)}/m³` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function areaLabel(area: QuotationTransport['transport_area']): string {
+  if (!area) return '-'
+
+  return (
+    [
+      area.province?.name || area.provinsi?.nama_provinsi,
+      area.regency?.name || area.kabupaten?.nama_kabupaten,
+      area.name,
+    ]
+      .filter(Boolean)
+      .join(' - ') || '-'
+  )
+}
+</script>

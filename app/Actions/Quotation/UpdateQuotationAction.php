@@ -21,8 +21,12 @@ class UpdateQuotationAction
 
     public function execute(Quotation $quotation, array $data, User $user): array
     {
-        if ($quotation->status !== QuotationStatus::Draft) {
-            throw new BusinessRuleException('Hanya penawaran draft yang bisa diubah.');
+        if (! in_array($quotation->status, [QuotationStatus::Draft, QuotationStatus::Rejected], true)) {
+            throw new BusinessRuleException('Hanya penawaran draft atau ditolak yang bisa diubah.');
+        }
+
+        if ($quotation->status === QuotationStatus::Rejected && ! $quotation->isValidOn(now())) {
+            throw new BusinessRuleException('Masa berlaku penawaran sudah lewat, buat penawaran baru dari penawaran ini.');
         }
 
         $quotation->loadMissing(['items', 'transports']);

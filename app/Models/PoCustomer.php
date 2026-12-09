@@ -308,6 +308,39 @@ class PoCustomer extends Model implements ActivitySubject
         ];
     }
 
+    public function refundBreakdown(): array
+    {
+        $this->loadMissing(['items.quotationItem.product', 'items.quotationItem.sourceBranch']);
+
+        $lines = $this->items
+            ->sortBy('id')
+            ->filter(fn (PoCustomerItem $item) => $item->quotationItem?->refundPerUnit() > 0)
+            ->map(fn (PoCustomerItem $item) => $this->refundLine($item))
+            ->values();
+
+        return [
+            'refund_total' => round((float) $lines->sum('refund_total'), 2),
+            'refund_lines' => $lines->all(),
+        ];
+    }
+
+    private function refundLine(PoCustomerItem $item): array
+    {
+        $quotationItem = $item->quotationItem;
+        $volume        = (float) $item->volume;
+
+        return [
+            'po_customer_item_id' => $item->id,
+            'product_name'        => $quotationItem->product?->nama_produk,
+            'source_branch_name'  => $quotationItem->sourceBranch?->nama_cabang,
+            'volume'              => $volume,
+            'refund'              => (float) $quotationItem->refund,
+            'other_cost'          => (float) $quotationItem->other_cost,
+            'refund_per_unit'     => $quotationItem->refundPerUnit(),
+            'refund_total'        => $quotationItem->refundTotal($volume),
+        ];
+    }
+
     public function creditPosition(): array
     {
         $this->loadMissing(['customer.latestApprovedVerification', 'customer.adminArnya', 'items']);

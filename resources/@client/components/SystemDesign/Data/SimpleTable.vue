@@ -1,7 +1,7 @@
 <template>
-  <div class="border border-slate-200 rounded-xl overflow-x-auto">
+  <div class="border border-slate-200 rounded-md overflow-x-auto">
     <table
-      class="divide-y divide-slate-200 w-full [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_th]:text-form-label [&_td]:px-3 [&_td]:py-2.5"
+      class="[&_td]:px-3 [&_th]:px-3 [&_td]:py-2.5 [&_th]:py-2 divide-y divide-slate-200 w-full [&_th]:font-semibold [&_th]:text-form-label"
       :style="tableStyle">
       <thead class="bg-slate-50">
         <slot name="head" />

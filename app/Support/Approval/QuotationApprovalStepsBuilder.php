@@ -31,11 +31,7 @@ class QuotationApprovalStepsBuilder
         $lastIndex = $cycles->count() - 1;
 
         foreach ($cycles as $index => $cycle) {
-            $hasDecision = $cycle->steps->contains(
-                fn(DocumentApprovalStep $step) => $step->status !== DocumentApprovalStepStatus::Cancelled,
-            );
-
-            if ($hasDecision && $cycle->started_at !== null) {
+            if ($cycle->hasNonCancelledStep() && $cycle->started_at !== null) {
                 $steps[] = $this->submissionStep($cycle->started_at);
             }
 
@@ -65,7 +61,7 @@ class QuotationApprovalStepsBuilder
     {
         return [
             'title'           => 'Draft',
-            'description'     => $active ? 'Penawaran dibuat dan masih dapat diubah.' : 'Penawaran dibuat.',
+            'description'     => 'Dokumen dibuat.',
             'note'            => null,
             'status'          => $active ? 'active' : 'completed',
             'approval_status' => null,
@@ -77,7 +73,7 @@ class QuotationApprovalStepsBuilder
     {
         return [
             'title'           => 'Diajukan',
-            'description'     => 'Penawaran diajukan untuk diverifikasi.',
+            'description'     => 'Diteruskan ke verifikator.',
             'note'            => null,
             'status'          => 'completed',
             'approval_status' => null,

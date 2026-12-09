@@ -10,6 +10,7 @@ use App\Enums\PriceTier;
 use App\Enums\QuotationBrand;
 use App\Enums\QuotationVerifierRole;
 use App\Http\Controllers\Traits\BuildsQuotationUrls;
+use App\Http\Requests\Quotation\RejectQuotationRequest as RejectRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Quotation;
 use App\Models\User;
@@ -34,6 +35,7 @@ class QuotationVerificationController extends Controller
             'brand'      => ['nullable', Rule::enum(QuotationBrand::class)],
             'search'     => ['nullable', 'string', 'max:150'],
             'per_page'   => ['nullable', 'integer', 'min:1', 'max:100'],
+            'scope'      => ['nullable', Rule::in(['awaiting', 'all'])],
         ]);
         $priceTier = isset($validated['price_tier']) ? PriceTier::from($validated['price_tier']) : null;
         $brands = isset($validated['brand'])
@@ -46,7 +48,8 @@ class QuotationVerificationController extends Controller
             $validated['search'] ?? null,
             (int) ($validated['per_page'] ?? 10),
             $user,
-            $priceTier
+            $priceTier,
+            ($validated['scope'] ?? 'all') === 'awaiting'
         );
 
         return ApiResponse::success(
@@ -83,7 +86,7 @@ class QuotationVerificationController extends Controller
         );
     }
 
-    public function reject(Request $request, Quotation $quotation, RejectQuotationAction $action): JsonResponse
+    public function reject(RejectRequest $request, Quotation $quotation, RejectQuotationAction $action): JsonResponse
     {
         $quotation->load('latestDocumentApproval.steps');
 
@@ -95,12 +98,11 @@ class QuotationVerificationController extends Controller
         }
 
         $this->authorize('verify', $quotation);
-        $validated = $request->validate(['catatan' => 'required|string']);
 
         $action->execute(
             $quotation,
             $request->user(),
-            $validated['catatan'],
+            $request->validated()['catatan'],
             $this->detailUrl($quotation->id)
         );
 

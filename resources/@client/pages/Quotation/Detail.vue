@@ -4,10 +4,14 @@
       <PageHeader variant="plain" title="Detail Quotation"
         description="Rincian harga, pengiriman, dan status persetujuan penawaran.">
         <template #action>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap justify-end items-center gap-2">
             <Button variant="white" @click="goBack">
               <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
               Kembali
+            </Button>
+            <Button v-if="quotation.id" variant="white" @click="previewLangDialogOpen = true">
+              <Lucide icon="Printer" class="mr-2 w-4 h-4" />
+              Preview PDF
             </Button>
             <ActionMenu v-if="quotation.id" variant="labeled" button-variant="white" title="Aksi" hide-when-empty
               :actions="menuActions" />
@@ -21,8 +25,8 @@
       </div>
 
       <div v-else-if="!quotation.id" class="flex flex-col justify-center items-center gap-2 min-h-[320px] text-center">
-        <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
-          <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
+        <div class="flex justify-center items-center bg-danger/10 rounded-full w-14 h-14">
+          <Lucide icon="AlertTriangle" class="w-7 h-7 text-danger" />
         </div>
         <h3 class="text-section-title">Quotation tidak ditemukan</h3>
         <p class="text-body">Silakan kembali ke halaman sebelumnya.</p>
@@ -33,7 +37,7 @@
       </div>
 
       <template v-else>
-        <QuotationHero :quotation="quotation" />
+        <QuotationIdentityBand :quotation="quotation" />
 
         <Alert v-if="pageAlert" :variant="pageAlert.variant" class="flex items-start gap-2 whitespace-pre-line">
           <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
@@ -42,53 +46,57 @@
 
         <SidebarLayout width="narrow" sidebar-first-on-mobile sidebar-label="Status dan aksi" :sticky="stickySidebar">
           <template #default>
-            <QuotationItemsCard :quotation="quotation" />
+            <QuotationInfoCard :quotation="quotation" />
+            <QuotationProductPriceCard :quotation="quotation" />
+            <QuotationDeliveryCard :quotation="quotation" />
             <QuotationTermsCard :quotation="quotation" />
             <QuotationNotesCard :catatan="quotation.catatan" :syarat-ketentuan="quotation.syarat_ketentuan" />
           </template>
 
           <template #sidebar>
-            <QuotationPriceSummary :summary="priceSummary" :refund="refundSummary" />
-
             <ActionCard :variant="actionCard.variant" :icon="actionCard.icon" :overline="actionCard.overline"
               :title="actionCard.title" :description="actionCard.description">
-              <Button v-if="canSubmit" variant="primary" class="inline-flex justify-center items-center gap-2 w-full"
-                @click="ajukanDialogOpen = true">
-                <Lucide icon="Send" class="w-4 h-4" />
-                Ajukan Verifikasi
-              </Button>
-              <Button v-if="canCreatePoCustomer" variant="primary"
-                class="inline-flex justify-center items-center gap-2 w-full" @click="openCreatePoCustomer">
-                <Lucide icon="ShoppingCart" class="w-4 h-4" />
-                Buat PO Customer
-              </Button>
-              <Button v-if="canClone" :variant="canSubmit ? 'outline-primary' : 'primary'"
-                class="inline-flex justify-center items-center gap-2 w-full" @click="openClone">
-                <Lucide icon="Copy" class="w-4 h-4" />
-                {{ isDraft ? 'Buat Quotation baru dari ini' : 'Buat dari penawaran ini' }}
-              </Button>
+              <div class="flex justify-end gap-2 w-full">
+                <Button v-if="canEditRejected" variant="dark" class="inline-flex justify-center items-center gap-2"
+                  @click="openEdit">
+                  <Lucide icon="Edit3" class="w-4 h-4" />
+                  Edit
+                </Button>
+                <Button v-if="canSubmit" :variant="canEditRejected ? 'white' : 'primary'"
+                  class="inline-flex justify-center items-center gap-2" @click="ajukanDialogOpen = true">
+                  <Lucide icon="Send" class="w-4 h-4" />
+                  Ajukan
+                </Button>
+                <Button v-if="canCreatePoCustomer" variant="primary"
+                  class="inline-flex justify-center items-center gap-2" @click="openCreatePoCustomer">
+                  <Lucide icon="ShoppingCart" class="w-4 h-4" />
+                  Buat PO Customer
+                </Button>
+                <Button v-if="canClone" :variant="canSubmit ? 'outline-primary' : 'primary'"
+                  class="inline-flex justify-center items-center gap-2" @click="openClone">
+                  <Lucide icon="Copy" class="w-4 h-4" />
+                  {{ isDraft ? 'Buat Quotation baru dari ini' : 'Buat dari penawaran ini' }}
+                </Button>
+              </div>
 
-              <template #secondary>
-                <button type="button" class="inline-flex items-center gap-1.5 !text-slate-600 hover:!text-slate-900 text-body-strong"
-                  @click="previewLangDialogOpen = true">
-                  <Lucide icon="Printer" class="w-3.5 h-3.5" />
-                  Preview PDF
-                </button>
-                <button v-if="canReopen" type="button"
-                  class="inline-flex items-center gap-1.5 !text-rose-600 hover:!text-rose-700 text-body-strong"
+              <template v-if="canReopen" #secondary>
+                <button type="button"
+                  class="inline-flex items-center gap-1.5 !text-danger text-body-strong hover:!text-danger/80"
                   @click="reopenDialog.isOpen.value = true">
                   <Lucide icon="Undo2" class="w-3.5 h-3.5" />
                   Kembalikan ke Draft
                 </button>
               </template>
             </ActionCard>
+
+            <QuotationDetailSummary :quotation="quotation" />
           </template>
         </SidebarLayout>
       </template>
     </div>
   </div>
 
-  <ConfirmDialog :open="ajukanDialogOpen" title="Ajukan Penawaran?"
+  <ConfirmDialog :open="ajukanDialogOpen" :title="canEditRejected ? 'Ajukan ulang penawaran?' : 'Ajukan Penawaran?'"
     description="Setelah diajukan, penawaran dikirim untuk diverifikasi. Pastikan seluruh data sudah benar."
     confirm-text="Ya, Ajukan" icon="Send" icon-class="bg-primary/10 text-primary" variant="primary"
     :loading="ajukanLoading" @close="ajukanDialogOpen = false" @confirm="submitQuotation" />
@@ -138,15 +146,18 @@ import { createResourceApi } from '@/utils/resourceApi'
 import { openPdfLoadingTab } from '@/utils/pdfPreviewTab'
 import { FORBIDDEN_ACTION_MESSAGE, actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
 import { canManageQuotationBrand } from '@/utils/quotation-brand'
-import type { ApiResponse, QuotationApprovalStep, QuotationPriceSummaryData, QuotationRefundSummary } from '@/types'
+import type { ApiResponse, QuotationApprovalStep } from '@/types'
+import QuotationDeliveryCard from './components/QuotationDeliveryCard.vue'
 import QuotationDetailsEditModal from './components/QuotationDetailsEditModal.vue'
-import QuotationHero from './components/QuotationHero.vue'
-import QuotationItemsCard from './components/QuotationItemsCard.vue'
+import QuotationDetailSummary from './components/QuotationDetailSummary.vue'
+import QuotationIdentityBand from './components/QuotationIdentityBand.vue'
+import QuotationInfoCard from './components/QuotationInfoCard.vue'
 import QuotationNotesCard from './components/QuotationNotesCard.vue'
 import QuotationPdfDialog from './components/QuotationPdfDialog.vue'
-import QuotationPriceSummary from './components/QuotationPriceSummary.vue'
+import QuotationProductPriceCard from './components/QuotationProductPriceCard.vue'
 import QuotationTermsCard from './components/QuotationTermsCard.vue'
 import { buildQuotationRowActions } from './rowActions'
+import { isQuotationSidebarSticky } from './status'
 
 const router = useRouter()
 const route = useRoute()
@@ -183,12 +194,27 @@ const canReopen = computed<boolean>(() => quotation.value.can_reopen === true)
 
 const isDraft = computed<boolean>(() => quotation.value.display_status === 'draft')
 
+const canEditRejected = computed<boolean>(
+  () =>
+    quotation.value.display_status === 'rejected' &&
+    quotation.value.can_manage === true &&
+    quotation.value.is_period_expired !== true,
+)
+
 const isPeriodExpiredDraft = computed<boolean>(() => isDraft.value && quotation.value.is_period_expired === true)
+
+const isExpiredInProcess = computed<boolean>(
+  () =>
+    quotation.value.period_status === 'expired' &&
+    (quotation.value.display_status === 'waiting_verification' || quotation.value.display_status === 'approved'),
+)
 
 const canClone = computed<boolean>(() =>
   quotation.value.brand
     ? canManageQuotationBrand(auth.can, quotation.value.brand) &&
-    (['rejected', 'expired'].includes(quotation.value.display_status) || isPeriodExpiredDraft.value)
+    ((quotation.value.display_status === 'rejected' && !canEditRejected.value) ||
+      isExpiredInProcess.value ||
+      isPeriodExpiredDraft.value)
     : false,
 )
 
@@ -199,10 +225,12 @@ const canCreatePoCustomer = computed<boolean>(
     canManageQuotationBrand(auth.can, quotation.value.brand),
 )
 
-const canSubmit = computed<boolean>(() => isDraft.value && canManage.value)
+const isRejected = computed<boolean>(() => quotation.value.display_status === 'rejected')
+
+const canSubmit = computed<boolean>(() => (isDraft.value || canEditRejected.value) && canManage.value)
 
 const actionCard = computed<{
-  variant: 'soft-primary' | 'soft-secondary'
+  variant: 'soft-primary' | 'soft-secondary' | 'soft-danger'
   icon: string
   overline: string
   title: string
@@ -221,22 +249,22 @@ const actionCard = computed<{
     }
   }
 
-  if (status === 'rejected') {
+  if (isRejected.value) {
     return {
-      variant: needsAction ? 'soft-primary' : 'soft-secondary',
+      variant: 'soft-danger',
       icon: 'XCircle',
       overline: needsAction ? 'Perlu tindakan Anda' : 'Status',
       title: 'Penawaran ditolak',
-      description: needsAction ? 'Buat penawaran baru dari penawaran ini bila masih diperlukan.' : '',
+      description: rejectionReason.value ?? '',
     }
   }
 
-  if (status === 'expired' || isPeriodExpiredDraft.value) {
+  if (isExpiredInProcess.value || isPeriodExpiredDraft.value) {
     return {
       variant: needsAction ? 'soft-primary' : 'soft-secondary',
       icon: 'CalendarX',
       overline: needsAction ? 'Perlu tindakan Anda' : 'Status',
-      title: status === 'expired' ? 'Penawaran kedaluwarsa' : 'Periode harga tidak aktif',
+      title: isExpiredInProcess.value ? 'Penawaran kedaluwarsa' : 'Periode harga tidak aktif',
       description: needsAction ? 'Buat penawaran baru dari penawaran ini.' : '',
     }
   }
@@ -283,34 +311,6 @@ const menuActions = computed<RowAction[]>(() => {
   ]
 })
 
-const priceSummary = computed<QuotationPriceSummaryData>(() => {
-  const q = quotation.value
-  const items: any[] = q.items ?? []
-
-  return {
-    itemCount: items.length,
-    totalVolume: items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
-    material: Number(q.subtotal_material),
-    transport: Number(q.transport_total),
-    dpp: Number(q.dpp),
-    ppnRate: Number(q.ppn_rate),
-    ppn: Number(q.ppn),
-    total: Number(q.total),
-  }
-})
-
-const refundSummary = computed<QuotationRefundSummary | null>(() => {
-  const q = quotation.value
-  if (!(Number(q.refund_per_unit) > 0)) return null
-
-  return {
-    refundPerUnit: Number(q.refund),
-    otherCostPerUnit: Number(q.other_cost),
-    totalPerUnit: Number(q.refund_per_unit),
-    totalRefund: Number(q.refund_total),
-  }
-})
-
 const rejectionReason = computed<string | null>(() => {
   const attempts: { steps?: QuotationApprovalStep[] }[] = quotation.value.approval_attempts ?? []
   const steps = attempts[attempts.length - 1]?.steps ?? []
@@ -320,16 +320,7 @@ const rejectionReason = computed<string | null>(() => {
 })
 
 const pageAlert = computed<{ variant: 'soft-danger' | 'soft-warning'; text: string } | null>(() => {
-  const status = quotation.value.display_status
-
-  if (status === 'rejected') {
-    return {
-      variant: 'soft-danger',
-      text: rejectionReason.value ? `Quotation ditolak.\n${rejectionReason.value}` : 'Quotation ditolak.',
-    }
-  }
-
-  if (status === 'expired') {
+  if (isExpiredInProcess.value) {
     return {
       variant: 'soft-warning',
       text: 'Quotation sudah kedaluwarsa. Buat Quotation baru dari ini.',
@@ -346,7 +337,7 @@ const pageAlert = computed<{ variant: 'soft-danger' | 'soft-warning'; text: stri
   return null
 })
 
-const stickySidebar = computed<boolean>(() => (quotation.value.approval_attempts?.length ?? 0) <= 1)
+const stickySidebar = computed<boolean>(() => isQuotationSidebarSticky(quotation.value.approval_attempts))
 
 watch(
   () => route.fullPath,
@@ -461,6 +452,10 @@ async function onDetailsSaved() {
 
 function goBack() {
   router.push({ name: 'quotations.index' })
+}
+
+function openEdit() {
+  router.push({ name: 'quotations.edit', params: { id: id.value } })
 }
 
 function openClone() {

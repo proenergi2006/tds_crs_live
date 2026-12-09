@@ -15,9 +15,13 @@
         variant === 'index' ? 'flex-col md:flex-row md:items-center' : 'flex-row items-center',
       ]">
       <div>
-        <h2 class="text-screen-title" :class="variant === 'gradient' ? '!text-white' : '!text-slate-800'">
-          {{ title }}
-        </h2>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 class="text-screen-title" :class="variant === 'gradient' ? '!text-white' : '!text-slate-800'">
+            {{ title }}
+          </h2>
+
+          <slot name="title-suffix" />
+        </div>
 
         <p v-if="description" class="mt-1 text-body-lg"
           :class="variant === 'gradient' ? '!text-white/80' : '!text-slate-500'">
