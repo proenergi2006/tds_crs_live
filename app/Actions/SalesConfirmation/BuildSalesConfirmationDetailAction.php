@@ -57,7 +57,6 @@ class BuildSalesConfirmationDetailAction
         $hargaPerM3  = $quotation->weightedFinalPrice();
         $totalVolume = (float) $quotation->items->sum(fn ($item) => (float) $item->quantity);
         $totalHarga  = round($hargaPerM3 * $totalVolume, 2);
-        $poVolume    = $poCustomer->totalVolume();
 
         return [
             'id'                    => $quotation->id,
@@ -73,11 +72,7 @@ class BuildSalesConfirmationDetailAction
             'type_pengiriman'       => $quotation->type_pengiriman,
             'metode'                => $quotation->metode,
             'lokasi_pengiriman'     => $quotation->lokasi_pengiriman,
-            'refund'                => (float) $quotation->refund,
-            'other_cost'            => (float) $quotation->other_cost,
-            'refund_per_unit'       => $quotation->refundPerUnit(),
-            'refund_volume'         => $poVolume,
-            'refund_total'          => $quotation->refundTotal($poVolume),
+            ...$poCustomer->refundBreakdown(),
             'total_volume'          => $totalVolume,
             'total_harga'           => $totalHarga,
             'ppn_rate'              => (float) $quotation->ppn_rate,

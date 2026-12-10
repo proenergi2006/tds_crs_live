@@ -55,10 +55,10 @@
 
             <Table.Td>
               <div class="text-body-strong line-clamp-2" :title="row.name">{{ row.name }}</div>
-              <div class="text-slate-500">{{ row.code }}</div>
+              <div class="font-mono text-slate-500">{{ row.code }}</div>
             </Table.Td>
 
-            <Table.Td class="num-sm whitespace-nowrap">
+            <Table.Td class="num-sm font-mono whitespace-nowrap">
               {{ row.npwp_number ?? '-' }}
             </Table.Td>
 

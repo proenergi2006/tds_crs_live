@@ -32,6 +32,7 @@ class DeliveryPlanController extends Controller
         'poCustomer.quotation:id,brand',
         'poCustomer.customer:id_customer,company_name',
         'customerLcr:id_lcr,site_name',
+        'latestProcessEvent',
     ];
 
     public function index(

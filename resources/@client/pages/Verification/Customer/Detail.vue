@@ -168,7 +168,7 @@
                   </Table.Thead>
                   <Table.Tbody class="bg-white">
                     <Table.Tr v-for="p in quotations" :key="p.id">
-                      <Table.Td class="text-body-strong">{{ p.nomor_penawaran || '-' }}</Table.Td>
+                      <Table.Td class="text-body-strong font-mono">{{ p.nomor_penawaran || '-' }}</Table.Td>
                       <Table.Td>{{ formatDate(p.masa_berlaku) }} &ndash; {{ formatDate(p.sampai_dengan) }}</Table.Td>
                       <Table.Td class="num-sm text-right">{{ formatNumber(p.total_volume) }}</Table.Td>
                       <Table.Td class="num-sm text-right">{{ formatCurrency(p.dpp) }}</Table.Td>

@@ -55,6 +55,8 @@ class IssuePoTransporterAction
                 'updated_by' => $user->id,
             ]);
 
+            $this->assignDeliveryNoteNumbers($po, $poDeliveryOrders, $user);
+
             return $po->refresh();
         });
     }
@@ -65,14 +67,36 @@ class IssuePoTransporterAction
             return $po->number;
         }
 
+        return $this->numberGenerator->next(DocumentType::PoTransporter, $this->branchCode($po), now());
+    }
+
+    private function assignDeliveryNoteNumbers(
+        PoTransporter $po,
+        EloquentCollection $poDeliveryOrders,
+        User $user
+    ): void {
+        $unnumbered = $poDeliveryOrders->whereNull('delivery_note_number')->sortBy('id');
+
+        if ($unnumbered->isEmpty()) {
+            return;
+        }
+
+        $branchCode = $this->branchCode($po);
+
+        foreach ($unnumbered as $deliveryOrder) {
+            $deliveryOrder->update([
+                'delivery_note_number' => $this->numberGenerator->next(DocumentType::DeliveryNote, $branchCode, now()),
+                'updated_by' => $user->id,
+            ]);
+        }
+    }
+
+    private function branchCode(PoTransporter $po): string
+    {
         $poCustomer = $po->deliveryPlan->poCustomer;
         $poCustomer->loadMissing('quotation.branch');
 
-        return $this->numberGenerator->next(
-            DocumentType::PoTransporter,
-            $this->poCustomerBranchCode($poCustomer),
-            now()
-        );
+        return $this->poCustomerBranchCode($poCustomer);
     }
 
     private function assertIssuable(PoTransporter $po, EloquentCollection $poDeliveryOrders): void

@@ -28,6 +28,7 @@ class IndexDeliveryScheduleRequest extends FormRequest
             'date_from' => ['nullable', 'bail', 'date_format:Y-m-d'],
             'date_to' => $dateTo,
             'transporter_id' => ['nullable', 'integer', 'min:1'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
@@ -44,6 +45,8 @@ class IndexDeliveryScheduleRequest extends FormRequest
             'date_to.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'transporter_id.integer' => 'Transportir tidak valid.',
             'transporter_id.min' => 'Transportir tidak valid.',
+            'branch_id.integer' => 'Cabang tidak valid.',
+            'branch_id.min' => 'Cabang tidak valid.',
             'per_page.integer' => 'Jumlah baris per halaman tidak valid.',
             'per_page.min' => 'Jumlah baris per halaman tidak valid.',
             'per_page.max' => 'Jumlah baris per halaman maksimal 100.',

@@ -26,8 +26,8 @@ class SubmitQuotationAction
 
     public function execute(Quotation $quotation, string $verificationUrl): string
     {
-        if ($quotation->status !== QuotationStatus::Draft) {
-            throw new BusinessRuleException('Penawaran sudah diajukan sebelumnya');
+        if (! in_array($quotation->status, [QuotationStatus::Draft, QuotationStatus::Rejected], true)) {
+            throw new BusinessRuleException('Hanya penawaran draft atau ditolak yang bisa diajukan.');
         }
 
         if (! $quotation->isValidOn(now())) {

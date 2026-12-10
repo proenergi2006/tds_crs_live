@@ -1,285 +1,250 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 @php
-  $t = [
-    'title'       => 'Surat Jalan',
-    'doNumber'    => 'Nomor Surat Jalan',
-    'departedAt'  => 'Tanggal Berangkat',
-    'sender'      => 'Pengirim',
-    'transporter' => 'Transportir',
-    'delivery'    => 'Pengiriman',
-    'receiver'    => 'Tujuan',
-    'order'       => 'Sales Order',
-    'customerPo'  => 'PO pelanggan',
-    'customer'    => 'Customer',
-    'sequence'    => 'Pengiriman Ke',
-    'unit'        => 'Unit',
-    'driver'      => 'Sopir',
-    'phone'       => 'Tel.',
-    'colNo'       => 'No',
-    'colProduct'  => 'Produk',
-    'colSize'     => 'Ukuran',
-    'colVolume'   => 'Volume Muat (m³)',
-    'signSender'  => 'Pengirim',
-    'signDriver'  => 'Sopir',
-    'signReceiver'=> 'Penerima',
-    'receiptTitle'  => 'Diisi Penerima',
-    'receiptVolume' => 'Volume diterima (m³)',
-    'receiptTime'   => 'Tanggal & jam terima',
-    'receiptName'   => 'Nama penerima',
-    'receiptNotes'  => 'Catatan',
-  ];
-
-  $qty   = fn ($n) => number_format((float) $n, 2, ',', '.');
-  $title = count($pages) === 1 ? $t['title'] . ' ' . $pages[0]['document']['number'] : $t['title'];
+  $heading = 'Delivery & Receipt Note';
+  $title = count($pages) === 1 ? $heading . ' ' . $pages[0]['document']['number'] : $heading;
+  $qty = fn ($n) => number_format((float) $n, 2);
+  $or = fn ($value) => filled($value) ? $value : '-';
+  $missingAddress = 'Alamat supplier belum diisi';
 @endphp
 <head>
   <meta charset="UTF-8">
   <title>{{ $title }}</title>
   <style>
     @page{
-      margin: 10mm 0 28mm 0;
+      margin: 10mm 12mm 19mm 12mm;
     }
 
     *{ box-sizing:border-box; padding:0 }
     body, div, p, table, hr{ margin:0 }
-    body{ font-family: DejaVu Sans, Arial, Helvetica, sans-serif; font-size:10px; color:#222; line-height:1.45 }
+    body{ font-family: DejaVu Sans, Arial, sans-serif; font-size:9.5pt; color:#1d2420; line-height:1 }
+    table{ width:100%; border-collapse:collapse }
 
     .page-next{ page-break-before:always }
 
-    .content{ width:82%; margin:0 auto }
+    .header{ border-bottom:2px solid #1d2420 }
+    .title{ height:44px; vertical-align:bottom; padding-bottom:8px; text-align:center; font-size:15pt; font-weight:bold; letter-spacing:.9pt; color:#1f4d33 }
 
-    .header{ width:100%; border-bottom:2px solid #0f172a; padding-bottom:6px; margin-bottom:8px }
-    .header-table{ width:100%; border-collapse:collapse }
-    .header-table td{ vertical-align:middle }
-    .logo-pair{ width:auto; border-collapse:collapse }
-    .logo-cell{ padding:0 4px 0 0; vertical-align:middle }
-    .logo-cell img{ height:44px; width:auto }
-    .form-title{ text-align:right; font-size:11pt; font-weight:bold; color:#022c22 }
+    .meta{ margin-top:10px }
+    .meta td{ background:#eceeed; padding:7px 10px; font-size:9pt }
 
     .t-right{ text-align:right }
-    .t-center{ text-align:center }
 
-    .refrow{ width:100%; border-collapse:collapse; margin-bottom:8px }
-    .refrow td{ vertical-align:middle; font-size:10px; background:#eceff1; padding:6px 8px }
-    .refright{ text-align:right }
+    .parties{ margin-top:12px; table-layout:fixed }
+    .party{ vertical-align:top }
+    .gap{ padding-right:16px }
+    .sec{ font-size:8pt; font-weight:bold; letter-spacing:.6pt; color:#4d6158; margin-bottom:6px }
+    .sec-next{ margin-top:8px }
+    .kv td{ font-size:9pt; line-height:1.15; vertical-align:top; padding:0 0 2px 0 }
+    .kv .key{ white-space:nowrap; color:#5a6b63 }
+    .kv .key-write{ vertical-align:bottom }
+    .kv .danger{ color:#b91c1c }
+    .write-field{ height:24px; border-bottom:1px solid #555 }
 
-    .parties{ width:100%; border-collapse:collapse; margin-bottom:8px }
-    .parties td{ vertical-align:top; padding-right:10px }
-    .party-label{ font-size:9px; font-weight:700; color:#64748b; letter-spacing:.06em; margin-bottom:2px }
-    .party-name{ font-weight:700 }
+    .band{ margin-top:12px }
+    .band td{ background:#e8eae9; color:#1d2420; padding:6px 10px; font-size:9pt; font-weight:bold; letter-spacing:.35pt; vertical-align:middle }
+    .band .hint{ font-weight:normal; letter-spacing:0; font-size:7.5pt; color:#4a5550; text-align:right }
 
-    .mini-kv{ width:100%; border-collapse:collapse }
-    .mini-kv td{ padding:2px 4px 2px 0; vertical-align:top; font-size:10px; text-align:left }
-    .mini-kv .lbl{ color:#555 }
-    .mini-kv .colon{ width:8px }
+    .grid th{ background:#f1f4f2; color:#3d4a44; font-size:8pt; text-align:left; padding:4px 6px; border:1px solid #d6ddd9 }
+    .grid td{ padding:5px 8px; border:1px solid #d6ddd9; vertical-align:top; font-size:9pt }
+    .grid .t-right{ text-align:right }
+    .grid .fill{ height:14px }
+    .grid .size{ color:#6b7a73 }
+    .fields{ margin-top:-1px }
+    .fields .lbl{ width:24%; color:#3d4a44; background:#fafbfa }
+    .fields .note{ height:28px }
 
-    .items{ width:100%; border-collapse:collapse; margin:6px 0 4px }
-    .items th{ background:#2a6a3c; color:#ffffff; border:1px solid #2a6a3c; padding:4px 5px; font-size:9px; text-align:center }
-    .items td{ border:1px solid #cfd8dc; padding:4px 5px; vertical-align:top; font-size:10px }
-    .items .num{ text-align:right; white-space:nowrap }
+    .clause{ font-size:7.8pt; font-style:italic; color:#4a5550; line-height:1.15; margin-top:10px; padding:8px 10px; background:#f6f7f6 }
 
-    .field-label{ color:#555; margin-top:3px }
-    .write-field{ height:26px; border-bottom:1px solid #555 }
-    .write-line{ display:inline-block; width:140px; height:15px; border-bottom:1px solid #555 }
-
-    .receipt{ width:100%; border-collapse:collapse; margin-top:14px }
-    .receipt th{ border:1px solid #cfd8dc; background:#eceff1; padding:4px 6px; font-size:9px; text-align:left }
-    .receipt td{ border:1px solid #cfd8dc; padding:0 6px; height:26px; vertical-align:middle; font-size:10px }
-    .receipt .lbl{ width:34% }
-    .receipt .notes-space{ height:52px }
-
-    .signatures{ width:100%; border-collapse:collapse; margin-top:24px }
-    .signatures td{ width:33.33%; text-align:center; vertical-align:top; font-size:10px }
-    .sign-space{ height:60px }
-    .sign-line{ border-top:1px solid #222; margin:0 18px; padding-top:2px }
+    .sign{ margin-top:10px; table-layout:fixed }
+    .sign th, .sign td{ width:33.33%; border:1px solid #d6ddd9; text-align:center; font-size:9pt }
+    .sign th{ background:#f1f4f2; font-size:8pt; padding:5px }
+    .sign .space{ height:50px; border-bottom:0 }
+    .sign .name{ padding:4px; height:14px; border-top:0; border-bottom:0 }
+    .sign .caption{ padding:4px; color:#5a6b63; font-size:8pt; border-top:0 }
 
     .footer{
       position: absolute;
-      left: 19mm;
-      right: 19mm;
-      bottom: -22mm;
+      left: 0;
+      right: 0;
+      bottom: -13mm;
       text-align: center;
-      font-size: 9px;
+      font-size: 7.5pt;
     }
   </style>
 </head>
 <body>
 @foreach($pages as $page)
 @php
-  ['document' => $document, 'brand' => $brand, 'logoLeft' => $logoLeft, 'logoRight' => $logoRight] = $page;
-  $number = $document['number'];
+  ['document' => $document, 'brand' => $brand] = $page;
+  ['transport' => $transport, 'origin' => $origin, 'ship_to' => $shipTo, 'product' => $product] = $document;
+
+  $columns = [
+    [
+      'width' => '48%', 'keyWidth' => '82pt', 'gap' => true,
+      'sections' => [
+        'ORIGIN' => [
+          ['Loading point', $origin['loading_point'] ?: $missingAddress],
+        ],
+        'TRANSPORT' => [
+          ['Transporter', $transport['transporter']],
+          ['Mode', $transport['mode']],
+          ['Plate / Vessel', $transport['unit']],
+          ['Driver / Captain', $transport['driver']],
+        ],
+      ],
+    ],
+    [
+      'width' => '52%', 'keyWidth' => '66pt', 'gap' => false,
+      'sections' => [
+        'SHIP TO' => [
+          ['Consignee', $or($shipTo['consignee'])],
+          ['Address', $or($shipTo['address'])],
+          ['Customer PO', $or($shipTo['customer_po_number'])],
+          ['PIC', $or($shipTo['pic'])],
+        ],
+      ],
+    ],
+  ];
 @endphp
 <div @class(['page-next' => ! $loop->first])>
   <div class="footer">
     <hr style="border:none; border-top:1px solid #000;">
     <div><strong>{{ $brand->companyName() }}</strong> · {{ $brand->footerAddress() }}</div>
-    <div>{{ $t['phone'] }} {{ $brand->phone() }} · Fax {{ $brand->fax() }} · {{ $brand->website() }}</div>
+    <div>Tel. {{ $brand->phone() }} · Fax {{ $brand->fax() }} · {{ $brand->website() }}</div>
   </div>
 
-  <div class="content">
+  <table class="header">
+    <tr>
+      <td class="title">DELIVERY &amp; RECEIPT NOTE</td>
+    </tr>
+  </table>
 
-    <div class="header">
-      <table class="header-table">
-        <tr>
-          <td>
-            <table class="logo-pair">
-              <tr>
-                <td class="logo-cell">
-                  @if($logoLeft)
-                    <img src="{{ $logoLeft }}" alt="Logo">
+  <table class="meta">
+    <tr>
+      <td>No. DO : <strong>{{ $document['number'] }}</strong></td>
+      <td class="t-right">No. SJ : <strong>{{ $or($document['delivery_note_number']) }}</strong></td>
+    </tr>
+  </table>
+
+  <table class="parties">
+    <tr>
+      @foreach($columns as $column)
+        <td @class(['party', 'gap' => $column['gap']]) style="width:{{ $column['width'] }}">
+          @foreach($column['sections'] as $section => $rows)
+            <div @class(['sec', 'sec-next' => ! $loop->first])>{{ $section }}</div>
+            <table class="kv">
+              @foreach($rows as [$label, $value])
+                <tr>
+                  <td @class(['key', 'key-write' => blank($value)]) style="width:{{ $column['keyWidth'] }}">{{ $label }}</td>
+                  @if(blank($value))
+                    <td><div class="write-field">&nbsp;</div></td>
+                  @elseif($value === $missingAddress)
+                    <td class="danger"><strong>{{ $value }}</strong></td>
+                  @else
+                    <td>{{ $value }}</td>
                   @endif
-                </td>
-                <td class="logo-cell">
-                  @if($logoRight)
-                    <img src="{{ $logoRight }}" alt="Logo">
-                  @endif
-                </td>
-              </tr>
+                </tr>
+              @endforeach
             </table>
-          </td>
-          <td style="text-align:right">
-            <div class="form-title">{{ mb_strtoupper($t['title']) }}</div>
-          </td>
-        </tr>
-      </table>
-    </div>
+          @endforeach
+        </td>
+      @endforeach
+    </tr>
+  </table>
 
-    <table class="refrow">
-      <tr>
-        <td style="width:60%">{{ $t['doNumber'] }} : <strong>{{ $number }}</strong></td>
-        <td class="refright" style="width:40%">
-          {{ $t['departedAt'] }} :
-          @if(filled($document['dispatched_at']))
-            <strong>{{ $document['dispatched_at'] }}</strong>
-          @else
-            <span class="write-line">&nbsp;</span>
-          @endif
-        </td>
-      </tr>
-    </table>
+  <table class="band">
+    <tr>
+      <td>A. LOADING</td>
+      <td class="hint">Filled in at loading point</td>
+    </tr>
+  </table>
+  <table class="grid">
+    <tr>
+      <th style="width:5%">No</th>
+      <th style="width:51%">Product</th>
+      <th class="t-right" style="width:22%">Planned volume (m³)</th>
+      <th class="t-right" style="width:22%">Loaded volume (m³)</th>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>{{ $or($product['name']) }}@if(filled($product['size'])) <span class="size">· {{ $product['size'] }}</span>@endif</td>
+      <td class="t-right">{{ $qty($document['planned_volume']) }}</td>
+      <td class="t-right fill">@if($document['loaded_volume'] !== null){{ $qty($document['loaded_volume']) }}@endif</td>
+    </tr>
+  </table>
+  <table class="grid fields">
+    <tr>
+      <td class="lbl">Loading date &amp; time</td>
+      <td class="fill"></td>
+    </tr>
+    <tr>
+      <td class="lbl">Departed date &amp; time</td>
+      <td class="fill">{{ $document['dispatched_at'] }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">Loading note</td>
+      <td class="note"></td>
+    </tr>
+  </table>
 
-    <table class="parties">
-      <tr>
-        <td style="width:26%">
-          <div class="party-label">{{ mb_strtoupper($t['sender']) }}</div>
-          <div class="party-name">{{ mb_strtoupper($brand->companyName()) }}</div>
-          @if(filled($document['origin']['name']))
-            <div>{{ $document['origin']['name'] }}</div>
-          @endif
-        </td>
-        <td style="width:34%">
-          <div class="party-label">{{ mb_strtoupper($t['transporter']) }}</div>
-          <div class="party-name">{{ mb_strtoupper((string) $document['transporter']['company_name']) }}</div>
-          <div class="field-label">{{ $t['unit'] }}</div>
-          @if(filled($document['unit']['label']))
-            <div>{{ $document['unit']['label'] }}</div>
-          @else
-            <div class="write-field">&nbsp;</div>
-          @endif
-          <div class="field-label">{{ $t['driver'] }}</div>
-          @if(filled($document['driver']['name']))
-            <div>{{ $document['driver']['name'] }}</div>
-          @else
-            <div class="write-field">&nbsp;</div>
-          @endif
-        </td>
-        <td style="width:40%">
-          <div class="party-label">{{ mb_strtoupper($t['delivery']) }}</div>
-          <table class="mini-kv">
-            <tr>
-              <td class="lbl">{{ $t['customer'] }}</td>
-              <td class="colon">:</td>
-              <td>{{ $document['customer']['company_name'] }}</td>
-            </tr>
-            <tr>
-              <td class="lbl">{{ $t['receiver'] }}</td>
-              <td class="colon">:</td>
-              <td>{{ $document['destination']['site_name'] }}@if(filled($document['destination']['address'])), {{ $document['destination']['address'] }}@endif</td>
-            </tr>
-            <tr>
-              <td class="lbl">{{ $t['order'] }}</td>
-              <td class="colon">:</td>
-              <td>{{ $document['sales_order']['number'] }}@if(filled($document['sales_order']['customer_po_number'])) / {{ $t['customerPo'] }} {{ $document['sales_order']['customer_po_number'] }}@endif</td>
-            </tr>
-            <tr>
-              <td class="lbl">{{ $t['sequence'] }}</td>
-              <td class="colon">:</td>
-              <td>{{ $document['trip_no'] }}</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
+  <table class="band">
+    <tr>
+      <td>B. UNLOADING</td>
+      <td class="hint">Filled in by consignee</td>
+    </tr>
+  </table>
+  <table class="grid">
+    <tr>
+      <th style="width:5%">No</th>
+      <th style="width:51%">Product</th>
+      <th class="t-right" style="width:22%">Received volume (m³)</th>
+      <th class="t-right" style="width:22%">Volume loss (m³)</th>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>{{ $or($product['name']) }}@if(filled($product['size'])) <span class="size">· {{ $product['size'] }}</span>@endif</td>
+      <td class="fill"></td>
+      <td></td>
+    </tr>
+  </table>
+  <table class="grid fields">
+    <tr>
+      <td class="lbl">Received date &amp; time</td>
+      <td class="fill"></td>
+    </tr>
+    <tr>
+      <td class="lbl">Unloading note</td>
+      <td class="note"></td>
+    </tr>
+  </table>
 
-    <table class="items">
-      <thead>
-        <tr>
-          <th style="width:8%">{{ $t['colNo'] }}</th>
-          <th style="width:42%">{{ $t['colProduct'] }}</th>
-          <th style="width:25%">{{ $t['colSize'] }}</th>
-          <th style="width:25%">{{ $t['colVolume'] }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="t-center">1</td>
-          <td>{{ $document['product']['name'] ?? '-' }}</td>
-          <td>{{ $document['product']['size'] ?? '-' }}</td>
-          <td class="num">{{ $qty($document['volume']) }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <table class="receipt">
-      <tr>
-        <th colspan="2">{{ mb_strtoupper($t['receiptTitle']) }}</th>
-      </tr>
-      <tr>
-        <td class="lbl">{{ $t['receiptVolume'] }}</td>
-        <td>&nbsp;</td>
-      </tr>
-      <tr>
-        <td class="lbl">{{ $t['receiptTime'] }}</td>
-        <td>&nbsp;</td>
-      </tr>
-      <tr>
-        <td class="lbl">{{ $t['receiptName'] }}</td>
-        <td>&nbsp;</td>
-      </tr>
-      <tr>
-        <td class="lbl">{{ $t['receiptNotes'] }}</td>
-        <td class="notes-space">&nbsp;</td>
-      </tr>
-    </table>
-
-    <table class="signatures">
-      <tr>
-        <td>
-          <div>{{ $t['signSender'] }}</div>
-          <div class="sign-space"></div>
-          <div class="sign-line">&nbsp;</div>
-        </td>
-        <td>
-          <div>{{ $t['signDriver'] }}</div>
-          <div class="sign-space"></div>
-          <div class="sign-line">
-            @if(filled($document['driver']['name']))
-              {{ $document['driver']['name'] }}
-            @else
-              &nbsp;
-            @endif
-          </div>
-        </td>
-        <td>
-          <div>{{ $t['signReceiver'] }}</div>
-          <div class="sign-space"></div>
-          <div class="sign-line">&nbsp;</div>
-        </td>
-      </tr>
-    </table>
-
+  <div class="clause">
+    According to the joint measurement, the consignee agrees that the material complies with the specifications stated in the Purchase Order. This note serves as the basis for payment. All findings herein are final and conclusive; no claims will be accepted unless agreed upon in writing by both parties.
   </div>
+
+  <table class="sign">
+    <tr>
+      <th>Prepared by</th>
+      <th>Delivered by</th>
+      <th>Received by</th>
+    </tr>
+    <tr>
+      <td class="space"></td>
+      <td class="space"></td>
+      <td class="space"></td>
+    </tr>
+    <tr>
+      <td class="name">{{ $preparedBy }}</td>
+      <td class="name">{{ $transport['driver'] }}</td>
+      <td class="name">&nbsp;</td>
+    </tr>
+    <tr>
+      <td class="caption">{{ $brand->companyName() }}</td>
+      <td class="caption">Driver / Captain</td>
+      <td class="caption">{{ $or($shipTo['consignee']) }}</td>
+    </tr>
+  </table>
 </div>
 @endforeach
 

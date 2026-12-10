@@ -34,6 +34,21 @@ class DeliveryPlanItem extends Model
         return $this->hasMany(DeliveryOrder::class);
     }
 
+    public function volumeReturns(): HasMany
+    {
+        return $this->hasMany(DeliveryPlanVolumeReturn::class);
+    }
+
+    public function returnedVolume(): string
+    {
+        return PoSupplierItem::fromMinorUnits($this->returnedVolumeCents());
+    }
+
+    public function requestedVolume(): string
+    {
+        return PoSupplierItem::fromMinorUnits(PoSupplierItem::toMinorUnits((string) $this->volume) + $this->returnedVolumeCents());
+    }
+
     public function splitVolume(): string
     {
         return PoSupplierItem::fromMinorUnits($this->splitVolumeCents());
@@ -47,6 +62,15 @@ class DeliveryPlanItem extends Model
     public function isSplitComplete(): bool
     {
         return $this->splitVolumeCents() === PoSupplierItem::toMinorUnits((string) $this->volume);
+    }
+
+    private function returnedVolumeCents(): int
+    {
+        if (! array_key_exists('returned_volume_sum', $this->attributes)) {
+            throw new LogicException("Delivery plan item returned volume is not loaded; load it with withSum('volumeReturns as returned_volume_sum', 'volume').");
+        }
+
+        return PoSupplierItem::toMinorUnits((string) ($this->attributes['returned_volume_sum'] ?? 0));
     }
 
     private function splitVolumeCents(): int

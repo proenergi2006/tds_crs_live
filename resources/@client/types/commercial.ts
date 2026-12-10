@@ -4,7 +4,9 @@ export type QuotationPriceTier = 'tier_1' | 'tier_2' | 'tier_3'
 
 export type QuotationStatus ='draft' | 'waiting_verification' | 'approved' | 'rejected'
 
-export type QuotationDisplayStatus = 'draft' | 'waiting_verification' | 'approved' | 'expired' | 'rejected'
+export type QuotationDisplayStatus = 'draft' | 'waiting_verification' | 'approved' | 'rejected'
+
+export type QuotationPeriodStatus = 'active' | 'expired'
 
 export type TransportBasis = 'loco' | 'franco'
 
@@ -44,6 +46,8 @@ export interface QuotationItemLine {
   cogs_basis: TransportBasis | null
   transport_price: number | null
   saved_transport_price: number | null
+  refund: number
+  other_cost: number
 }
 
 export interface QuotationIndexRowItem {
@@ -66,6 +70,7 @@ export interface QuotationIndexRow {
   display_status: QuotationDisplayStatus
   display_status_label: string
   is_period_expired: boolean
+  period_status: QuotationPeriodStatus
   brand: QuotationBrand
   brand_label: string
   masa_berlaku: string | null
@@ -85,20 +90,36 @@ export interface QuotationQueueRow {
   status: QuotationStatus
   display_status: QuotationDisplayStatus
   display_status_label: string
+  period_status: QuotationPeriodStatus
   brand: QuotationBrand
   brand_label: string
   price_tier: QuotationPriceTier | null
   masa_berlaku: string | null
   sampai_dengan: string | null
   customer: { company_name: string } | null
-  branch: { nama_cabang: string } | null
+  created_at: string | null
+  marketing: { name: string } | null
+  verifier_role: string | null
+  can_verify: boolean
+}
+
+export interface QuotationRefundLine {
+  product_name: string
+  volume: number
+  refund: number
+  other_cost: number
+  refund_total: number
+}
+
+export interface PoCustomerRefundLine extends QuotationRefundLine {
+  po_customer_item_id: number
+  source_branch_name: string | null
+  refund_per_unit: number
 }
 
 export interface QuotationRefundSummary {
-  refundPerUnit: number
-  otherCostPerUnit: number
-  totalPerUnit: number
-  totalRefund: number
+  lines: QuotationRefundLine[]
+  total: number
 }
 
 export interface QuotationPriceSummaryData {
@@ -135,14 +156,30 @@ export interface QuotationDetailItem {
   transport_price: number | string | null
   final_price: number | string
   final_total: number | string
-  price_after_refund: number
+  refund: string
+  other_cost: string
+  refund_per_unit: number
+  refund_total: number
+  cogs_basis: TransportBasis | null
   source_branch: { id: number; nama_cabang: string } | null
   product: {
     id_produk: number
     nama_produk: string
-    jenis: { nama: string } | null
     ukuran: { nama_ukuran: string; satuan: { nama_satuan: string } | null } | null
   } | null
+  price_tier?: QuotationPriceTier | null
+  tier_limits?: QuotationTierLimits | null
+  below_ceo_limit?: boolean
+  cogs_material_price?: number | null
+  margin_net_per_unit?: number | null
+  transport_snapshot?: { cogs?: number | string | null; margin?: number | string | null } | null
+}
+
+export interface QuotationTierLimits {
+  price_list?: number | string | null
+  bm_price?: number | string | null
+  om_price?: number | string | null
+  ceo_price?: number | string | null
 }
 
 export interface QuotationDetail {
@@ -152,6 +189,7 @@ export interface QuotationDetail {
   display_status: QuotationDisplayStatus
   display_status_label: string
   is_period_expired: boolean
+  period_status: QuotationPeriodStatus
   has_po_customer: boolean
   brand: QuotationBrand | null
   brand_label: string | null
@@ -170,9 +208,6 @@ export interface QuotationDetail {
   order_method: string | null
   toleransi_penyusutan: number | string | null
   abrasi: string | null
-  refund: number | string | null
-  other_cost: number | string | null
-  refund_per_unit: number
   refund_total: number
   catatan: string | null
   syarat_ketentuan: string | null
@@ -181,6 +216,17 @@ export interface QuotationDetail {
   can_edit_details: boolean
   can_reopen: boolean
   can_manage: boolean
+  can_verify: boolean
+  verifier_role?: string | null
+  price_tier?: QuotationPriceTier | null
+  below_ceo_limit?: boolean
+  created_by_name: string | null
+  submitted_at: string | null
+  margin_material_total?: number | null
+  margin_transport_total?: number | null
+  margin_total?: number | null
+  margin_net_total?: number | null
+  margin_net_percent?: number | null
   customer: { company_name: string; head_office_address: { address_line: string | null } | null } | null
   customer_contact: { id_contact: number; full_name: string | null; position: string | null; mobile: string | null } | null
   branch: { nama_cabang: string } | null
@@ -418,10 +464,7 @@ export interface PoCustomerDetail {
     customer_contact: { full_name: string | null; position: string | null; phone: string | null; mobile: string | null } | null
     approved_by: { name: string; role: string | null } | null
     price_tier: QuotationPriceTier | null
-    refund: number
-    other_cost: number
-    refund_per_unit: number
-    refund_volume: number
+    refund_lines: PoCustomerRefundLine[]
     refund_total: number
     can_view: boolean
   } | null
@@ -505,22 +548,6 @@ export interface SalesConfirmationQuotationApproval {
   acted_at: string | null
 }
 
-export interface QuotationRefundSource {
-  refund?: number | string | null
-  other_cost?: number | string | null
-  refund_per_unit?: number | string | null
-  refund_volume?: number | string | null
-  refund_total?: number | string | null
-}
-
-export interface QuotationRefundDisplay {
-  perUnit: number
-  otherCost: number
-  totalPerUnit: number
-  volume: number
-  total: number
-}
-
 export interface SalesConfirmationQuotation {
   nomor_penawaran: string
   marketing_name: string | null
@@ -539,10 +566,7 @@ export interface SalesConfirmationQuotation {
   type_pengiriman?: string | null
   metode?: string | null
   lokasi_pengiriman?: string | null
-  refund?: number
-  other_cost?: number
-  refund_per_unit?: number
-  refund_volume?: number
+  refund_lines?: PoCustomerRefundLine[]
   refund_total?: number
   items?: SalesConfirmationQuotationItem[]
   approvals?: SalesConfirmationQuotationApproval[]
@@ -912,4 +936,12 @@ export interface CustomerOnboardingLink {
   token: string
   expires_at: string
   link: string
+}
+
+export interface QuotationFormChecklistItem {
+  key: string
+  label: string
+  anchor: string
+  complete: boolean
+  detail: string
 }

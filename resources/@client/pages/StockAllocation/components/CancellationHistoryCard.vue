@@ -7,7 +7,7 @@
     >
       <div class="flex-1 basis-[260px] min-w-0">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-body-strong">{{ entry.number }}</span>
+          <span class="text-body-strong font-mono">{{ entry.number }}</span>
           <Badge variant="soft-danger">Dibatalkan</Badge>
         </div>
 

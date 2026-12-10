@@ -17,7 +17,7 @@
 
     <div v-if="showNumber" class="col-span-2 row-start-2 [@container(min-width:560px)]:col-span-1 [@container(min-width:560px)]:col-start-2 [@container(min-width:560px)]:row-start-1">
       <span v-if="number" class="num-sm">
-        <span class="text-caption [@container(min-width:560px)]:hidden">No. </span>{{ number }}
+        <span class="text-caption [@container(min-width:560px)]:hidden">No. </span><span class="font-mono">{{ number }}</span>
       </span>
       <span v-else class="text-caption">—</span>
     </div>
@@ -95,7 +95,7 @@
           :aria-describedby="numberError ? numberErrorId : undefined"
           :class="numberError ? 'input-error' : ''" :disabled="locked" />
         <div v-else-if="number">
-          <span class="text-caption">No. </span><span class="num-sm">{{ number }}</span>
+          <span class="text-caption">No. </span><span class="num-sm font-mono">{{ number }}</span>
           <div class="text-caption text-slate-500">Nomor mengikuti berkas. Unggah berkas baru untuk mengubahnya.</div>
         </div>
         <small v-if="numberError" :id="numberErrorId" class="block input-error-text">{{ numberError }}</small>

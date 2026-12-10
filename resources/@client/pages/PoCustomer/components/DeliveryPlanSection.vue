@@ -42,7 +42,19 @@
             </div>
           </div>
 
-          <div v-if="completedPlans.length > 0" :class="activePlans.length > 0 ? 'border-t border-slate-100' : ''">
+          <div v-if="returnedPlans.length > 0" :class="activePlans.length > 0 ? 'border-t border-slate-100' : ''">
+            <h3 class="px-4 pb-1 pt-3 text-overline">Dikembalikan · {{ returnedPlans.length }}</h3>
+
+            <div class="divide-y divide-slate-100">
+              <DeliveryPlanRow v-for="plan in returnedPlans" :key="plan.id" :row-id="rowDomId(plan.id)" :plan="plan"
+                :focused="focusedPlanId === plan.id" :late-days="lateDaysOf(plan)"
+                :locked-message="focusedPlanId === plan.id && !plan.abilities.update ? lockedMessageFor(plan) : null"
+                :saving="saving || opening" @edit="openEdit(plan)" @remove="openDeleteDialog(plan)" />
+            </div>
+          </div>
+
+          <div v-if="completedPlans.length > 0"
+            :class="activePlans.length > 0 || returnedPlans.length > 0 ? 'border-t border-slate-100' : ''">
             <button type="button" class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
               :aria-expanded="completedOpen" aria-controls="delivery-plan-completed" @click="completedOpen = !completedOpen">
               <span class="text-overline">Selesai · {{ completedPlans.length }}</span>
@@ -180,7 +192,7 @@ const sortedPlans = computed<PoCustomerDeliveryPlan[]>(() =>
 )
 
 const activePlans = computed(() => {
-  const active = sortedPlans.value.filter(plan => plan.status !== 'completed')
+  const active = sortedPlans.value.filter(plan => plan.status !== 'completed' && plan.status !== 'returned')
   const late = active.filter(plan => lateDaysOf(plan) !== null)
   const onTime = active.filter(plan => lateDaysOf(plan) === null)
 
@@ -189,7 +201,11 @@ const activePlans = computed(() => {
 
 const completedPlans = computed(() => sortedPlans.value.filter(plan => plan.status === 'completed'))
 
-const sectionTitle = computed(() => (planning.value ? `Delivery Plan · ${sortedPlans.value.length}` : 'Delivery Plan'))
+const returnedPlans = computed(() => sortedPlans.value.filter(plan => plan.status === 'returned'))
+
+const sectionTitle = computed(() =>
+  planning.value ? `Delivery Plan · ${sortedPlans.value.length - returnedPlans.value.length}` : 'Delivery Plan',
+)
 
 const lcrOptions = computed<DeliveryLcrOption[]>(() =>
   planning.value ? mergeLcrOptions(fetchedLcr.value, planning.value) : [...fetchedLcr.value],
@@ -645,6 +661,10 @@ function serializeForm(): string {
 
 function lockedMessageFor(plan: PoCustomerDeliveryPlan | null): string {
   if (props.poCustomerStatusKey === 'closed') return 'PO Customer sudah ditutup.'
+
+  if ((plan?.volume_returns.length ?? 0) > 0) {
+    return 'Delivery Plan sudah pernah mengembalikan volume ke PO Customer dan tidak bisa diubah. Buat Delivery Plan baru untuk kebutuhan tambahan.'
+  }
 
   if ((plan?.trip_split.trips_count ?? 0) > 0) {
     return 'Delivery Plan sudah dibagi menjadi Delivery Order oleh Logistik. Minta Logistik menghapus pembagian Delivery Order bila perlu diubah.'

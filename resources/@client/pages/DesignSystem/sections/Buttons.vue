@@ -3,7 +3,7 @@ import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
 import ShowcaseSection from "../components/ShowcaseSection.vue";
 
-const colors = ["primary", "secondary", "success", "warning", "danger", "dark", "white", "info"] as const;
+const colors = ["primary", "secondary", "success", "warning", "pending", "danger", "dark", "white", "info"] as const;
 const treatments = ["solid", "outline", "soft"] as const;
 
 function variantFor(treatment: (typeof treatments)[number], color: (typeof colors)[number]) {
@@ -14,14 +14,32 @@ function variantFor(treatment: (typeof treatments)[number], color: (typeof color
 
 <template>
   <ShowcaseSection id="buttons" title="Button"
-    description="Base/Button/Button.vue — 24 variant (8 warna semantik x 3 treatment).">
-    <div v-for="treatment in treatments" :key="treatment">
-      <h3 class="mb-3 text-overline capitalize">{{ treatment }}</h3>
-      <div class="flex flex-wrap gap-2">
-        <Button v-for="c in colors" :key="c" :variant="variantFor(treatment, c)">
-          {{ c }}
-        </Button>
-      </div>
+    description="Base/Button/Button.vue — 27 variant (9 warna semantik x 3 treatment). Varian white hanya terlihat di latar gelap.">
+    <div class="overflow-x-auto">
+      <table class="w-full border-separate border-spacing-0 text-left">
+        <thead>
+          <tr>
+            <th class="p-2"></th>
+            <th v-for="c in colors" :key="c"
+              class="p-2 font-medium text-center capitalize text-overline"
+              :class="c === 'white' ? 'bg-theme-2 text-white rounded-t-lg' : ''">
+              {{ c }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(treatment, i) in treatments" :key="treatment">
+            <th class="p-2 pr-4 font-medium capitalize whitespace-nowrap text-overline">{{ treatment }}</th>
+            <td v-for="c in colors" :key="c" class="p-2 text-center"
+              :class="[
+                c === 'white' ? 'bg-theme-2' : '',
+                c === 'white' && i === treatments.length - 1 ? 'rounded-b-lg' : '',
+              ]">
+              <Button :variant="variantFor(treatment, c)">{{ c }}</Button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <div>

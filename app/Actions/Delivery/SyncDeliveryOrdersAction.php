@@ -5,6 +5,7 @@ namespace App\Actions\Delivery;
 use App\Actions\Delivery\Traits\LocksPoTransporterChain;
 use App\Actions\Delivery\Traits\ManagesDeliveryPlanItems;
 use App\Actions\Traits\ResolvesPoCustomerBranchCode;
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\DocumentType;
 use App\Enums\StockAllocationStatus;
 use App\Exceptions\BusinessRuleException;
@@ -32,6 +33,10 @@ class SyncDeliveryOrdersAction
 
     private const ALLOCATED_MESSAGE = 'Delivery Plan sudah dialokasikan; batalkan alokasi lebih dulu.';
 
+    private const SUBMITTED_MESSAGE = 'Delivery Plan sudah diajukan untuk alokasi stok. Tarik kembali pengajuan lebih dulu.';
+
+    private const RETURNED_MESSAGE = 'Delivery Plan sudah dikembalikan seluruhnya dan tidak bisa dibagi menjadi Delivery Order.';
+
     public function __construct(private readonly DocumentNumberGenerator $numberGenerator)
     {
     }
@@ -47,12 +52,12 @@ class SyncDeliveryOrdersAction
             }
 
             $this->assertNotAllocated($locked);
+            $this->assertDraftAllocationRequest($locked);
             $this->assertNoDuplicates($validated['items']);
 
             $items = $this->lockedPlanItems($locked);
             $errors = [];
             $plannedByItem = [];
-            $indexByItem = [];
 
             foreach ($validated['items'] as $index => $row) {
                 $item = $items->get((int) $row['delivery_plan_item_id']);
@@ -64,10 +69,8 @@ class SyncDeliveryOrdersAction
                 }
 
                 $plannedByItem[$item->id] = $this->manualRows($item, $row, $index, $errors);
-                $indexByItem[$item->id] = $index;
+                $this->assertWithinPlanVolume($item, $plannedByItem[$item->id], $index, $errors);
             }
-
-            $this->assertSplitComplete($items, $plannedByItem, $indexByItem, $errors);
 
             if ($errors !== []) {
                 throw ValidationException::withMessages($errors);
@@ -91,6 +94,15 @@ class SyncDeliveryOrdersAction
         if ($allocated) {
             throw new BusinessRuleException(self::ALLOCATED_MESSAGE);
         }
+    }
+
+    private function assertDraftAllocationRequest(DeliveryPlan $plan): void
+    {
+        match ($plan->allocation_request_status) {
+            DeliveryPlanAllocationRequestStatus::Submitted => throw new BusinessRuleException(self::SUBMITTED_MESSAGE),
+            DeliveryPlanAllocationRequestStatus::Returned => throw new BusinessRuleException(self::RETURNED_MESSAGE),
+            DeliveryPlanAllocationRequestStatus::Draft => null,
+        };
     }
 
     private function assertNoDuplicates(array $payloadItems): void
@@ -152,34 +164,22 @@ class SyncDeliveryOrdersAction
         return $items;
     }
 
-    private function assertSplitComplete(Collection $items, array $plannedByItem, array $indexByItem, array &$errors): void
-    {
-        foreach ($items as $item) {
-            $index = $indexByItem[$item->id] ?? null;
-
-            if ($index !== null && $this->hasItemErrors($errors, $index)) {
-                continue;
-            }
-
-            $total = isset($plannedByItem[$item->id])
-                ? array_sum(array_column($plannedByItem[$item->id], 'cents'))
-                : $this->storedTotal($item);
-            $volume = PoSupplierItem::toMinorUnits((string) $item->getRawOriginal('volume'));
-
-            if ($total === $volume) {
-                continue;
-            }
-
-            $key = $index === null ? 'items' : "items.{$index}.trips";
-            $errors[$key][] = $this->incompleteMessage($item, $volume, $total);
+    private function assertWithinPlanVolume(
+        DeliveryPlanItem $item,
+        array $rows,
+        int $index,
+        array &$errors
+    ): void {
+        if ($this->hasItemErrors($errors, $index)) {
+            return;
         }
-    }
 
-    private function storedTotal(DeliveryPlanItem $item): int
-    {
-        return $item->deliveryOrders->sum(
-            fn (DeliveryOrder $order): int => PoSupplierItem::toMinorUnits((string) $order->getRawOriginal('planned_volume'))
-        );
+        $total = array_sum(array_column($rows, 'cents'));
+        $volume = PoSupplierItem::toMinorUnits((string) $item->getRawOriginal('volume'));
+
+        if ($total > $volume) {
+            $errors["items.{$index}.trips"][] = $this->exceededMessage($item, $volume, $total);
+        }
     }
 
     private function hasItemErrors(array $errors, int $index): bool
@@ -193,12 +193,12 @@ class SyncDeliveryOrdersAction
         return false;
     }
 
-    private function incompleteMessage(DeliveryPlanItem $item, int $volume, int $total): string
+    private function exceededMessage(DeliveryPlanItem $item, int $volume, int $total): string
     {
-        $direction = $total < $volume ? 'kurang' : 'lebih';
-        $difference = $this->volumeLabel(abs($volume - $total));
+        $planned = $this->volumeLabel($volume) . ' ' . self::VOLUME_UNIT;
+        $excess = $this->volumeLabel($total - $volume) . ' ' . self::VOLUME_UNIT;
 
-        return "Total volume Delivery Order {$this->productName($item)} harus sama dengan volume Delivery Plan ({$this->volumeLabel($volume)} " . self::VOLUME_UNIT . "); {$direction} {$difference} " . self::VOLUME_UNIT . '.';
+        return "Total volume Delivery Order {$this->productName($item)} melebihi volume Delivery Plan ({$planned}); lebih {$excess}.";
     }
 
     private function manualRows(DeliveryPlanItem $item, array $row, int $index, array &$errors): array

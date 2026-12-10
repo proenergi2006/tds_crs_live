@@ -53,6 +53,8 @@ trait ManagesQuotationLineItems
                 'line_total'       => $item['line_total'],
                 'transport_price'    => $item['transport_price'],
                 'transport_snapshot' => $item['transport_snapshot'],
+                'refund'             => $item['refund'] ?? 0,
+                'other_cost'         => $item['other_cost'] ?? 0,
             ]);
         }
     }

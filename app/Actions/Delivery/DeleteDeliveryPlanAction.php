@@ -15,6 +15,10 @@ class DeleteDeliveryPlanAction
             $poCustomer = PoCustomer::whereKey($deliveryPlan->po_customer_id)->lockForUpdate()->firstOrFail();
             $locked = DeliveryPlan::whereKey($deliveryPlan->getKey())->lockForUpdate()->firstOrFail();
 
+            if ($locked->hasVolumeReturns()) {
+                throw new BusinessRuleException(DeliveryPlan::VOLUME_RETURNED_DELETE_MESSAGE);
+            }
+
             if ($locked->stockAllocations()->exists()) {
                 throw new BusinessRuleException('Delivery Plan pernah dialokasikan dan tidak bisa dihapus.');
             }
@@ -31,6 +35,7 @@ class DeleteDeliveryPlanAction
                 throw new BusinessRuleException('Delivery Plan tidak bisa dihapus karena PO Customer sudah ditutup.');
             }
 
+            $locked->processEvents()->delete();
             $locked->delete();
         });
     }

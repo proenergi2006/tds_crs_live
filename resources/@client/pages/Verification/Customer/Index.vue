@@ -30,7 +30,7 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-caption text-slate-500">{{ row.customer?.customer_code || '-' }}</div>
+              <div class="text-caption font-mono text-slate-500">{{ row.customer?.customer_code || '-' }}</div>
               <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.customer?.company_name || '-'">{{ row.customer?.company_name || '-' }}</span>
               </div>

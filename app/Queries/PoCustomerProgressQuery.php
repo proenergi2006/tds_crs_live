@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Enums\DeliveryPlanAllocationRequestStatus;
 use App\Enums\DeliveryPlanStatus;
 use App\Models\DeliveryPlan;
 use App\Models\PoCustomer;
@@ -153,8 +154,8 @@ class PoCustomerProgressQuery
             'SELECT COUNT(*) AS plans_count,'
             . " COUNT(*) FILTER (WHERE {$splitComplete}) AS plans_split,"
             . " COALESCE(SUM((SELECT COALESCE(SUM(dpi.volume), 0) {$planItems})), 0) AS planned_volume"
-            . ' FROM delivery_plans dp WHERE dp.po_customer_id = ?',
-            [$poCustomer->id]
+            . ' FROM delivery_plans dp WHERE dp.po_customer_id = ? AND dp.allocation_request_status <> ?',
+            [$poCustomer->id, DeliveryPlanAllocationRequestStatus::Returned->value]
         );
 
         $orders = DB::selectOne(
@@ -187,7 +188,7 @@ class PoCustomerProgressQuery
     {
         $open = array_values(array_filter(
             DeliveryPlanStatus::cases(),
-            fn (DeliveryPlanStatus $status) => $status !== DeliveryPlanStatus::Completed
+            fn (DeliveryPlanStatus $status) => ! in_array($status, [DeliveryPlanStatus::Completed, DeliveryPlanStatus::Returned], true)
         ));
 
         $date = $this->statusQuery

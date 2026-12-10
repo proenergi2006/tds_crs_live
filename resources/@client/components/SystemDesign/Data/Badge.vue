@@ -10,18 +10,27 @@ type BadgeVariant =
   | "soft-dark"
   | "dark";
 
+type BadgeSize = "md" | "sm";
+
 const props = withDefaults(
   defineProps<{
     variant?: BadgeVariant;
+    size?: BadgeSize;
   }>(),
   {
     variant: "soft-secondary",
+    size: "md",
   },
 );
 
+const SIZE_CLASSES: Record<BadgeSize, string> = {
+  md: "px-3 py-1 text-form-label",
+  sm: "px-2 py-0.5 text-caption",
+};
+
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   "soft-primary": "bg-primary/10 text-primary dark:bg-primary/10",
-  "soft-secondary": "bg-slate-100 text-slate-500 dark:bg-darkmode-100/20 dark:text-slate-300",
+  "soft-secondary": "bg-neutral-200 text-neutral-700 dark:bg-darkmode-100/20 dark:text-slate-300",
   "soft-success": "bg-success/10 text-success dark:bg-success/10",
   "soft-info": "bg-info/10 text-info dark:bg-info/10",
   "soft-warning": "bg-warning/10 text-warning dark:bg-warning/10",
@@ -33,7 +42,7 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
 </script>
 
 <template>
-  <span class="inline-flex px-3 py-1 rounded-full text-form-label" :class="VARIANT_CLASSES[props.variant]">
+  <span class="inline-flex rounded-full" :class="[SIZE_CLASSES[props.size], VARIANT_CLASSES[props.variant]]">
     <slot />
   </span>
 </template>

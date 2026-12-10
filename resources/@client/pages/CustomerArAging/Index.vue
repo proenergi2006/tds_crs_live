@@ -34,7 +34,7 @@
             </Table.Td>
 
             <Table.Td>
-              <div v-if="row.customer_code" class="text-caption text-slate-500">{{ row.customer_code }}</div>
+              <div v-if="row.customer_code" class="text-caption font-mono text-slate-500">{{ row.customer_code }}</div>
               <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-' }}</span>
               </div>

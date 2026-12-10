@@ -82,7 +82,7 @@
           <Table.Th class="w-[196px]">Customer</Table.Th>
           <Table.Th class="w-[104px] text-right">Volume</Table.Th>
           <Table.Th class="w-[224px]">Tahap</Table.Th>
-          <Table.Th class="right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -92,10 +92,10 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-strong truncate" :title="row.number">{{ row.number }}</div>
+              <div class="text-body-strong font-mono truncate" :title="row.number">{{ row.number }}</div>
               <div class="text-caption text-slate-500 truncate"
                 :title="`PO Customer ${row.po_customer.customer_po_number ?? '-'}`">
-                PO {{ row.po_customer.customer_po_number ?? "-" }}
+                PO <span class="font-mono">{{ row.po_customer.customer_po_number ?? "-" }}</span>
               </div>
             </Table.Td>
 
@@ -125,10 +125,11 @@
             <Table.Td>
               <DeliveryPlanStageCell :status="row.status" :status-label="row.status_label" :turn="row.turn"
                 :total-volume="row.total_volume" :progress="row.trip_progress"
-                :transport-linkable="canOpenPoTransporter(row)" @open-po="openPoTransporter(row)" />
+                :transport-linkable="canOpenPoTransporter(row)" :rejected="row.allocation_rejected"
+                @open-po="openPoTransporter(row)" />
             </Table.Td>
 
-            <Table.Td class="right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
               <RowActions compact
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'delivery-plans.show', params: { id: row.id } } }" />
             </Table.Td>
@@ -332,6 +333,8 @@ function openPoTransporter(row: DeliveryPlanIndexRow): void {
 }
 
 function dueHintLabel(row: DeliveryPlanIndexRow): string | null {
+  if (row.status === "returned") return null;
+
   const hint = deliveryPlanDueHint(row.planned_date);
   if (hint === "today") return "hari ini";
   if (hint === "tomorrow") return "besok";

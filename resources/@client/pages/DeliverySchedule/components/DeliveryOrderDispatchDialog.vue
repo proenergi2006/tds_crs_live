@@ -21,7 +21,7 @@
         <div class="text-caption text-right">
           <div>sesuai rencana Delivery Order</div>
           <div v-if="loadingLocation">dari {{ loadingLocation }}</div>
-          <div v-if="poNumber">{{ poNumber }}</div>
+          <div v-if="poNumber" class="font-mono">{{ poNumber }}</div>
         </div>
       </div>
 
@@ -129,7 +129,7 @@
       </div>
 
       <div v-if="row" class="text-caption">
-        Nomor {{ row.number }} sudah ada sejak Delivery Order dibuat dan tidak berubah saat berangkat.
+        Nomor <span class="font-mono">{{ row.number }}</span> sudah ada sejak Delivery Order dibuat dan tidak berubah saat berangkat.
       </div>
     </div>
   </FormModal>

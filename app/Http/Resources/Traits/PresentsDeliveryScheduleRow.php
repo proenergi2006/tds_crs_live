@@ -66,7 +66,11 @@ trait PresentsDeliveryScheduleRow
             'id'       => $allocation->id,
             'number'   => $allocation->number,
             'status'   => $allocation->status->value,
-            'supplier' => $supplier ? ['id' => $supplier->id, 'name' => $supplier->name] : null,
+            'supplier' => $supplier ? [
+                'id'              => $supplier->id,
+                'name'            => $supplier->name,
+                'address_missing' => blank($supplier->address),
+            ] : null,
         ];
     }
 

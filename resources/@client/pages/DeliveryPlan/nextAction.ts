@@ -1,13 +1,14 @@
 import { canViewDeliverySchedule } from '@/utils/delivery-schedule-access'
-import { formatVolume, toCents } from '@/utils/format'
+import { formatDateTime, formatVolume, toCents } from '@/utils/format'
 import type { DeliverySchedule, DeliveryScheduleTab } from '@/types'
 
 export type NextActionButton =
   | { key: 'create-po-transporter'; label: string }
+  | { key: 'withdraw-allocation'; label: string }
   | { key: 'open-delivery-schedule'; label: string; tab: DeliveryScheduleTab }
 
 export interface NextAction {
-  tone: 'mine' | 'wait' | 'done'
+  tone: 'mine' | 'wait' | 'done' | 'rejected' | 'returned'
   stage: string
   title: string
   description?: string
@@ -24,23 +25,52 @@ export function nextAction(schedule: DeliverySchedule, can: (permission: string)
 
   switch (header.status) {
     case 'waiting_split': {
-      const remaining = formatVolume(header.items.reduce((sum, item) => sum + toCents(item.remaining), 0) / 100)
+      const rejection = header.allocation_request.last_rejection
 
-      if (abilities.manage_trips) {
+      if (rejection) {
+        return {
+          tone: 'rejected',
+          stage: 'Pembagian',
+          title: ['Dikembalikan Procurement', rejection.actor?.name, formatDateTime(rejection.at)]
+            .filter(Boolean)
+            .join(' · '),
+          description: `“${rejection.notes}”`,
+        }
+      }
+
+      const remainingCents = header.items.reduce((sum, item) => sum + toCents(item.remaining), 0)
+      const splitCents = header.items.reduce((sum, item) => sum + toCents(item.split_volume), 0)
+      const remaining = `${formatVolume(remainingCents / 100)} belum dibagi`
+      const progress = [
+        `${formatVolume(splitCents / 100)} sudah dibagi ke ${rows.length} DO`,
+        remainingCents > 0 ? remaining : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+
+      if (!abilities.manage_trips) {
+        const awaitingSubmission = rows.length > 0 && remainingCents === 0
+
+        return {
+          tone: 'wait',
+          stage: 'Pembagian',
+          title: awaitingSubmission
+            ? 'Menunggu Logistik mengajukan alokasi stok'
+            : 'Menunggu Logistik membagi Delivery Order',
+          description: rows.length > 0 ? progress : `${remaining}.`,
+        }
+      }
+
+      if (rows.length === 0) {
         return {
           tone: 'mine',
           stage: 'Pembagian',
           title: 'Bagi Delivery Plan menjadi Delivery Order',
-          description: `${remaining} belum dibagi. Tambahkan trip per produk di tabel, lalu simpan pembagian.`,
+          description: `${remaining}. Tambahkan trip per produk di tabel, lalu simpan pembagian.`,
         }
       }
 
-      return {
-        tone: 'wait',
-        stage: 'Pembagian',
-        title: 'Menunggu Logistik membagi Delivery Order',
-        description: `${remaining} belum dibagi.`,
-      }
+      return { tone: 'mine', stage: 'Pembagian', title: 'Ajukan alokasi stok', description: progress }
     }
 
     case 'waiting_allocation': {
@@ -51,6 +81,9 @@ export function nextAction(schedule: DeliverySchedule, can: (permission: string)
         stage: 'Alokasi stok',
         title: 'Menunggu Procurement mengalokasikan stok',
         description: `${allocated} dari ${rows.length} Delivery Order sudah dialokasikan.`,
+        ...(abilities.withdraw_allocation
+          ? { action: { key: 'withdraw-allocation' as const, label: 'Tarik kembali' } }
+          : {}),
       }
     }
 
@@ -124,6 +157,23 @@ export function nextAction(schedule: DeliverySchedule, can: (permission: string)
 
     case 'completed':
       return { tone: 'done', stage: 'Selesai', title: 'Semua Delivery Order sudah diterima dan diverifikasi' }
+
+    case 'returned': {
+      const latest = header.volume_returns[0]
+
+      return {
+        tone: 'returned',
+        stage: 'Dikembalikan',
+        title: 'Seluruh volume dikembalikan ke PO Customer',
+        ...(latest
+          ? {
+              description: [latest.reason_label, latest.actor?.name, formatDateTime(latest.event_at)]
+                .filter(Boolean)
+                .join(' · '),
+            }
+          : {}),
+      }
+    }
 
     default:
       return null

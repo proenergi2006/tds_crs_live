@@ -1,9 +1,5 @@
 <template>
   <CardSection title="Ringkasan Harga">
-    <p class="mb-2 text-caption">
-      {{ summary.itemCount }} produk<template v-if="summary.totalVolume !== null"> · {{ formatVolume(summary.totalVolume) }}</template>
-    </p>
-
     <dl class="flex flex-col gap-1.5">
       <div v-if="summary.material !== null" class="flex justify-between items-baseline gap-3">
         <dt class="text-slate-600 text-body">Material</dt>
@@ -13,7 +9,15 @@
         <dt class="text-slate-600 text-body">Transport</dt>
         <dd class="text-right num-sm">{{ formatCurrency(summary.transport) }}</dd>
       </div>
-      <div class="flex justify-between items-baseline gap-3 mt-1 pt-2 border-slate-200 border-t">
+      <div class="relative flex items-center mt-1 h-3" aria-hidden="true">
+        <div class="border-slate-200 border-t w-full"></div>
+        <span
+          class="top-1/2 right-0 absolute flex justify-center items-center bg-white border border-slate-200 rounded-full w-4 h-4 text-slate-500 -translate-y-1/2"
+        >
+          <Lucide icon="Plus" class="w-2.5 h-2.5" />
+        </span>
+      </div>
+      <div class="flex justify-between items-baseline gap-3">
         <dt class="text-body-strong">DPP</dt>
         <dd class="text-right num-sm">{{ summary.dpp === null ? '-' : formatCurrency(summary.dpp) }}</dd>
       </div>
@@ -28,43 +32,31 @@
       <div class="!text-white text-right num-lg">{{ summary.total === null ? '-' : formatCurrency(summary.total) }}</div>
     </div>
 
-    <div v-if="refund !== null" class="bg-slate-50 mt-4 px-3.5 py-3 rounded-xl">
-      <div class="text-overline">Refund</div>
-      <dl class="flex flex-col gap-1.5 mt-2">
-        <div class="flex justify-between items-baseline gap-3">
-          <dt class="text-slate-600 text-body">Refund per m³</dt>
-          <dd class="text-right num-sm">{{ formatCurrency(refund.refundPerUnit) }}</dd>
-        </div>
-        <div class="flex justify-between items-baseline gap-3">
-          <dt class="text-slate-600 text-body">Other cost per m³</dt>
-          <dd class="text-right num-sm">{{ formatCurrency(refund.otherCostPerUnit) }}</dd>
-        </div>
-        <div class="flex justify-between items-baseline gap-3">
-          <dt class="text-slate-600 text-body">Total per m³</dt>
-          <dd class="text-right num-sm">{{ formatCurrency(refund.totalPerUnit) }}</dd>
-        </div>
-        <div class="flex justify-between items-baseline gap-3 mt-1 pt-2 border-slate-200 border-t">
-          <dt class="text-body-strong">Total refund</dt>
-          <dd class="text-right num-md">{{ formatCurrency(refund.totalRefund) }}</dd>
-        </div>
-      </dl>
-    </div>
+    <RefundLines v-if="refund" :lines="refund.lines" :total="refund.total" :animate-total="animateRefundTotal"
+      :total-label="refundTotalLabel" class="bg-slate-50 mt-4 px-3.5 py-3 rounded-xl" />
 
     <slot name="note" />
 
-    <div v-if="$slots.actions" class="flex flex-col gap-3 mt-4 pt-4 border-slate-100 border-t">
-      <slot name="actions" />
-    </div>
+    <template v-if="$slots.margin" #footer>
+      <slot name="margin" />
+    </template>
   </CardSection>
 </template>
 
 <script setup lang="ts">
+import Lucide from '@/components/Base/Lucide'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import { formatCurrency, formatPercentRate, formatVolume } from '@/utils/format'
+import { formatCurrency, formatPercentRate } from '@/utils/format'
 import type { QuotationPriceSummaryData, QuotationRefundSummary } from '@/types'
+import RefundLines from './RefundLines.vue'
 
-defineProps<{
-  summary: QuotationPriceSummaryData
-  refund: QuotationRefundSummary | null
-}>()
+withDefaults(
+  defineProps<{
+    summary: QuotationPriceSummaryData
+    refund?: QuotationRefundSummary
+    animateRefundTotal?: boolean
+    refundTotalLabel?: string
+  }>(),
+  { refund: undefined, animateRefundTotal: false, refundTotalLabel: undefined },
+)
 </script>

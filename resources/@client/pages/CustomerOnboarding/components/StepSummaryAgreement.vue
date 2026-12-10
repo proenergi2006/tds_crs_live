@@ -36,7 +36,7 @@ function withOther(value: string, otherValue: string, options: Array<{ code?: st
   return resolveOptionLabel(value, options)
 }
 
-const summarySections = computed(() => [
+const summarySections = computed<{ title: string; rows: { label: string; value: string; mono?: boolean }[] }[]>(() => [
   {
     title: 'Company Information',
     rows: [
@@ -112,8 +112,8 @@ const summarySections = computed(() => [
   {
     title: 'Document Attachments',
     rows: [
-      { label: 'NIB', value: props.form.documents.nib.number || '-' },
-      { label: 'NPWP', value: props.form.documents.npwp.number || '-' },
+      { label: 'NIB', value: props.form.documents.nib.number || '-', mono: true },
+      { label: 'NPWP', value: props.form.documents.npwp.number || '-', mono: true },
       {
         label: 'Dokumen Lainnya',
         value: props.form.documents.dokumen_lainnya.length > 0
@@ -218,7 +218,7 @@ const summarySections = computed(() => [
           <div v-for="row in section.rows" :key="row.label"
             class="flex justify-between gap-4 pb-1 border-slate-200 border-b">
             <span class="text-form-label">{{ row.label }}</span>
-            <span class="text-body-strong text-right">{{ row.value }}</span>
+            <span class="text-body-strong text-right" :class="{ 'font-mono': row.mono }">{{ row.value }}</span>
           </div>
         </div>
       </div>

@@ -18,6 +18,10 @@ class UpdateDeliveryPlanAction
             $poCustomer = $this->lockPoCustomer((int) $deliveryPlan->po_customer_id);
             $locked = DeliveryPlan::whereKey($deliveryPlan->getKey())->lockForUpdate()->firstOrFail();
 
+            if ($locked->hasVolumeReturns()) {
+                throw new BusinessRuleException(DeliveryPlan::VOLUME_RETURNED_UPDATE_MESSAGE);
+            }
+
             if ($locked->hasTrips()) {
                 throw new BusinessRuleException(DeliveryPlan::SPLIT_INTO_DELIVERY_ORDERS_MESSAGE);
             }

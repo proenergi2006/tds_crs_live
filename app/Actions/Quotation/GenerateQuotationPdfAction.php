@@ -17,6 +17,8 @@ use PDF;
 
 class GenerateQuotationPdfAction
 {
+    private const ISSUING_CITY = 'Jakarta';
+
     public function __construct(private readonly ResolveQuotationSignatoryAction $resolveSignatory)
     {
     }
@@ -98,7 +100,7 @@ class GenerateQuotationPdfAction
             'issuedDate'       => $this->formatDate($issuedAt, $lang),
             'validFrom'        => $this->formatDate($quotation->masa_berlaku ? Carbon::parse($quotation->masa_berlaku) : null, $lang),
             'validUntil'       => $this->formatDate($quotation->sampai_dengan ? Carbon::parse($quotation->sampai_dengan) : null, $lang),
-            'city'             => $quotation->branch?->nama_cabang ?: null,
+            'city'             => self::ISSUING_CITY,
             'signatory'        => $this->resolveSignatory->execute($quotation),
             'contact'          => $this->v2Contact($this->resolveCreator($quotation)),
             'qrBase64'         => $isApproved && filled($quotation->token_verifikasi)

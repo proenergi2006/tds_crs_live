@@ -12,6 +12,7 @@ export const useAuthStore = defineStore('auth', {
       roles: { id: number; name: string }[]
       primary_role: { id: number; name: string } | null
       brand: 'tds' | 'proenergi'
+      branch_id: number | null
       impersonation: { admin: { id: number; name: string } | null; expires_at: string } | null
     } | null,
 

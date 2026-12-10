@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DocumentApprovalStatus;
+use App\Enums\DocumentApprovalStepStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,13 +42,15 @@ class DocumentApproval extends Model
             ->orderBy('step_order');
     }
 
-    /**
-     * Dokumen yang sedang di-approve (polymorphic): saat ini hanya
-     * CustomerVerification, tapi didesain generik untuk template lain
-     * (customer_lcr, quotation, po_supplier) di masa depan.
-     */
     public function approvable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function hasNonCancelledStep(): bool
+    {
+        return $this->steps->contains(
+            fn (DocumentApprovalStep $step) => $step->status !== DocumentApprovalStepStatus::Cancelled
+        );
     }
 }

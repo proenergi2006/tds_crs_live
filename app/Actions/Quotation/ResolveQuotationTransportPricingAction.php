@@ -53,10 +53,6 @@ class ResolveQuotationTransportPricingAction
         if ($basis === ProductPriceCogsBasis::Franco && ! $isFrancoMetode) {
             throw ValidationException::withMessages(['metode' => 'Produk franco harus memakai metode FRANCO.']);
         }
-
-        if ($basis === ProductPriceCogsBasis::Loco && $isFrancoMetode) {
-            throw ValidationException::withMessages(['metode' => 'Produk loco tidak boleh memakai metode FRANCO.']);
-        }
     }
 
     private function resolveBasis(array $items, Collection $prices): ProductPriceCogsBasis

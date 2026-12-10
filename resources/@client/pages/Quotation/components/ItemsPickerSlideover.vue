@@ -4,24 +4,25 @@ import axios from 'axios'
 
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
-import TomSelect from '@/components/Base/TomSelect'
-import { FormCheck, FormLabel } from '@/components/Base/Form'
+import { FormCheck } from '@/components/Base/Form'
 import { Slideover } from '@/components/Base/Headless'
 import SearchBox from '@/components/SystemDesign/Form/SearchBox.vue'
 import type { QuotationItemLine, TransportBasis } from '@/types'
 import { formatCurrency } from '@/utils/format'
+import CompositionLine from './CompositionLine.vue'
 
 const props = withDefaults(
   defineProps<{
     open: boolean
     pricePeriodId: string | number | null
     periodLabel?: string
-    cabangs: any[]
+    branchId: number | string
+    branchLabel?: string
     produks: any[]
     initialItems?: QuotationItemLine[]
     usePe?: boolean
   }>(),
-  { periodLabel: '', initialItems: () => [], usePe: false },
+  { periodLabel: '', branchLabel: '', initialItems: () => [], usePe: false },
 )
 
 const emit = defineEmits<{
@@ -29,18 +30,18 @@ const emit = defineEmits<{
   (e: 'save', items: QuotationItemLine[]): void
 }>()
 
-const sourceBranchIds = ref<string[]>([])
 const rows = ref<any[]>([])
 const loadingRows = ref(false)
 const search = ref('')
 const selected = ref<Set<string>>(new Set())
+const selectionTouched = ref(false)
 
-function keyOf(productId: number | string, branchId: number | string): string {
-  return `${productId}-${branchId}`
+function priceRowKey(priceId: number | string): string {
+  return `price-${priceId}`
 }
 
-function branchName(id: string | number): string {
-  return props.cabangs.find(c => String(c.id_cabang) === String(id))?.nama_cabang || `#${id}`
+function legacyKeyOf(productId: number | string, branchId: number | string): string {
+  return `legacy-${productId}-${branchId}`
 }
 
 function rowPrice(r: any): number {
@@ -58,6 +59,7 @@ async function fetchRows() {
       params: { price_period_id: props.pricePeriodId, as_list: 1 },
     })
     rows.value = data.data || data || []
+    if (!selectionTouched.value) selected.value = initialSelection()
   } catch {
     rows.value = []
   } finally {
@@ -71,30 +73,40 @@ watch(
   { immediate: true },
 )
 
+function initialKeyOf(item: QuotationItemLine): string {
+  if (item.product_price_id != null) return priceRowKey(item.product_price_id)
+
+  const matches = rows.value.filter(
+    r => String(r.product_id) === String(item.product_id) && String(r.branch_id) === String(item.source_branch_id),
+  )
+
+  return matches.length === 1
+    ? priceRowKey(matches[0].id)
+    : legacyKeyOf(String(item.product_id ?? ''), String(item.source_branch_id ?? ''))
+}
+
 const initialByKey = computed<Map<string, QuotationItemLine>>(() => {
   const m = new Map<string, QuotationItemLine>()
-  for (const it of props.initialItems || []) {
-    m.set(keyOf(String(it.product_id ?? ''), String(it.source_branch_id ?? '')), it)
-  }
+  for (const it of props.initialItems || []) m.set(initialKeyOf(it), it)
   return m
 })
+
+function initialSelection(): Set<string> {
+  return new Set(
+    [...initialByKey.value]
+      .filter(([, item]) => String(item.source_branch_id) === String(props.branchId))
+      .map(([key]) => key),
+  )
+}
 
 watch(
   () => props.open,
   (isOpen) => {
     if (!isOpen) return
 
-    selected.value = new Set(initialByKey.value.keys())
+    selectionTouched.value = false
+    selected.value = initialSelection()
     search.value = ''
-
-    const fromInitial = [...new Set((props.initialItems || []).map(d => String(d.source_branch_id ?? '')).filter(Boolean))]
-    if (fromInitial.length) {
-      sourceBranchIds.value = fromInitial
-    } else {
-      const jkt = props.cabangs.find(c => String(c.nama_cabang ?? '').toLowerCase().includes('jakarta'))
-      const first = jkt || props.cabangs[0]
-      sourceBranchIds.value = first ? [String(first.id_cabang)] : []
-    }
   },
   { immediate: true },
 )
@@ -107,33 +119,41 @@ const produkById = computed<Record<string, any>>(() => {
 
 const referenceRows = computed(() => {
   const q = search.value.trim().toLowerCase()
-  const allow = new Set(sourceBranchIds.value.map(String))
   return rows.value
-    .filter(r => allow.has(String(r.branch_id)))
+    .filter(r => String(r.branch_id) === String(props.branchId))
     .map(r => {
       const p = produkById.value[String(r.product_id)]
       const ukuran = p?.ukuran?.nama_ukuran
         ? `${p.ukuran.nama_ukuran}${p.ukuran?.satuan?.nama_satuan ? ' ' + p.ukuran.satuan.nama_satuan : ''}`
         : ''
       return {
-        key: keyOf(r.product_id, r.branch_id),
+        key: priceRowKey(r.id),
         nama: (p?.nama_produk || r.product?.nama_produk || `#${r.product_id}`) as string,
         jenis: (p?.jenis?.nama || '') as string,
         ukuran,
-        source: branchName(r.branch_id),
         harga: rowPrice(r),
       }
     })
     .filter(r => !q || r.nama.toLowerCase().includes(q) || r.jenis.toLowerCase().includes(q))
-    .sort((a, b) => a.nama.localeCompare(b.nama) || a.source.localeCompare(b.source))
+    .sort((a, b) => a.nama.localeCompare(b.nama) || a.ukuran.localeCompare(b.ukuran))
 })
 
 function toggle(r: { key: string; harga: number }) {
+  selectionTouched.value = true
   const next = new Set(selected.value)
   if (next.has(r.key)) {
     next.delete(r.key)
   } else {
     if (r.harga <= 0) return
+    const row = rows.value.find(candidate => priceRowKey(candidate.id) === r.key)
+    if (row) {
+      for (const sibling of rows.value) {
+        if (String(sibling.product_id) === String(row.product_id) && String(sibling.branch_id) === String(row.branch_id)) {
+          next.delete(priceRowKey(sibling.id))
+        }
+      }
+      next.delete(legacyKeyOf(String(row.product_id), String(row.branch_id)))
+    }
     next.add(r.key)
   }
   selected.value = next
@@ -154,12 +174,14 @@ function buildNewItem(row: any): QuotationItemLine {
     source_branch_id: String(row.branch_id),
     product_price_id: row.id ?? null,
     harga_price_list: harga,
-    source_name: branchName(row.branch_id),
+    source_name: props.branchLabel,
     quantity: 0,
     unit_price: harga,
     cogs_basis: (row.cogs_basis ?? null) as TransportBasis | null,
     transport_price: row.transport_price === null || row.transport_price === undefined ? null : Number(row.transport_price),
     saved_transport_price: null,
+    refund: 0,
+    other_cost: 0,
   }
 }
 
@@ -175,22 +197,17 @@ function sortItems(items: QuotationItemLine[]): QuotationItemLine[] {
   })
 }
 
-// Item yang sudah ada dipertahankan apa adanya (volume & harga yang sudah diisi di tabel tidak hilang);
-// hanya item baru yang diberi harga awal dari price list.
 function save() {
   const result: QuotationItemLine[] = []
 
   for (const key of selected.value) {
     const existing = initialByKey.value.get(key)
     if (existing) {
-      result.push({
-        ...existing,
-        source_name: existing.source_name || (existing.source_branch_id ? branchName(existing.source_branch_id) : ''),
-      })
+      result.push({ ...existing, source_name: existing.source_name || props.branchLabel })
       continue
     }
 
-    const row = rows.value.find(r => keyOf(r.product_id, r.branch_id) === key)
+    const row = rows.value.find(r => priceRowKey(r.id) === key)
     if (row) result.push(buildNewItem(row))
   }
 
@@ -205,7 +222,7 @@ function save() {
         <div class="flex-1 min-w-0">
           <h2 class="text-section-title">Pilih Produk</h2>
           <p class="mt-1 text-body">
-            {{ periodLabel ? `Periode: ${periodLabel}` : 'Centang produk yang masuk ke penawaran.' }}
+            Cabang: {{ branchLabel }}<template v-if="periodLabel"> · Periode: {{ periodLabel }}</template>
           </p>
         </div>
         <button type="button" class="hover:bg-slate-100 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
@@ -215,21 +232,7 @@ function save() {
       </Slideover.Title>
 
       <Slideover.Description class="px-6 py-5">
-        <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 mb-4">
-          <div>
-            <FormLabel>Source Harga</FormLabel>
-            <TomSelect v-model="sourceBranchIds" multiple :options="{
-              placeholder: 'Pilih cabang sumber harga…',
-              create: false,
-              dropdownParent: 'body' as const,
-              onDelete: () => true,
-            }" class="w-full">
-              <option v-for="c in cabangs" :key="c.id_cabang" :value="String(c.id_cabang)">
-                {{ c.nama_cabang }}
-              </option>
-            </TomSelect>
-          </div>
-
+        <div class="mb-4">
           <SearchBox v-model="search" label="Cari Produk / Jenis" placeholder="Cari produk / jenis…" />
         </div>
 
@@ -245,12 +248,8 @@ function save() {
                 <FormCheck.Input type="checkbox" :checked="selected.has(r.key)"
                   :disabled="r.harga <= 0 && !selected.has(r.key)" @change="toggle(r)" />
                 <div class="flex-1 min-w-0">
-                  <div class="text-body-strong leading-snug">
-                    {{ r.nama }}<span v-if="r.jenis" class="text-body"> — {{ r.jenis }}</span>
-                  </div>
-                  <div class="text-caption">
-                    <template v-if="r.ukuran">{{ r.ukuran }} · </template>{{ r.source }}
-                  </div>
+                  <div class="text-body-strong leading-snug">{{ r.nama }}</div>
+                  <CompositionLine :size="r.ukuran" />
                 </div>
                 <div class="num-sm text-right shrink-0">
                   <span v-if="r.harga > 0">{{ formatCurrency(r.harga) }}</span>
@@ -259,7 +258,7 @@ function save() {
               </label>
             </li>
             <li v-if="referenceRows.length === 0" class="px-4 py-10 text-body !text-slate-500 text-center">
-              Tidak ada harga untuk source / pencarian ini.
+              Tidak ada harga untuk cabang / pencarian ini.
             </li>
           </ul>
         </div>

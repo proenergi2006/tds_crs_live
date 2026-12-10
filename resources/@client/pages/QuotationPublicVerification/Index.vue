@@ -62,7 +62,7 @@ onUnmounted(() => { document.documentElement.classList.remove('theme-1') })
         <div class="mt-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left">
           <div>
             <div class="text-form-label">Nomor Penawaran</div>
-            <div class="text-body-strong mt-1">{{ verification?.nomor_penawaran }}</div>
+            <div class="text-body-strong font-mono mt-1">{{ verification?.nomor_penawaran }}</div>
           </div>
           <div>
             <div class="text-form-label">Status</div>

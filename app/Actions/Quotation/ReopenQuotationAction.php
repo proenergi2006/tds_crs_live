@@ -33,8 +33,12 @@ class ReopenQuotationAction
                 throw new BusinessRuleException('Penawaran sudah dipakai di PO Customer, tidak bisa dikembalikan ke Draft.');
             }
 
-            $roleId  = $actor->roles->firstWhere('name', 'Administrator')?->id;
-            $cycle  = $quotation->latestDocumentApproval;
+            $permission = $quotation->brand->managePermission();
+            $roles      = $actor->roles->sortBy('id');
+            $roleId     = $roles->firstWhere('name', 'Administrator')?->id
+                ?? $roles->first(fn ($role) => $role->hasPermissionTo($permission))?->id
+                ?? $roles->first()?->id;
+            $cycle      = $quotation->latestDocumentApproval;
 
             if ($cycle && in_array($cycle->status, [DocumentApprovalStatus::InProgress, DocumentApprovalStatus::Approved], true)) {
                 $this->approvalService->cancelCycle($cycle, $actor->id, $roleId, $note);

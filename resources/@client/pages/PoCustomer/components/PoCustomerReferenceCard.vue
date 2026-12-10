@@ -6,7 +6,7 @@
     <div class="px-4 py-3.5 min-w-0">
       <div class="text-overline">Customer</div>
       <div class="mt-1.5">
-        <RouterLink v-if="poCustomer.customer" class="text-body-strong !text-primary hover:underline"
+        <RouterLink v-if="poCustomer.customer" class="text-body-strong font-mono !text-primary hover:underline"
           :to="{ name: 'customer-detail', params: { id: poCustomer.customer.id_customer } }">
           {{ poCustomer.customer.customer_code || '-' }}
         </RouterLink>
@@ -38,33 +38,17 @@
       </div>
 
       <div class="mt-1.5">
-        <RouterLink v-if="poCustomer.quotation.can_view" class="text-body-strong !text-primary hover:underline"
+        <RouterLink v-if="poCustomer.quotation.can_view" class="text-body-strong font-mono !text-primary hover:underline"
           :to="{ name: 'quotations.show', params: { id: poCustomer.quotation.id } }">
           {{ poCustomer.quotation.nomor_penawaran || '-' }}
         </RouterLink>
-        <div v-else class="text-body-strong">{{ poCustomer.quotation.nomor_penawaran || '-' }}</div>
+        <div v-else class="text-body-strong font-mono">{{ poCustomer.quotation.nomor_penawaran || '-' }}</div>
       </div>
       <div v-if="approvedByLine" class="text-caption">Disetujui {{ approvedByLine }}</div>
       <div v-if="quotationValidity" class="text-caption">Berlaku {{ quotationValidity }}</div>
-      <span v-if="poCustomer.quotation.price_tier"
-        class="inline-flex items-center bg-slate-100 mt-2 px-2.5 py-1 rounded-full text-caption !text-slate-700">
-        {{ PRICE_TIER_LABELS[poCustomer.quotation.price_tier] }}
-      </span>
 
-      <div v-if="refund" class="mt-2.5 pt-2.5 border-slate-100 border-t">
-        <div class="text-overline">Refund</div>
-        <dl class="gap-x-3 gap-y-0.5 grid grid-cols-[minmax(0,1fr)_auto] mt-1.5 text-caption">
-          <dt>Refund per m³</dt>
-          <dd class="num-sm text-right">{{ formatCurrency(refund.perUnit) }}</dd>
-          <dt>Other cost per m³</dt>
-          <dd class="num-sm text-right">{{ formatCurrency(refund.otherCost) }}</dd>
-          <dt>Total per m³</dt>
-          <dd class="num-sm text-right">{{ formatCurrency(refund.totalPerUnit) }}</dd>
-          <dt class="text-body-strong">Total refund</dt>
-          <dd class="num-sm text-right">{{ formatCurrency(refund.total) }}</dd>
-        </dl>
-        <div class="mt-0.5 text-caption">× {{ formatVolume(refund.volume) }} (volume PO)</div>
-      </div>
+      <RefundLines :lines="poCustomer.quotation.refund_lines" :total="poCustomer.quotation.refund_total"
+        title="Refund (volume PO)" compact class="mt-2.5 pt-2.5 border-slate-100 border-t" />
     </div>
 
     <div v-if="poCustomer.credit_position" class="px-4 py-3.5 border-slate-100 border-t sm:border-t-0 sm:border-l min-w-0">
@@ -112,9 +96,9 @@ import { RouterLink } from 'vue-router'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import { formatCurrency, formatDate, formatVolume } from '@/utils/format'
-import type { PoCustomerDetail, QuotationPriceTier, QuotationRefundDisplay } from '@/types'
-import { buildRefundDisplay } from '@/pages/Quotation/status'
+import RefundLines from '@/pages/Quotation/components/RefundLines.vue'
+import { formatCurrency, formatDate } from '@/utils/format'
+import type { PoCustomerDetail } from '@/types'
 import SegmentedBar from './SegmentedBar.vue'
 
 const props = defineProps<{
@@ -126,7 +110,6 @@ const emit = defineEmits<{
   (e: 'open-quotation-pdf'): void
 }>()
 
-const PRICE_TIER_LABELS: Record<QuotationPriceTier, string> = { tier_1: 'Tier I', tier_2: 'Tier II', tier_3: 'Tier III' }
 
 const columnCount = computed<number>(
   () => 1 + (props.poCustomer.quotation ? 1 : 0) + (props.poCustomer.credit_position ? 1 : 0),
@@ -158,6 +141,4 @@ const approvedByLine = computed<string | null>(() => {
   if (!approver) return null
   return [approver.name, approver.role].filter(Boolean).join(' · ')
 })
-
-const refund = computed<QuotationRefundDisplay | null>(() => buildRefundDisplay(props.poCustomer.quotation))
 </script>

@@ -48,7 +48,7 @@ export interface TransportTariffIndexSummary {
   areas_total: number;
 }
 
-export type DocumentType = 'qt' | 'so' | 'sa' | 'pot' | 'do' | 'po' | 'gr'
+export type DocumentType = 'qt' | 'so' | 'sa' | 'pot' | 'do' | 'sj' | 'po' | 'gr'
 
 export interface Cabang extends BranchListOption {
   is_active: boolean

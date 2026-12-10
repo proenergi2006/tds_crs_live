@@ -8,6 +8,21 @@
               <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
               Kembali
             </Button>
+
+            <Menu v-if="po && po.status !== 'cancelled' && pdfItems.length > 0">
+              <Menu.Button :as="Button" variant="white" title="Unduh PDF">
+                <Lucide icon="FileDown" class="mr-2 w-4 h-4" />
+                {{ po.number === null ? 'PDF draft' : 'Unduh PDF' }}
+                <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />
+              </Menu.Button>
+              <Menu.Items class="w-64" placement="bottom-end">
+                <Menu.Item v-for="item in pdfItems" :key="item.key" as="a" @click="openPdf(item.withPpn)">
+                  <Lucide icon="FileText" class="mr-2 w-4 h-4" />
+                  {{ item.label }}
+                </Menu.Item>
+              </Menu.Items>
+            </Menu>
+
             <ActionMenu v-if="po && hasActions" variant="labeled" button-variant="white" :actions="actionItems" title="Aksi" />
           </div>
         </template>
@@ -28,45 +43,6 @@
       </div>
 
       <template v-else>
-        <CardSection flush>
-          <InfoGrid :items="heroItems" :columns="heroColumns" flush>
-            <template #cell-status>
-              <PoTransporterStatusBadge :status="po.status" :label="po.status_label" />
-            </template>
-
-            <template #cell-customer>
-              <span class="block text-body-strong break-words">{{ po.delivery_plan.customer?.company_name || '-' }}</span>
-              <RouterLink v-if="canOpenPoCustomer"
-                :to="{ name: 'po-customers.show', params: { id: po.delivery_plan.po_customer.id } }"
-                class="block text-caption !text-primary hover:underline">
-                {{ po.delivery_plan.po_customer.customer_po_number }}
-              </RouterLink>
-              <span v-else class="block text-caption">{{ po.delivery_plan.po_customer.customer_po_number }}</span>
-            </template>
-
-            <template #cell-delivery-plan>
-              <RouterLink v-if="canOpenDeliveryPlan"
-                :to="{ name: 'delivery-plans.show', params: { id: po.delivery_plan.id } }"
-                class="block text-body-strong !text-primary hover:underline">
-                {{ po.delivery_plan.number }}
-              </RouterLink>
-              <span v-else class="block text-body-strong">{{ po.delivery_plan.number }}</span>
-            </template>
-          </InfoGrid>
-        </CardSection>
-
-        <Alert v-if="po.status === 'cancelled'" variant="soft-secondary" class="flex items-start gap-2">
-          <Lucide icon="XCircle" class="mt-0.5 w-4 h-4 shrink-0" />
-          <div class="flex flex-col gap-0.5">
-            <span class="text-body-strong">PO dibatalkan</span>
-            <span v-if="po.cancel_reason" class="whitespace-pre-line">{{ po.cancel_reason }}</span>
-            <span class="text-caption">
-              <template v-if="po.canceller">Oleh {{ po.canceller.name }}</template>
-              <template v-if="po.cancelled_at"> · {{ formatDate(po.cancelled_at) }}</template>
-            </span>
-          </div>
-        </Alert>
-
         <Alert v-if="po.warnings.length > 0" variant="soft-warning" class="flex items-start gap-2">
           <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
           <ul class="flex flex-col gap-0.5">
@@ -74,63 +50,55 @@
           </ul>
         </Alert>
 
-        <SidebarLayout width="narrow" sidebar-first-on-mobile sidebar-label="Tindakan" :show-sidebar="actionCard !== null">
+        <PoTransporterSummaryCard :po="po" :steps="progressSteps" :next="nextStep">
+          <Button v-if="readiness?.canIssue" :variant="readiness.issueReady ? 'primary' : 'outline-secondary'"
+            :disabled="acting !== null || !readiness.issueReady" @click="openIssueDialog">
+            <Lucide icon="Send" class="mr-2 w-4 h-4" />
+            Terbitkan
+          </Button>
+
+          <Button v-if="readiness?.focusUnscheduled && po.abilities.manage_transport_details" variant="outline-secondary"
+            @click="focusUnscheduledOrders">
+            <Lucide icon="CalendarClock" class="mr-2 w-4 h-4" />
+            Atur jadwal
+          </Button>
+
+          <Button v-if="readiness?.scheduleTab" variant="primary" :as="RouterLink"
+            :to="{ name: 'delivery-schedules.index', query: { tab: readiness.scheduleTab, search: po.number ?? undefined } }">
+            <Lucide icon="ExternalLink" class="mr-2 w-4 h-4" />
+            Buka Delivery Schedule
+          </Button>
+        </PoTransporterSummaryCard>
+
+        <SidebarLayout width="narrow" sidebar-label="Informasi PO">
           <template #default>
-            <CardSection title="Rute">
-              <PoTransporterRouteCard :groups="routeGroups" :destination="routeDestination" />
+            <PoTransporterReferenceCard :po="po" />
+
+            <CardSection v-if="po.status === 'cancelled'" title="Delivery Order">
+              <div class="flex flex-col items-center gap-1 py-6 text-center">
+                <Lucide icon="Unlink" class="w-6 h-6 text-slate-400" />
+                <p class="text-body-strong">Tidak ada DO di PO ini</p>
+                <p class="text-body !text-slate-500">
+                  DO dilepas saat pembatalan dan kembali tersedia di Delivery Plan {{ po.delivery_plan.number }}.
+                </p>
+              </div>
             </CardSection>
 
-            <PoTransporterDeliveryOrderStatusTable :lines="po.lines" :editable="po.abilities.manage_transport_details"
-              @edit-delivery-order="openDeliveryOrderDialog" />
+            <PoTransporterDeliveryOrderStatusTable v-else ref="deliveryOrderTable" v-model:selected-ids="selectedOrderIds"
+              v-model:tab="deliveryOrderTab" :lines="po.lines" :status="po.status" :editable="po.abilities.manage_transport_details"
+              @edit-delivery-order="openDeliveryOrderDialog" @bulk-schedule="openBulkScheduleDialog" />
 
-            <PoTransporterCostSummary :total-volume="totalVolume" :subtotal="po.subtotal"
-              :ppn-percent="ppnRateToPercent(po.ppn_rate)" :ppn-amount="po.ppn_amount" :total="po.total"
-              :rate-note="rateNote" />
-
-            <CardSection v-if="po.notes" title="Catatan">
+            <CardSection v-if="po.notes" title="Catatan PO">
               <p class="text-body whitespace-pre-line">{{ po.notes }}</p>
             </CardSection>
           </template>
 
           <template #sidebar>
-            <ActionCard v-if="actionCard" :variant="actionCard.variant" :icon="actionCard.icon"
-              :overline="actionCard.overline" :title="actionCard.title" :description="actionCard.description">
-              <ul class="flex flex-col gap-1">
-                <li v-for="item in actionCard.checklist" :key="item.key" class="flex items-center gap-1.5 text-caption">
-                  <Lucide :icon="CHECKLIST_ICON[item.state]" class="w-3.5 h-3.5 shrink-0"
-                    :class="item.state === 'done' ? 'text-success' : 'text-slate-300'" />
-                  {{ item.label }}
-                </li>
-              </ul>
+            <PoTransporterRouteCard :groups="routeGroups" :destination="routeDestination" />
 
-              <div v-if="actionCard.canIssue || actionCard.scheduleTab || pdfItems.length > 0"
-                class="flex flex-wrap items-center gap-2 pt-1">
-                <Button v-if="actionCard.canIssue" variant="primary" :disabled="acting !== null || !actionCard.issueReady" @click="openIssueDialog">
-                  <Lucide icon="Send" class="mr-2 w-4 h-4" />
-                  Terbitkan
-                </Button>
-
-                <Button v-if="actionCard.scheduleTab" variant="primary" :as="RouterLink"
-                  :to="{ name: 'delivery-schedules.index', query: { tab: actionCard.scheduleTab, search: po.number ?? undefined } }">
-                  <Lucide icon="ExternalLink" class="mr-2 w-4 h-4" />
-                  Buka Delivery Schedule
-                </Button>
-
-                <Menu v-if="pdfItems.length > 0">
-                  <Menu.Button :as="Button" variant="outline-primary" title="Unduh PDF">
-                    <Lucide icon="FileText" class="mr-2 w-4 h-4" />
-                    {{ po.number === null ? 'PDF Draft' : 'Unduh PDF' }}
-                    <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />
-                  </Menu.Button>
-                  <Menu.Items class="w-64" placement="bottom-end">
-                    <Menu.Item v-for="item in pdfItems" :key="item.key" as="a" @click="openPdf(item.withPpn)">
-                      <Lucide icon="FileText" class="mr-2 w-4 h-4" />
-                      {{ item.label }}
-                    </Menu.Item>
-                  </Menu.Items>
-                </Menu>
-              </div>
-            </ActionCard>
+            <PoTransporterCostSummary :total-volume="totalVolume" :subtotal="po.subtotal"
+              :ppn-percent="ppnRateToPercent(po.ppn_rate)" :ppn-amount="po.ppn_amount" :total="po.total"
+              :rate-label="tariffSummary.label" :rate-note="tariffSummary.note" :cancelled="po.status === 'cancelled'" />
           </template>
         </SidebarLayout>
       </template>
@@ -138,7 +106,11 @@
 
     <DeliveryOrderTransportDialog v-if="po" :open="deliveryOrderDialog.isOpen.value" :delivery-order="deliveryOrderDialog.deliveryOrder.value"
       :transport-type="deliveryOrderDialog.line.value?.transport_type ?? 'truck'" :transporter-id="po.transporter.id"
-      @close="deliveryOrderDialog.isOpen.value = false" @saved="load" />
+      schedule-only @close="deliveryOrderDialog.isOpen.value = false" @saved="load" />
+
+    <PoTransporterBulkScheduleDialog v-if="po" :open="bulkScheduleDialog.isOpen.value" :po-transporter-id="po.id"
+      :delivery-orders="bulkScheduleOrders" @close="bulkScheduleDialog.isOpen.value = false"
+      @saved="applyBulkSchedule" @stale="reloadAfterStaleSchedule" />
 
     <ConfirmDialog :open="issueDialog.isOpen.value" icon="Send" title="Terbitkan PO Transporter?"
       description="Nomor PO dibuat dan dokumen siap diunduh. PO yang sudah terbit tidak bisa diubah, hanya dibatalkan."
@@ -173,7 +145,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 
@@ -184,30 +156,40 @@ import { Menu } from '@/components/Base/Headless'
 import Lucide from '@/components/Base/Lucide'
 import ActionMenu from '@/components/SystemDesign/Data/ActionMenu.vue'
 import type { RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
+import type { StepItem } from '@/components/SystemDesign/Stepper/Stepper.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import ActionCard from '@/components/SystemDesign/Page/ActionCard.vue'
-import type { CardVariant } from '@/components/SystemDesign/Page/cardVariants'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import InfoGrid from '@/components/SystemDesign/Page/InfoGrid.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canViewDeliverySchedule } from '@/utils/delivery-schedule-access'
-import { formatCurrency, formatDate, formatDateTime, formatVolume, VOLUME_UNIT } from '@/utils/format'
+import { formatCurrency, formatDateTime, formatVolume, VOLUME_UNIT } from '@/utils/format'
 import { actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
 import { openPrivateFile } from '@/utils/privateFile'
-import { poCustomerViewPermissions } from '@/utils/quotation-brand'
-import type { ApiResponse, DeliveryScheduleTab, PoTransporterDetail, PoTransporterLine, PoTransporterTrip } from '@/types'
+import type {
+  ApiResponse,
+  DeliveryScheduleTab,
+  PoTransporterDeliveryOrderRow,
+  PoTransporterDetail,
+  PoTransporterLine,
+  PoTransporterDeliveryOrderTab,
+  PoTransporterNextStep,
+  PoTransporterRouteDestination,
+  PoTransporterRouteGroup,
+  PoTransporterTrip,
+} from '@/types'
 
 import DeliveryOrderTransportDialog from './components/DeliveryOrderTransportDialog.vue'
+import PoTransporterBulkScheduleDialog from './components/PoTransporterBulkScheduleDialog.vue'
 import PoTransporterCostSummary from './components/PoTransporterCostSummary.vue'
 import PoTransporterDeliveryOrderStatusTable from './components/PoTransporterDeliveryOrderStatusTable.vue'
+import PoTransporterReferenceCard from './components/PoTransporterReferenceCard.vue'
 import PoTransporterRouteCard from './components/PoTransporterRouteCard.vue'
-import PoTransporterStatusBadge from './components/PoTransporterStatusBadge.vue'
+import PoTransporterSummaryCard from './components/PoTransporterSummaryCard.vue'
+import { isFullyScheduled } from './deliveryOrderSchedule'
 import { ppnRateToPercent } from './payload'
-import { transportTypeLabel } from './transportType'
 
 type ActingName = 'issue' | 'cancel' | 'delete'
 
@@ -217,21 +199,12 @@ interface PdfItem {
   withPpn: boolean
 }
 
-interface ChecklistItem {
-  key: string
-  label: string
-  state: 'done' | 'todo'
-}
-
-interface ActionCardState {
-  variant: CardVariant
-  icon: string
-  overline: string
+interface ReadinessState {
   title: string
   description: string
-  checklist: ChecklistItem[]
   canIssue: boolean
-  issueReady?: boolean
+  issueReady: boolean
+  focusUnscheduled: boolean
   scheduleTab: DeliveryScheduleTab | null
 }
 
@@ -242,11 +215,6 @@ const { success, error: notifyError } = useNotification()
 
 const PAGE_TITLE = 'Detail PO Transporter'
 const REASON_MAX_LENGTH = 1000
-
-const CHECKLIST_ICON = {
-  done: 'CheckCircle2',
-  todo: 'Circle',
-} as const
 
 const poId = computed(() => Number(route.params.id))
 
@@ -276,11 +244,18 @@ const deliveryOrderDialog = {
   deliveryOrder: ref<PoTransporterTrip | null>(null),
 }
 
-const canOpenDeliveryPlan = computed(() => auth.can('logistik.delivery-plan.view'))
+const bulkScheduleDialog = {
+  isOpen: ref(false),
+  deliveryOrderIds: ref<number[]>([]),
+}
+
+const selectedOrderIds = ref<number[]>([])
+
+const deliveryOrderTab = ref<PoTransporterDeliveryOrderTab>('all')
+
+const deliveryOrderTable = ref<{ $el: HTMLElement } | null>(null)
 
 const canOpenDeliverySchedule = computed(() => canViewDeliverySchedule(auth.can))
-
-const canOpenPoCustomer = computed(() => poCustomerViewPermissions().some(permission => auth.can(permission)))
 
 const cancelReasonTooLong = computed(() => cancelDialog.reason.value.trim().length > REASON_MAX_LENGTH)
 
@@ -288,7 +263,10 @@ const actionItems = computed<RowAction[]>(() => {
   const current = po.value
   if (!current) return []
 
+  if (current.status === 'cancelled') return []
+
   const busy = acting.value !== null
+  const cancelBlockedByDeparture = current.status === 'issued' && departedCount.value > 0 && auth.can("po-transporter.manage")
 
   return [
     {
@@ -302,15 +280,17 @@ const actionItems = computed<RowAction[]>(() => {
     {
       key: 'cancel',
       label: 'Batalkan',
+      hint: cancelBlockedByDeparture ? `Tidak bisa: ${departedCount.value} DO sudah berangkat` : 'Wajib isi alasan',
       icon: 'XCircle',
-      visible: current.abilities.cancel,
+      visible: current.abilities.cancel || cancelBlockedByDeparture,
       danger: true,
-      disabled: busy,
+      disabled: busy || !current.abilities.cancel,
       onClick: openCancelDialog,
     },
     {
       key: 'delete',
       label: 'Hapus',
+      hint: 'DO dilepas, tidak ikut terhapus',
       icon: 'Trash2',
       visible: current.abilities.delete,
       danger: true,
@@ -334,49 +314,9 @@ const pdfItems = computed<PdfItem[]>(() => {
   ]
 })
 
-const heroItems = computed(() => {
-  const current = po.value
-  if (!current) return []
-
-  const items: { key: string; label: string; value?: string | null; caption?: string | null }[] = []
-
-  if (current.number) {
-    items.push({
-      key: 'po-number',
-      label: 'Nomor PO',
-      value: current.number,
-      caption:
-        current.issuer && current.issued_at
-          ? `Diterbitkan oleh ${current.issuer.name} · ${formatDateTime(current.issued_at)}`
-          : null,
-    })
-  }
-
-  items.push(
-    { key: 'status', label: 'Status' },
-    { key: 'transporter', label: 'Transportir', value: current.transporter.name ?? '-' },
-    { key: 'transport-type', label: 'Moda', value: transportTypeLabel(current.transport_type) },
-    { key: 'customer', label: 'Customer' },
-    { key: 'delivery-plan', label: 'Delivery Plan' },
-    {
-      key: 'planned-date',
-      label: 'Tanggal kirim',
-      value: current.delivery_plan.planned_date ? formatDate(current.delivery_plan.planned_date) : 'Belum dijadwalkan',
-    },
-  )
-
-  return items
-})
-
-const heroColumns = computed(() =>
-  heroItems.value.length > 6 ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
-)
-
 const deliveryOrders = computed(() => (po.value?.lines ?? []).flatMap(line => line.trips))
 
-const scheduledCount = computed(
-  () => deliveryOrders.value.filter(deliveryOrder => deliveryOrder.estimated_loading_at && deliveryOrder.estimated_arrival_at).length,
-)
+const scheduledCount = computed(() => deliveryOrders.value.filter(isFullyScheduled).length)
 
 const allocatedCount = computed(
   () => deliveryOrders.value.filter(deliveryOrder => deliveryOrder.status !== 'planned' && deliveryOrder.status !== 'rejected').length,
@@ -388,113 +328,165 @@ const departedCount = computed(
   () => deliveryOrders.value.filter(deliveryOrder => deliveryOrder.status === 'in_transit' || deliveryOrder.status === 'delivered').length,
 )
 
-const actionCard = computed<ActionCardState | null>(() => {
+const readiness = computed<ReadinessState | null>(() => {
   const current = po.value
   if (!current || current.status === 'cancelled') return null
 
   const total = deliveryOrders.value.length
-  const scheduleItem: ChecklistItem = {
-    key: 'schedule',
-    label: `Jadwal muat & tiba ${scheduledCount.value} dari ${total}`,
-    state: total > 0 && scheduledCount.value === total ? 'done' : 'todo',
-  }
 
   if (current.status === 'draft') {
-    const checklist: ChecklistItem[] = [
-      { key: 'delivery-orders', label: `Delivery Order (${total})`, state: total > 0 ? 'done' : 'todo' },
-      {
-        key: 'allocation',
-        label: `Alokasi stok ${allocatedCount.value} dari ${total}`,
-        state: total > 0 && allocatedCount.value === total ? 'done' : 'todo',
-      },
-      scheduleItem,
-    ]
-
     if (current.abilities.issue) {
+      const isComplete = total > 0 && allocatedCount.value === total && scheduledCount.value === total
+      const unscheduled = total - scheduledCount.value
+      const unallocated = total - allocatedCount.value
+
+      if (!isComplete && total > 0 && unscheduled > 0) {
+        return {
+          title: `${unscheduled} dari ${total} DO belum punya jadwal`,
+          description: [
+            'Lengkapi jadwal muat dan bongkar sebelum PO bisa diterbitkan.',
+            unallocated > 0 ? `${unallocated} dari ${total} DO belum mendapat alokasi stok.` : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+          canIssue: true,
+          issueReady: false,
+          focusUnscheduled: true,
+          scheduleTab: null,
+        }
+      }
+
       return {
-        variant: 'soft-primary',
-        icon: 'Send',
-        overline: 'Perlu tindakan Anda',
-        title: 'Terbitkan PO Transporter',
-        description: 'Nomor PO dibuat dan PDF bisa diunduh. Setelah terbit, PO tidak bisa diubah lagi.',
-        checklist,
+        title: isComplete ? 'Siap diterbitkan' : 'Belum bisa diterbitkan',
+        description: isComplete ? 'Nomor PO dibuat dan PDF bisa diunduh. Setelah terbit, PO tidak bisa diubah lagi.' : draftBlockerText(total),
         canIssue: true,
-        issueReady: checklist.every(item => item.state === 'done'),
+        issueReady: isComplete,
+        focusUnscheduled: false,
         scheduleTab: null,
       }
     }
 
     return {
-      variant: 'soft-secondary',
-      icon: 'Clock',
-      overline: 'Menunggu pihak lain',
       title: allocatedCount.value < total ? 'Menunggu Procurement mengalokasikan stok' : 'Menunggu PO Transporter diterbitkan',
-      description: '',
-      checklist,
+      description: 'Menunggu pihak lain.',
       canIssue: false,
+      issueReady: false,
+      focusUnscheduled: false,
       scheduleTab: null,
     }
   }
 
-  const checklist: ChecklistItem[] = [
-    {
-      key: 'issued',
-      label: current.issued_at ? `Terbit ${formatDate(current.issued_at)}` : 'Terbit',
-      state: 'done',
-    },
-    scheduleItem,
-    { key: 'departed', label: `Berangkat ${departedCount.value} dari ${total}`, state: total > 0 && departedCount.value === total ? 'done' : 'todo' },
-  ]
-
   if (current.status === 'issued' && readyCount.value > 0) {
     return {
-      variant: 'soft-primary',
-      icon: 'Truck',
-      overline: 'Perlu tindakan Anda',
       title: `${readyCount.value} Delivery Order siap diberangkatkan`,
-      description: 'Kirim PDF ke transportir, lalu catat keberangkatan di Delivery Schedule saat muat selesai.',
-      checklist,
+      description: 'Catat keberangkatan di Delivery Schedule.',
       canIssue: false,
+      issueReady: false,
+      focusUnscheduled: false,
       scheduleTab: canOpenDeliverySchedule.value ? 'ready' : null,
     }
   }
 
   return {
-    variant: 'soft-secondary',
-    icon: 'Truck',
-    overline: 'Status',
     title: total > 0 && departedCount.value === total ? 'Semua Delivery Order sudah berangkat' : 'Menunggu Delivery Order siap diberangkatkan',
     description: '',
-    checklist,
     canIssue: false,
+    issueReady: false,
+    focusUnscheduled: false,
     scheduleTab: canOpenDeliverySchedule.value ? 'all' : null,
   }
 })
 
+const nextStep = computed<PoTransporterNextStep>(() => {
+  const current = po.value
+
+  if (current?.status === 'cancelled') {
+    const actor = current.canceller ? `oleh ${current.canceller.name}` : ''
+    const moment = current.cancelled_at ? `· ${formatDateTime(current.cancelled_at)}` : ''
+    const reason = current.cancel_reason ? `Alasan: ${current.cancel_reason}\n` : ''
+
+    return {
+      title: ['Dibatalkan', actor, moment].filter(Boolean).join(' '),
+      description: `${reason}DO sudah dilepas dari PO ini.`,
+      tone: 'danger',
+    }
+  }
+
+  const state = readiness.value
+
+  return {
+    title: state?.title ?? '',
+    description: state?.description ?? '',
+    tone: state?.canIssue && !state.issueReady ? 'warn' : 'normal',
+  }
+})
+
+const progressSteps = computed<StepItem[]>(() => {
+  const current = po.value
+  if (!current) return []
+
+  const total = deliveryOrders.value.length
+  const isDraft = current.status === 'draft'
+  const isIssued = !isDraft && current.status !== 'cancelled'
+  const allScheduled = total > 0 && scheduledCount.value === total
+  const allDeparted = total > 0 && departedCount.value === total
+
+  if (current.status === 'cancelled') {
+    return [
+      { title: 'Jadwal', status: 'completed' },
+      { title: 'Terbit', description: 'Dibatalkan', status: 'rejected' },
+      { title: 'Berangkat', description: '—', status: 'pending' },
+    ]
+  }
+
+  const issueReady = readiness.value?.issueReady === true
+  const stages = [
+    { title: 'Jadwal', done: allScheduled, description: `${scheduledCount.value} dari ${total} DO` },
+    {
+      title: 'Terbit',
+      done: isIssued,
+      description: current.issued_at ? formatDateTime(current.issued_at) : issueReady ? 'Siap' : '—',
+    },
+    { title: 'Berangkat', done: allDeparted, description: isIssued ? `${departedCount.value} dari ${total} DO` : '—' },
+  ]
+
+  const nowIndex = stages.findIndex(stage => !stage.done)
+
+  return stages.map((stage, index) => ({
+    title: stage.title,
+    description: stage.description,
+    status: stage.done ? 'completed' : index === nowIndex ? 'active' : 'pending',
+  }))
+})
+
+const bulkScheduleOrders = computed(() =>
+  deliveryOrders.value.filter(deliveryOrder => bulkScheduleDialog.deliveryOrderIds.value.includes(deliveryOrder.id)),
+)
+
 const totalVolume = computed<number>(() => (po.value?.lines ?? []).reduce((sum, line) => sum + line.volume, 0))
 
-const rateNote = computed<string | null>(() => {
+const tariffSummary = computed<{ label: string | null; note: string | null }>(() => {
   const lines = po.value?.lines ?? []
-  if (lines.length === 0 || lines.some(line => line.transport_tariff === null)) return null
+  if (lines.length === 0) return { label: null, note: null }
 
   const tariffKeys = new Set(
     lines.map(line => `${line.rate}|${line.transport_tariff?.transport_area ?? ''}|${line.transport_tariff?.volume_class ?? ''}`),
   )
 
-  if (tariffKeys.size > 1) return `${tariffKeys.size} tarif berbeda`
+  if (tariffKeys.size > 1) return { label: `${tariffKeys.size} tarif berbeda`, note: null }
 
   const [first] = lines
   const tariff = first.transport_tariff
-  const parts = [`${formatVolume(totalVolume.value)} × ${formatCurrency(first.rate)}/${VOLUME_UNIT}`]
+  const noteParts: string[] = []
 
-  if (tariff?.transport_area) parts.push(tariff.transport_area)
-  if (tariff && tariff.volume_class !== null) parts.push(`Kelas ${formatVolume(tariff.volume_class)}`)
+  if (tariff?.transport_area) noteParts.push(tariff.transport_area)
+  if (tariff && tariff.volume_class !== null) noteParts.push(`Kelas ${formatVolume(tariff.volume_class)}`)
 
-  return parts.join(' · ')
+  return { label: `${formatCurrency(first.rate)} / ${VOLUME_UNIT}`, note: noteParts.join(' · ') || null }
 })
 
-const routeGroups = computed(() => {
-  const groups = new Map<string | number, { key: string | number; supplier: string; address?: string | null; orderCount: number; volume: number }>()
+const routeGroups = computed<PoTransporterRouteGroup[]>(() => {
+  const groups = new Map<string | number, PoTransporterRouteGroup>()
 
   for (const deliveryOrder of deliveryOrders.value) {
     const key = deliveryOrder.supplier?.id ?? 'unallocated'
@@ -517,10 +509,9 @@ const routeGroups = computed(() => {
   })
 })
 
-const routeDestination = computed(() => ({
+const routeDestination = computed<PoTransporterRouteDestination>(() => ({
   siteName: po.value?.delivery_plan.lcr?.site_name ?? null,
   address: po.value?.delivery_plan.lcr?.address ?? null,
-  customer: po.value?.delivery_plan.customer?.company_name ?? null,
 }))
 
 onMounted(load)
@@ -664,10 +655,25 @@ function openPdf(withPpn: boolean): void {
   void openPrivateFile(`/api/po-transporters/${po.value.id}/pdf?with_ppn=${withPpn ? '1' : '0'}`, 'Menyiapkan dokumen PDF...')
 }
 
-function openDeliveryOrderDialog(payload: { line: PoTransporterLine; deliveryOrder: PoTransporterTrip }): void {
+function openDeliveryOrderDialog(payload: PoTransporterDeliveryOrderRow): void {
   deliveryOrderDialog.line.value = payload.line
   deliveryOrderDialog.deliveryOrder.value = payload.deliveryOrder
   deliveryOrderDialog.isOpen.value = true
+}
+
+function openBulkScheduleDialog(deliveryOrderIds: number[]): void {
+  bulkScheduleDialog.deliveryOrderIds.value = [...deliveryOrderIds]
+  bulkScheduleDialog.isOpen.value = true
+}
+
+function applyBulkSchedule(detail: PoTransporterDetail): void {
+  po.value = detail
+  selectedOrderIds.value = []
+}
+
+function reloadAfterStaleSchedule(): void {
+  selectedOrderIds.value = []
+  void load()
 }
 
 function goToEdit(): void {
@@ -676,7 +682,28 @@ function goToEdit(): void {
   void router.push({ name: 'po-transporters.edit', params: { id: po.value.id } })
 }
 
+async function focusUnscheduledOrders(): Promise<void> {
+  deliveryOrderTab.value = 'unscheduled'
+  selectedOrderIds.value = []
+  await nextTick()
+  deliveryOrderTable.value?.$el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 function goBack(): void {
   router.push({ name: 'po-transporters.index' })
+}
+
+function draftBlockerText(total: number): string {
+  if (total === 0) return 'Belum ada Delivery Order.'
+
+  const unscheduled = total - scheduledCount.value
+  const unallocated = total - allocatedCount.value
+
+  return [
+    unscheduled > 0 ? `${unscheduled} dari ${total} DO belum punya jadwal muat & bongkar.` : '',
+    unallocated > 0 ? `${unallocated} dari ${total} DO belum mendapat alokasi stok.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 </script>

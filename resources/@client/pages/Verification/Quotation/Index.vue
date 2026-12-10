@@ -1,22 +1,18 @@
 <template>
   <div class="page-content-wrapper">
-    <div class="intro-y flex flex-col gap-4">
-      <PageHeader variant="index" :title="QUOTATION_VERIFICATION_INDEX.title" :description="QUOTATION_VERIFICATION_INDEX.description" />
+    <div class="flex flex-col gap-4 intro-y">
+      <PageHeader variant="index" :title="QUOTATION_VERIFICATION_INDEX.title"
+        :description="QUOTATION_VERIFICATION_INDEX.description" />
 
-      <div v-if="showTierFilter" class="inline-flex w-fit gap-1 rounded-lg border border-slate-200 bg-white p-1">
-        <button v-for="f in PRICE_TIER_FILTERS" :key="f.value ?? 'all'" type="button"
-          class="rounded-md px-3 py-1.5 text-sm font-medium transition"
-          :class="priceTier === f.value ? 'bg-theme-1 text-white' : 'text-slate-600 hover:bg-slate-100'"
-          @click="selectPriceTier(f.value)">
-          {{ f.label }}
-        </button>
-      </div>
-
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-        min-width="1400px" :empty="quotations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1290px"
+        :empty="quotations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
         :empty-description="emptyDescription" @page-change="goToPage">
+        <template #tabs>
+          <DataListTabs v-model="scope" :tabs="SCOPE_TABS" />
+        </template>
+
         <template v-if="showBrandFilter" #filters>
           <div class="space-y-4 p-1">
             <div>
@@ -41,60 +37,59 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
-          <Table.Th class="w-60">Nomor Penawaran</Table.Th>
+          <Table.Th class="w-14 text-center">No</Table.Th>
+          <Table.Th class="w-64">Nomor Penawaran</Table.Th>
           <Table.Th>Customer</Table.Th>
-          <Table.Th class="w-28">Cabang</Table.Th>
-          <Table.Th class="w-80 text-center">Masa Berlaku</Table.Th>
-          <Table.Th class="w-56 text-center">Status</Table.Th>
-          <Table.Th class="w-28 text-center">Tier</Table.Th>
-          <Table.Th class="w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="w-48">Marketing</Table.Th>
+          <Table.Th class="w-64">Tanggal</Table.Th>
+          <Table.Th class="w-48 text-center">Status</Table.Th>
+          <Table.Th class="w-44 text-center">Verifikator</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
-          <Table.Tr v-for="(pen, idx) in quotations" :key="pen.id" class="transition hover:bg-slate-50">
+          <Table.Tr v-for="(pen, idx) in quotations" :key="pen.id" class="group hover:bg-slate-50 transition">
             <Table.Td class="text-center">
               {{ (currentPage - 1) * perPage + idx + 1 }}.
             </Table.Td>
 
-            <Table.Td>
-              <div class="text-body-strong">{{ pen.nomor_penawaran || '-' }}</div>
+            <Table.Td class="whitespace-nowrap">
+              <div class="font-mono text-body-strong">{{ pen.nomor_penawaran || '-' }}</div>
             </Table.Td>
 
-            <Table.Td>
-              <div class="text-body-strong">
-                <span class="line-clamp-2" :title="pen.customer?.company_name || '-'">{{ pen.customer?.company_name || '-' }}</span>
+            <Table.Td class="text-body">
+              <span class="line-clamp-2" :title="pen.customer?.company_name || '-'">{{ pen.customer?.company_name || '-' }}</span>
+            </Table.Td>
+
+            <Table.Td class="text-body">
+              <span class="line-clamp-2" :title="pen.marketing?.name || '-'">{{ pen.marketing?.name || '-' }}</span>
+            </Table.Td>
+
+            <Table.Td class="whitespace-nowrap">
+              <div class="text-caption text-slate-500">Dibuat: {{ formatDate(pen.created_at) }}</div>
+              <div class="text-caption text-slate-500">Berlaku hingga: {{ formatDate(pen.sampai_dengan) }}</div>
+            </Table.Td>
+
+            <Table.Td class="text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <Badge :variant="quotationDisplayStatusBadgeVariant(pen.display_status)" size="sm" class="whitespace-nowrap">
+                  {{ pen.display_status_label }}
+                </Badge>
+                <Badge v-if="pen.period_status === 'expired'" :variant="QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT" size="sm"
+                  class="whitespace-nowrap">
+                  {{ QUOTATION_PERIOD_EXPIRED_LABEL }}
+                </Badge>
               </div>
             </Table.Td>
 
-            <Table.Td>
-              <div class="text-slate-600">
-                <span class="line-clamp-2" :title="pen.branch?.nama_cabang || '-'">{{ pen.branch?.nama_cabang || '-' }}</span>
-              </div>
-            </Table.Td>
-
-            <Table.Td>
-              <div class="whitespace-nowrap text-slate-600">{{ formatDate(pen.masa_berlaku) }} s/d
-                {{ formatDate(pen.sampai_dengan) }}</div>
-            </Table.Td>
-
             <Table.Td class="text-center">
-              <span class="text-form-label inline-flex items-center rounded-full px-3 py-1"
-                :class="quotationDisplayStatusBadgeClass(pen.display_status)">
-                {{ pen.display_status_label }}
-              </span>
+              <span v-if="pen.display_status === 'waiting_verification'" class="text-body">{{ pen.verifier_role || '-' }}</span>
+              <span v-else class="text-slate-400">-</span>
             </Table.Td>
 
-            <Table.Td class="text-center">
-              <span v-if="pen.price_tier" class="text-form-label inline-flex items-center rounded-full px-3 py-1"
-                :class="priceTierBadgeClass(pen.price_tier)">
-                {{ priceTierLabel(pen.price_tier) }}
-              </span>
-              <span v-else>-</span>
-            </Table.Td>
-
-            <Table.Td class="text-center">
-              <RowActions :primary="{ label: 'Detail', icon: 'Eye', to: { name: QUOTATION_VERIFICATION_INDEX.detailRouteName, params: { id: pen.id } } }" />
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-36 text-center">
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: QUOTATION_VERIFICATION_INDEX.detailRouteName, params: { id: pen.id } } }" />
             </Table.Td>
           </Table.Tr>
         </template>
@@ -110,7 +105,9 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -118,15 +115,19 @@ import { useNotification } from '@/components/SystemDesign/Notification/useNotif
 import { useAuthStore } from '@/stores/auth'
 import { createResourceApi } from '@/utils/resourceApi.js'
 import {
-  priceTierBadgeClass,
-  priceTierLabel,
-  quotationDisplayStatusBadgeClass,
+  QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT,
+  QUOTATION_PERIOD_EXPIRED_LABEL,
+  quotationDisplayStatusBadgeVariant,
 } from '@/pages/Quotation/status'
 import { formatDate } from '@/utils/format'
 import { QUOTATION_BRAND_FILTER_OPTIONS, verifiableBrands } from '@/utils/quotation-brand'
-import type { ApiPaginatedResponse, QuotationBrand, QuotationPriceTier, QuotationQueueRow } from '@/types'
+import type { ApiPaginatedResponse, QuotationBrand, QuotationQueueRow } from '@/types'
 
-import { PRICE_TIER_FILTERS, QUOTATION_VERIFICATION_INDEX } from './config'
+import { QUOTATION_VERIFICATION_INDEX } from './config'
+
+type QueueScope = 'awaiting' | 'all'
+
+const ADMINISTRATOR_ROLE_ID = 1
 
 const auth = useAuthStore()
 const { error } = useNotification()
@@ -138,20 +139,23 @@ const currentPage = ref(1)
 const totalPages = ref(1)
 const totalRecords = ref(0)
 const loading = ref(false)
-const priceTier = ref<QuotationPriceTier | null>(null)
 const filterBrand = ref<QuotationBrand | ''>('')
+const scope = ref<QueueScope>(auth.hasRole(ADMINISTRATOR_ROLE_ID) ? 'all' : 'awaiting')
 
-const showTierFilter = computed(() => auth.hasRole(1))
+const SCOPE_TABS: { value: QueueScope; label: string }[] = [
+  { value: 'awaiting', label: 'Perlu keputusan saya' },
+  { value: 'all', label: 'Semua' },
+]
+
 const showBrandFilter = computed(() => verifiableBrands(auth.can).length > 1)
 const activeFilterCount = computed(() => (filterBrand.value ? 1 : 0))
-const emptyDescription = computed(() =>
-  filterBrand.value
-    ? 'Tidak ada penawaran untuk filter ini.'
-    : 'Belum ada penawaran yang sesuai dengan filter pencarian.',
-)
+const emptyDescription = computed(() => {
+  if (filterBrand.value) return 'Tidak ada penawaran untuk filter ini.'
+  if (scope.value === 'awaiting') return 'Tidak ada penawaran yang menunggu keputusan Anda.'
+  return 'Belum ada penawaran yang sesuai dengan filter pencarian.'
+})
 
-watch(priceTier, () => fetchData(1))
-watch(filterBrand, () => fetchData(1))
+watch([filterBrand, scope], () => fetchData(1))
 watch(searchQuery, debounce(() => fetchData(1), 300))
 watch(perPage, () => fetchData(1))
 
@@ -166,8 +170,8 @@ async function fetchData(page = 1) {
       page,
       per_page: perPage.value,
       search: searchQuery.value || undefined,
-      price_tier: priceTier.value ?? undefined,
       brand: filterBrand.value || undefined,
+      scope: scope.value,
     })
 
     quotations.value = data.data ?? []
@@ -179,10 +183,6 @@ async function fetchData(page = 1) {
   } finally {
     loading.value = false
   }
-}
-
-function selectPriceTier(value: QuotationPriceTier | null) {
-  priceTier.value = value
 }
 
 function resetFilters() {

@@ -1,8 +1,8 @@
 ﻿<template>
   <FormPage :title="isEdit ? 'Edit Quotation' : 'Tambah Quotation'"
     description="Susun harga produk, pengiriman, dan ketentuan penawaran untuk customer." size="full" layout="sidebar"
-    surface="plain" :show-footer="false" :loading="loading" :disable-submit="isEditingExpiredPeriod"
-    @submit="submitForm">
+    sidebar-width="narrow" surface="plain" :show-footer="false" :loading="loading"
+    :disable-submit="isEditingExpiredPeriod" @submit="submitForm">
     <template #action>
       <Button type="button" variant="white" class="inline-flex items-center gap-2" @click="goBack">
         <Lucide icon="ArrowLeft" class="w-4 h-4" />
@@ -10,7 +10,7 @@
       </Button>
     </template>
 
-    <template v-if="isEdit || clonedFromNomor" #header>
+    <template v-if="(isEdit && (isEditingExpiredPeriod || isLegacyDraft)) || clonedFromNomor" #header>
       <Alert v-if="isEdit && isEditingExpiredPeriod" variant="soft-danger"
         class="flex flex-wrap justify-between items-center gap-3 !px-4 !py-3">
         <span class="text-body leading-5">
@@ -29,21 +29,34 @@
       </Alert>
       <Alert v-else-if="clonedFromNomor" variant="soft-primary" class="flex items-start gap-2 !px-4 !py-3">
         <span class="text-body leading-5">
-          Data ini disalin dari penawaran <b>{{ clonedFromNomor }}</b> (periode harganya sudah tidak aktif).
+          Data ini disalin dari penawaran <b class="font-mono">{{ clonedFromNomor }}</b> (periode harganya sudah tidak
+          aktif).
           Nomor baru akan diberikan saat disimpan, dan item produk sudah dicocokkan ke periode harga yang
           sedang aktif. Periksa kembali sebelum disimpan.
         </span>
       </Alert>
     </template>
 
-    <CardSection title="Penawaran" description="Customer, source harga dan informasi penerima">
+    <CardSection id="section-info" class="scroll-mt-4" title="Informasi penawaran"
+      description="Customer, cabang, periode harga dan informasi penerima">
       <div class="gap-4 grid grid-cols-12">
         <div class="col-span-12 md:col-span-5">
 
           <div class="space-y-3">
-            <DocumentNumberField label="Nomor Penawaran" :value="isEdit ? form.nomor_penawaran : null"
-              :pattern="numberPattern" :loading="numberPatternLoading"
-              :hint="isEdit ? '' : 'Nomor final diberikan saat disimpan'" />
+            <div>
+              <FormLabel>Cabang
+                <RequiredAsterisk />
+              </FormLabel>
+              <FormSelect v-model="branchSelection" class="w-full" :class="inputClass('branch_id')"
+                :disabled="!itemsEditable">
+                <option value="" disabled>Pilih cabang…</option>
+                <option v-for="c in sourceBranchOptions" :key="c.id_cabang" :value="c.id_cabang">
+                  {{ c.nama_cabang }}
+                </option>
+              </FormSelect>
+              <small v-if="fieldError('branch_id') || serverError('branch_id')" class="block input-error-text">{{
+                fieldError('branch_id') || serverError('branch_id') }}</small>
+            </div>
 
             <div>
               <FormLabel>Periode Harga
@@ -63,7 +76,7 @@
                 {{ selectedPeriodLabel }}
               </div>
 
-              <div v-else class="bg-amber-50 px-3 py-2 border border-amber-200 rounded-md !text-amber-700 text-body">
+              <div v-else class="bg-warning/10 px-3 py-2 border border-warning/30 rounded-md !text-warning text-body">
                 Belum ada periode harga aktif — hubungi Procurement.
               </div>
 
@@ -123,8 +136,7 @@
                     </option>
                   </TomSelect>
                 </div>
-                <Button type="button" size="sm"
-                  :variant="customerContacts.length === 0 ? 'primary' : 'outline-primary'"
+                <Button type="button" size="sm" :variant="customerContacts.length === 0 ? 'primary' : 'outline-primary'"
                   class="inline-flex items-center gap-2" :disabled="!form.customer_id || customerContactsLoading"
                   @click="openNewContactForm">
                   <Lucide icon="PlusCircle" class="w-4 h-4" />
@@ -143,53 +155,192 @@
       </div>
     </CardSection>
 
-    <CardSection title="Produk & Pengiriman"
-      description="Produk dipilih, pengiriman dan transport, serta harga produk">
-      <div class="flex items-center gap-2 mb-3">
-        <span
-          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">1</span>
-        <h4 class="text-card-title">Produk dipilih</h4>
-      </div>
-      <div
-        class="flex sm:flex-row flex-col justify-between sm:items-center gap-3 mb-4 p-4 border border-slate-200 rounded-xl">
-        <div class="flex-1 min-w-0">
-          <dl class="gap-4 grid grid-cols-1 sm:grid-cols-3">
-            <div class="min-w-0">
-              <dt class="text-form-label">Total produk & volume</dt>
-              <dd class="mt-0.5 text-body-strong">
-                <template v-if="itemsSummary.count">{{ itemsSummary.count }} produk · {{
-                  formatVolume(itemsSummary.volume) }}</template>
-                <template v-else>Belum ada produk</template>
-              </dd>
-            </div>
-            <div class="min-w-0">
-              <dt class="text-form-label">Basis produk jual</dt>
-              <dd class="mt-0.5 text-body-strong">{{ itemsSummary.basisLabel ?? '-' }}</dd>
-            </div>
-            <div class="min-w-0">
-              <dt class="text-form-label">Source</dt>
-              <dd class="mt-0.5 text-body-strong">{{ itemsSummary.sourceLabel ?? '-' }}</dd>
-            </div>
-          </dl>
-          <small v-if="itemsBasis === 'mixed'" class="block mt-2 input-error-text">
-            Produk loco dan franco tidak boleh dalam satu penawaran.
-          </small>
-          <small v-else-if="itemsBasis === 'missing'" class="block mt-2 input-error-text">
-            Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
-          </small>
-        </div>
+    <CardSection id="section-product" class="scroll-mt-4" title="Produk dan harga">
+      <template #action>
         <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2 whitespace-nowrap"
           @click="openItemsModal">
           <Lucide icon="Plus" class="w-4 h-4" />
           Atur Produk
         </Button>
-      </div>
+      </template>
 
-      <div class="flex items-center gap-2 mt-4 mb-3 pt-4 border-t border-slate-200">
-        <span
-          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">2</span>
-        <h4 class="text-card-title">Pengiriman & transport</h4>
+      <div class="flex flex-col gap-4">
+        <small v-if="hasOtherBranchItems" class="block input-error-text">
+          Sebagian produk memakai harga cabang lain. Pilih ulang lewat Atur Produk.
+        </small>
+
+        <div class="flex flex-col gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-md">
+          <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+            <div class="min-w-0">
+              <div class="text-form-label">Tarif transport</div>
+              <p v-if="itemsBasis === null" class="mt-0.5 text-caption">Pilih produk dulu.</p>
+              <p v-else-if="itemsBasis === 'mixed'" class="mt-0.5 text-caption text-danger">
+                Produk loco dan franco tidak boleh dalam satu penawaran.
+              </p>
+              <p v-else-if="itemsBasis === 'missing'" class="mt-0.5 text-caption text-danger">
+                Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
+              </p>
+              <p v-else-if="itemsBasis === 'franco'" class="mt-0.5 text-body">
+                Basis franco, harga transport mengikuti harga produk
+              </p>
+              <p v-else-if="form.transport_mode === 'pickup'" class="mt-0.5 text-body">Tanpa biaya transport</p>
+            </div>
+
+            <Button v-if="itemsBasis === 'loco'" type="button" variant="outline-primary"
+              class="inline-flex items-center gap-2 bg-white whitespace-nowrap" @click="transportPanelOpen = true">
+              <Lucide icon="Truck" class="w-4 h-4" />
+              Atur transport
+            </Button>
+          </div>
+
+          <template v-if="itemsBasis === 'loco' && form.transport_mode !== 'pickup'">
+            <ul v-if="form.transport_mode === 'tariff' && checkedLegTypes.length" class="flex flex-col gap-2">
+              <li v-for="type in checkedLegTypes" :key="type"
+                class="items-center gap-x-4 gap-y-1 grid grid-cols-[auto_minmax(0,1fr)_auto] bg-white px-3 py-2.5 border border-slate-200 rounded-md">
+                <span
+                  class="inline-flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded text-caption text-slate-700">
+                  <Lucide :icon="type === 'VESSEL' ? 'Ship' : 'Truck'" class="w-3.5 h-3.5" />
+                  {{ transportLegLabel(type) }}
+                </span>
+
+                <div class="min-w-0">
+                  <template v-if="legTariff(type)">
+                    <div class="text-body-strong truncate">{{ legTariff(type)?.transporter.name }}</div>
+                    <div class="text-caption truncate">
+                      {{ legTariff(type)?.transport_area.label }} @ {{ legTariff(type)?.volume.volume }} m³
+                    </div>
+                  </template>
+                  <div v-else class="text-body-strong">Pilihan belum lengkap</div>
+                  <div v-if="isEdit && !legSelectionChanged(type) && legStatus(type) !== 'ready'" class="text-caption">
+                    Tarif tersimpan tetap dipakai selama pilihan ini tidak diubah.
+                  </div>
+                </div>
+
+                <div class="text-right whitespace-nowrap num-sm">
+                  <template v-if="legTariff(type) && legStatus(type) === 'ready'">
+                    {{ formatCurrency(Number(legTariff(type)?.price ?? 0)) }}/m³
+                  </template>
+                  <template v-else-if="legTariff(type) && legStatus(type) === 'unavailable'">Tarif belum siap</template>
+                  <template v-else>-</template>
+                </div>
+              </li>
+            </ul>
+
+            <p v-else class="flex items-center gap-1.5 !text-warning text-body">
+              <Lucide icon="AlertTriangle" class="w-4 h-4 shrink-0" />
+              Tarif transport belum dipilih
+            </p>
+          </template>
+
+          <small v-for="message in transportBarErrors" :key="message" class="block input-error-text">{{ message
+            }}</small>
+        </div>
+
+        <SimpleTable min-width="960px">
+          <template #head>
+            <tr>
+              <th class="text-form-label text-left">Produk</th>
+              <th class="w-28 text-form-label text-right">Volume</th>
+              <th class="w-48 text-form-label text-right whitespace-nowrap">Harga Material/m³</th>
+              <th class="w-40 text-form-label text-right whitespace-nowrap">Transport/m³</th>
+              <th class="w-40 text-form-label text-right whitespace-nowrap">Harga Final/m³</th>
+              <th class="w-44 text-form-label text-right">Subtotal</th>
+              <th class="w-12"><span class="sr-only">Refund</span></th>
+              <th class="w-12"><span class="sr-only">Hapus</span></th>
+            </tr>
+          </template>
+
+          <template v-for="(item, idx) in form.items" :key="refundRowKey(item)">
+            <tr>
+              <td>
+                <div class="min-w-[10rem]">
+                  <div class="flex items-start gap-1.5">
+                    <span class="text-body-strong">{{ produkName(item.product_id) }}</span>
+                    <Tippy v-if="itemsBasis === 'mixed' || itemsBasis === 'missing'"
+                      :content="item.cogs_basis ? `Basis harga: ${transportBasisLabel(item.cogs_basis)}` : 'Belum ada basis harga (loco/franco)'"
+                      as="span" class="inline-flex mt-0.5 text-danger cursor-help shrink-0">
+                      <Lucide icon="AlertCircle" class="w-4 h-4" />
+                    </Tippy>
+                  </div>
+                  <CompositionLine :size="produkSize(item.product_id)" />
+                </div>
+              </td>
+              <td class="text-right num-sm">
+                <NumberField v-if="itemsEditable" v-model="item.quantity" :min="0" :decimals="2"
+                  :error="itemFieldError(idx, 'quantity')" />
+                <template v-else>{{ Number(item.quantity).toLocaleString('id-ID') }}</template>
+              </td>
+              <td class="text-right num-sm">
+                <NumberField v-if="itemsEditable" format="currency" v-model="item.unit_price"
+                  :error="itemFieldError(idx, 'unit_price')" />
+                <template v-else>{{ formatCurrency(item.unit_price || 0) }}</template>
+              </td>
+              <td class="text-right num-sm">
+                <template v-if="itemTransportPrice(item) !== null">{{ formatCurrency(itemTransportPrice(item) ?? 0)
+                  }}</template>
+                <span v-else-if="requiresFreshPricing && itemsBasis === 'franco'" class="text-caption text-danger">
+                  Margin transport belum diisi Logistik
+                </span>
+                <template v-else>—</template>
+              </td>
+              <td class="text-right num-sm">
+                {{ itemFinalPrice(item) === null ? '—' : formatCurrency(itemFinalPrice(item) ?? 0) }}
+              </td>
+              <td class="text-right num-sm">
+                {{ itemFinalTotal(item) === null ? '—' : formatCurrency(itemFinalTotal(item) ?? 0) }}
+              </td>
+              <td class="text-center">
+                <Button type="button" variant="outline-secondary" class="!shadow-none !p-0 !w-8 !h-8" title="Refund"
+                  :aria-label="`Refund ${produkName(item.product_id)}`" :aria-expanded="isRefundRowOpen(item)"
+                  :aria-controls="refundPanelId(item)" @click="toggleRefundRow(item)">
+                  <Lucide icon="ChevronDown"
+                    class="w-4 h-4 transition-transform motion-reduce:transition-none duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    :class="{ 'rotate-180': isRefundRowOpen(item) }" />
+                </Button>
+              </td>
+              <td class="text-center">
+                <Button v-if="itemsEditable" type="button" variant="soft-danger" class="!shadow-none !p-0 !w-8 !h-8"
+                  title="Hapus produk" :aria-label="`Hapus ${produkName(item.product_id)}`" @click="removeItem(idx)">
+                  <Lucide icon="X" class="w-4 h-4" />
+                </Button>
+              </td>
+            </tr>
+            <RefundInputRow v-model:refund="item.refund" v-model:other-cost="item.other_cost"
+              :panel-id="refundPanelId(item)" :open="isRefundRowOpen(item)" :editable="itemsEditable"
+              :total="itemRefundTotal(item)" :refund-error="serverError(`items.${idx}.refund`)"
+              :other-cost-error="serverError(`items.${idx}.other_cost`)" />
+            <tr v-if="itemServerError(idx)">
+              <td></td>
+              <td colspan="7" class="!pb-3">
+                <small class="block input-error-text">{{ itemServerError(idx) }}</small>
+              </td>
+            </tr>
+          </template>
+          <tr v-if="form.items.length === 0">
+            <td colspan="8" class="!py-6 !text-slate-500 text-body text-center">
+              Belum ada produk.
+            </td>
+          </tr>
+
+          <template v-if="form.items.length" #foot>
+            <tr>
+              <td class="text-body-strong">Total</td>
+              <td class="text-right whitespace-nowrap num-md">{{ formatVolume(totalQuantity) }}</td>
+              <td colspan="3"></td>
+              <td class="text-right whitespace-nowrap num-md">
+                {{ dppPreview === null ? '—' : formatCurrency(dppPreview) }}
+              </td>
+              <td colspan="2"></td>
+            </tr>
+          </template>
+        </SimpleTable>
+        <small v-if="serverError('items')" class="block input-error-text">{{ serverError('items') }}</small>
+
+        <p class="text-caption">Harga Final/m³ = harga material + tarif transport.</p>
       </div>
+    </CardSection>
+
+    <CardSection id="section-delivery" class="scroll-mt-4" title="Pengiriman dan transport">
       <div class="gap-4 grid grid-cols-12">
         <div class="col-span-12 md:col-span-6">
           <div class="space-y-4">
@@ -238,201 +389,10 @@
           </div>
         </div>
       </div>
-
-      <div v-if="itemsBasis !== 'franco'" class="gap-4 grid grid-cols-12 mt-4">
-        <div class="col-span-12">
-          <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
-            <h4 class="mb-3 text-overline">Transport</h4>
-
-            <p v-if="itemsBasis === null" class="text-caption">Pilih item penawaran untuk menentukan angkutan.</p>
-            <p v-else-if="itemsBasis === 'mixed'" class="text-rose-600 text-caption">
-              Produk loco dan franco tidak boleh dalam satu penawaran.
-            </p>
-            <p v-else-if="itemsBasis === 'missing'" class="text-rose-600 text-caption">
-              Sebagian produk belum memiliki basis harga (loco/franco). Lengkapi di Periode Harga.
-            </p>
-
-            <template v-else>
-              <div>
-                <div class="flex flex-wrap items-center gap-4">
-                  <span class="text-form-label">Moda:</span>
-                  <FormCheck v-for="type in TRANSPORT_LEG_TYPES" :key="type">
-                    <FormCheck.Input :id="'leg-' + type" type="checkbox" :checked="transportLegs[type].checked"
-                      @change="onLegToggle(type, ($event.target as HTMLInputElement).checked)" />
-                    <FormCheck.Label :htmlFor="'leg-' + type">{{ transportLegLabel(type) }}</FormCheck.Label>
-                  </FormCheck>
-                  <FormCheck>
-                    <FormCheck.Input id="leg-pickup" type="checkbox" :checked="form.transport_mode === 'pickup'"
-                      @change="onPickupToggle(($event.target as HTMLInputElement).checked)" />
-                    <FormCheck.Label htmlFor="leg-pickup">Tanpa biaya transport</FormCheck.Label>
-                  </FormCheck>
-                </div>
-                <small v-if="serverError('transport_mode')" class="block input-error-text">{{
-                  serverError('transport_mode') }}</small>
-                <small v-if="serverError('transports')" class="block input-error-text">{{
-                  serverError('transports') }}</small>
-
-                <div v-for="type in checkedLegTypes" :key="type"
-                  class="bg-white mt-3 p-4 border border-slate-200 rounded-lg">
-                  <h5 class="mb-3 text-form-label">{{ transportLegLabel(type) }}</h5>
-                  <p v-if="!areaOptions(type).length" class="text-rose-600 text-caption">
-                    Belum ada tarif aktif untuk moda ini. Hubungi Logistik.
-                  </p>
-                  <div v-else class="gap-4 grid grid-cols-12">
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Wilayah Angkut</FormLabel>
-                      <TomSelect v-model="transportLegs[type].transport_area_id" :key="legSelectKey" :options="{
-                        placeholder: 'Pilih Wilayah...',
-                        dropdownParent: 'body' as const,
-                      }" class="w-full">
-                        <option v-for="a in areaOptions(type)" :key="a.value" :value="a.value">{{ a.label }}</option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Transportir</FormLabel>
-                      <TomSelect v-model="transportLegs[type].transporter_id"
-                        :key="`${legSelectKey}-${transportLegs[type].transport_area_id}`"
-                        :disabled="!transportLegs[type].transport_area_id" :options="{
-                          placeholder: 'Pilih Transportir...',
-                          dropdownParent: 'body' as const,
-                        }" class="w-full">
-                        <option v-for="t in transporterOptions(type, transportLegs[type].transport_area_id)"
-                          :key="t.value" :value="t.value">{{ t.label }}</option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12 md:col-span-4">
-                      <FormLabel>Volume</FormLabel>
-                      <TomSelect v-model="transportLegs[type].volume_id"
-                        :key="`${legSelectKey}-${transportLegs[type].transport_area_id}-${transportLegs[type].transporter_id}`"
-                        :disabled="!transportLegs[type].transporter_id" :options="{
-                          placeholder: 'Pilih Volume...',
-                          dropdownParent: 'body' as const,
-                        }" class="w-full">
-                        <option
-                          v-for="v in volumeOptions(type, transportLegs[type].transport_area_id, transportLegs[type].transporter_id)"
-                          :key="v.value" :value="v.value">{{ v.label }}</option>
-                      </TomSelect>
-                    </div>
-
-                    <div class="col-span-12">
-                      <span class="text-form-label">Harga angkut per m³: </span>
-                      <span v-if="legStatus(type) === 'ready'" class="text-body-strong">
-                        {{ formatCurrency(Number(legTariff(type)?.price ?? 0)) }}
-                      </span>
-                      <span v-else-if="legStatus(type) === 'unavailable'" class="!text-rose-600 text-body">
-                        Tarif belum siap. Margin belum diisi Logistik
-                      </span>
-                      <span v-else class="text-body">-</span>
-                      <p v-if="isEdit && !legSelectionChanged(type) && legStatus(type) !== 'ready'"
-                        class="mt-1 text-caption">
-                        Tarif tersimpan tetap dipakai selama pilihan ini tidak diubah.
-                      </p>
-                      <small v-if="legServerError(type)" class="block input-error-text">{{ legServerError(type)
-                        }}</small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 mt-4 mb-3 pt-4 border-t border-slate-200">
-        <span
-          class="inline-flex justify-center items-center bg-primary/10 rounded-full w-6 h-6 text-primary num-micro">3</span>
-        <h4 class="text-card-title">Harga produk</h4>
-      </div>
-      <div class="-mx-4 overflow-x-auto">
-        <table class="divide-y divide-slate-200 w-full min-w-[960px]">
-          <thead class="bg-slate-50">
-            <tr>
-              <th class="px-4 py-3 w-12 text-form-label text-center">No</th>
-              <th class="px-4 py-3 text-form-label text-left">Produk</th>
-              <th class="px-4 py-3 w-28 text-form-label text-right">Volume</th>
-              <th class="px-4 py-3 w-48 text-form-label text-right whitespace-nowrap">Harga Material/m³</th>
-              <th class="px-4 py-3 w-40 text-form-label text-right whitespace-nowrap">Transport/m³</th>
-              <th class="px-4 py-3 w-40 text-form-label text-right whitespace-nowrap">Harga Final/m³</th>
-              <th class="px-4 py-3 w-44 text-form-label text-right">Subtotal</th>
-            </tr>
-          </thead>
-
-          <tbody class="bg-white divide-y divide-slate-200">
-            <template v-for="(item, idx) in form.items" :key="idx">
-              <tr class="hover:bg-slate-50 transition">
-                <td class="px-4 py-3 text-center num-sm">{{ idx + 1 }}.</td>
-                <td class="px-4 py-3">
-                  <span v-if="item.source_name"
-                    class="inline-block bg-slate-100 mb-1 px-2 rounded-full text-caption">Source: {{ item.source_name
-                    }}</span>
-                  <div class="flex items-start gap-1.5">
-                    <span class="text-body-strong">{{ produkName(item.product_id) }}</span>
-                    <Tippy v-if="itemsBasis === 'mixed' || itemsBasis === 'missing'"
-                      :content="item.cogs_basis ? `Basis harga: ${transportBasisLabel(item.cogs_basis)}` : 'Belum ada basis harga (loco/franco)'"
-                      as="span" class="inline-flex mt-0.5 text-danger cursor-help shrink-0">
-                      <Lucide icon="AlertCircle" class="w-4 h-4" />
-                    </Tippy>
-                  </div>
-                  <div v-if="produkSize(item.product_id)" class="text-caption">{{ produkSize(item.product_id) }}</div>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <NumberField v-if="itemsEditable" v-model="item.quantity" :min="0" :decimals="2"
-                    :error="itemFieldError(idx, 'quantity')" />
-                  <template v-else>{{ Number(item.quantity).toLocaleString('id-ID') }}</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <Tippy v-if="itemsEditable && Number(item.harga_price_list) > 0"
-                    :content="`Harga price list: ${formatCurrency(item.harga_price_list)}`" as="div">
-                    <NumberField format="currency" v-model="item.unit_price" :error="itemFieldError(idx, 'unit_price')" />
-                  </Tippy>
-                  <NumberField format="currency" v-else-if="itemsEditable" v-model="item.unit_price"
-                    :error="itemFieldError(idx, 'unit_price')" />
-                  <template v-else>{{ formatCurrency(item.unit_price || 0) }}</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  <template v-if="itemTransportPrice(item) !== null">{{ formatCurrency(itemTransportPrice(item) ?? 0)
-                    }}</template>
-                  <span v-else-if="requiresFreshPricing && itemsBasis === 'franco'" class="text-rose-600 text-caption">
-                    Margin transport belum diisi Logistik
-                  </span>
-                  <template v-else>—</template>
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  {{ itemFinalPrice(item) === null ? '—' : formatCurrency(itemFinalPrice(item) ?? 0) }}
-                </td>
-                <td class="px-4 py-3 text-right num-sm">
-                  {{ itemFinalTotal(item) === null ? '—' : formatCurrency(itemFinalTotal(item) ?? 0) }}
-                </td>
-              </tr>
-              <tr v-if="itemServerError(idx)">
-                <td></td>
-                <td colspan="6" class="px-4 pb-3">
-                  <small class="block input-error-text">{{ itemServerError(idx) }}</small>
-                </td>
-              </tr>
-            </template>
-            <tr v-if="form.items.length === 0">
-              <td colspan="7" class="px-4 py-6 !text-slate-500 text-body text-center">
-                Belum ada produk.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <small v-if="serverError('items')" class="block mt-2 input-error-text">{{ serverError('items') }}</small>
-
-      <div class="mt-4 pt-4 border-t border-slate-200">
-        <h4 class="mb-3 text-overline">Refund & biaya lain</h4>
-        <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
-          <NumberField format="currency" v-model="form.refund" label="Refund" suffix="/ m³" />
-          <NumberField format="currency" v-model="form.other_cost" label="Other cost" suffix="/ m³" />
-        </div>
-      </div>
     </CardSection>
 
-    <CardSection title="Ketentuan" description="Pembayaran serta pengiriman dan mutu">
+    <CardSection id="section-terms" class="scroll-mt-4" title="Ketentuan"
+      description="Pembayaran serta pengiriman dan mutu">
       <div class="gap-4 grid grid-cols-12">
         <div class="col-span-12 md:col-span-6">
           <div class="space-y-3">
@@ -470,8 +430,7 @@
             </div>
 
             <transition name="fade">
-              <div v-if="form.tipe_pembayaran === 'CUSTOM'"
-                class="mt-4">
+              <div v-if="form.tipe_pembayaran === 'CUSTOM'" class="mt-4">
                 <h4 class="mb-3 text-overline">Detail Pembayaran Custom</h4>
                 <div class="flex flex-col gap-4">
                   <div>
@@ -534,7 +493,7 @@
                     placeholder="Contoh isian: 1" :error="fieldError('toleransi_penyusutan')" />
                 </div>
 
-                <p v-if="isZeroTolerance" class="flex items-start gap-1.5 sm:col-span-2 !text-amber-600 text-caption">
+                <p v-if="isZeroTolerance" class="flex items-start gap-1.5 sm:col-span-2 !text-warning text-caption">
                   <Lucide icon="AlertTriangle" class="mt-px w-3.5 h-3.5 shrink-0" />
                   <span>
                     Yakin toleransi penyusutannya 0%? Seluruh susut akan ditanggung penjual.
@@ -547,7 +506,8 @@
       </div>
     </CardSection>
 
-    <CardSection title="Catatan & Syarat" description="Informasi tambahan penawaran">
+    <CardSection id="section-notes" class="scroll-mt-4" title="Catatan dan syarat"
+      description="Informasi tambahan penawaran">
       <div class="space-y-4">
         <div>
           <FormLabel>Catatan</FormLabel>
@@ -566,9 +526,118 @@
       confirm-text="Ya, Simpan" icon="Calculator" icon-class="bg-primary/10 text-primary" variant="primary"
       :loading="loading" @close="recalcConfirmOpen = false" @confirm="confirmRecalculate" />
 
+    <ConfirmDialog :open="pendingBranchId !== null" title="Ganti Cabang?"
+      description="Produk yang sudah dipilih akan dikosongkan karena harga mengikuti cabang." confirm-text="Ya, Ganti"
+      icon="RefreshCw" icon-class="bg-primary/10 text-primary" variant="primary" @close="pendingBranchId = null"
+      @confirm="confirmBranchChange" />
+
     <ItemsPickerSlideover :open="itemsModalOpen" :price-period-id="selectedPeriodId"
-      :period-label="selectedPeriodLabelText" :cabangs="sourceBranchOptions" :produks="produks"
-      :initial-items="form.items" :use-pe="isProenergi" @close="itemsModalOpen = false" @save="onItemsSaved" />
+      :period-label="selectedPeriodLabelText" :branch-id="form.branch_id" :branch-label="selectedBranchName"
+      :produks="produks" :initial-items="form.items" :use-pe="isProenergi" @close="itemsModalOpen = false"
+      @save="onItemsSaved" />
+
+    <Slideover size="lg" :open="transportPanelOpen" @close="transportPanelOpen = false">
+      <Slideover.Panel>
+        <Slideover.Title class="items-start gap-3 px-6 py-5">
+          <div class="flex-1 min-w-0">
+            <h2 class="text-section-title">Atur Transport</h2>
+            <p class="mt-1 text-body">Tarif berlaku untuk semua produk dalam penawaran ini.</p>
+          </div>
+          <button type="button" class="hover:bg-slate-100 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
+            @click="transportPanelOpen = false">
+            <Lucide icon="X" class="w-5 h-5" />
+          </button>
+        </Slideover.Title>
+
+        <Slideover.Description class="px-6 py-5">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="text-form-label">Moda:</span>
+            <FormCheck v-for="type in TRANSPORT_LEG_TYPES" :key="type">
+              <FormCheck.Input :id="'leg-' + type" type="checkbox" :checked="transportLegs[type].checked"
+                @change="onLegToggle(type, ($event.target as HTMLInputElement).checked)" />
+              <FormCheck.Label :htmlFor="'leg-' + type">{{ transportLegLabel(type) }}</FormCheck.Label>
+            </FormCheck>
+            <FormCheck>
+              <FormCheck.Input id="leg-pickup" type="checkbox" :checked="form.transport_mode === 'pickup'"
+                @change="onPickupToggle(($event.target as HTMLInputElement).checked)" />
+              <FormCheck.Label htmlFor="leg-pickup">Tanpa biaya transport</FormCheck.Label>
+            </FormCheck>
+          </div>
+          <small v-if="serverError('transport_mode')" class="block input-error-text">{{
+            serverError('transport_mode') }}</small>
+          <small v-if="serverError('transports')" class="block input-error-text">{{
+            serverError('transports') }}</small>
+
+          <div v-for="type in checkedLegTypes" :key="type" class="bg-white mt-3 p-4 border border-slate-200 rounded-lg">
+            <h5 class="mb-3 text-form-label">{{ transportLegLabel(type) }}</h5>
+            <p v-if="!areaOptions(type).length" class="text-caption text-danger">
+              Belum ada tarif aktif untuk moda ini. Hubungi Logistik.
+            </p>
+            <div v-else class="gap-4 grid grid-cols-12">
+              <div class="col-span-12">
+                <FormLabel>Wilayah Angkut</FormLabel>
+                <TomSelect v-model="transportLegs[type].transport_area_id" :key="legSelectKey" :options="{
+                  placeholder: 'Pilih Wilayah...',
+                  dropdownParent: 'body' as const,
+                }" class="w-full">
+                  <option v-for="a in areaOptions(type)" :key="a.value" :value="a.value">{{ a.label }}</option>
+                </TomSelect>
+              </div>
+
+              <div class="col-span-12 md:col-span-6">
+                <FormLabel>Transportir</FormLabel>
+                <TomSelect v-model="transportLegs[type].transporter_id"
+                  :key="`${legSelectKey}-${transportLegs[type].transport_area_id}`"
+                  :disabled="!transportLegs[type].transport_area_id" :options="{
+                    placeholder: 'Pilih Transportir...',
+                    dropdownParent: 'body' as const,
+                  }" class="w-full">
+                  <option v-for="t in transporterOptions(type, transportLegs[type].transport_area_id)" :key="t.value"
+                    :value="t.value">{{ t.label }}</option>
+                </TomSelect>
+              </div>
+
+              <div class="col-span-12 md:col-span-6">
+                <FormLabel>Volume</FormLabel>
+                <TomSelect v-model="transportLegs[type].volume_id"
+                  :key="`${legSelectKey}-${transportLegs[type].transport_area_id}-${transportLegs[type].transporter_id}`"
+                  :disabled="!transportLegs[type].transporter_id" :options="{
+                    placeholder: 'Pilih Volume...',
+                    dropdownParent: 'body' as const,
+                  }" class="w-full">
+                  <option
+                    v-for="v in volumeOptions(type, transportLegs[type].transport_area_id, transportLegs[type].transporter_id)"
+                    :key="v.value" :value="v.value">{{ v.label }}</option>
+                </TomSelect>
+              </div>
+
+              <div class="col-span-12">
+                <span class="text-form-label">Harga angkut per m³: </span>
+                <span v-if="legStatus(type) === 'ready'" class="text-body-strong">
+                  {{ formatCurrency(Number(legTariff(type)?.price ?? 0)) }}
+                </span>
+                <span v-else-if="legStatus(type) === 'unavailable'" class="!text-danger text-body">
+                  Tarif belum siap. Margin belum diisi Logistik
+                </span>
+                <span v-else class="text-body">-</span>
+                <p v-if="isEdit && !legSelectionChanged(type) && legStatus(type) !== 'ready'" class="mt-1 text-caption">
+                  Tarif tersimpan tetap dipakai selama pilihan ini tidak diubah.
+                </p>
+                <small v-if="legServerError(type)" class="block input-error-text">{{ legServerError(type) }}</small>
+              </div>
+            </div>
+          </div>
+        </Slideover.Description>
+
+        <Slideover.Footer class="flex justify-end items-center gap-2 px-6 py-4">
+          <Button type="button" variant="primary" class="inline-flex items-center gap-2"
+            @click="transportPanelOpen = false">
+            <Lucide icon="Check" class="w-4 h-4" />
+            Terapkan
+          </Button>
+        </Slideover.Footer>
+      </Slideover.Panel>
+    </Slideover>
 
     <FormModal :open="newContactOpen" title="Tambah Kontak Baru"
       description="Kontak baru ini langsung tersimpan di master data customer." :loading="newContactSaving"
@@ -603,23 +672,12 @@
     </FormModal>
 
     <template #sidebar>
-      <QuotationPriceSummary :summary="priceSummary" :refund="refundSummary">
+      <QuotationFormChecklistCard :items="checklistItems" :loading="loading" :submit-disabled="isEditingExpiredPeriod"
+        :submit-label="submitLabel" @cancel="goBack" />
+
+      <QuotationPriceSummary :summary="priceSummary" :refund="refundSummary" animate-refund-total>
         <template #note>
           <p v-if="isEdit && !willRecalculate" class="mt-2 text-caption">Harga transport mengikuti harga tersimpan.</p>
-        </template>
-
-        <template #actions>
-          <Button type="submit" variant="primary" class="inline-flex justify-center items-center gap-2"
-            :disabled="loading || isEditingExpiredPeriod">
-            <Lucide v-if="loading" icon="Loader2" class="w-4 h-4 animate-spin" />
-            <Lucide v-else icon="Save" class="w-4 h-4" />
-            {{ isEdit ? 'Update Draft Penawaran' : 'Simpan Draft Penawaran' }}
-          </Button>
-          <Button type="button" variant="outline-secondary" class="inline-flex justify-center items-center gap-2"
-            :disabled="loading" @click="goBack">
-            <Lucide icon="ArrowLeft" class="w-4 h-4" />
-            Batal
-          </Button>
         </template>
       </QuotationPriceSummary>
     </template>
@@ -639,16 +697,16 @@ import Lucide from '@/components/Base/Lucide'
 import Tippy from '@/components/Base/Tippy'
 import TomSelect from '@/components/Base/TomSelect'
 import { FormCheck, FormInput, FormLabel, FormSelect, FormTextarea } from '@/components/Base/Form'
+import { Slideover } from '@/components/Base/Headless'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
+import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
 import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
 import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
-import DocumentNumberField from '@/components/SystemDesign/Form/DocumentNumberField.vue'
 import RadioCard from '@/components/SystemDesign/Form/RadioCard.vue'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useDocumentNumberPreview } from '@/composables/useDocumentNumberPreview'
 import { useTransportTariffOptions, type SavedLegRow } from '@/composables/useTransportTariffOptions'
 import { useAuthStore } from '@/stores/auth'
 import { DEFAULT_PPN_RATE, formatCurrency, formatVolume } from '@/utils/format'
@@ -657,6 +715,7 @@ import { defaultCreateBrand } from '@/utils/quotation-brand'
 import type {
   ApiResponse,
   QuotationBrand,
+  QuotationFormChecklistItem,
   QuotationItemLine,
   QuotationPriceSummaryData,
   QuotationRefundSummary,
@@ -665,8 +724,11 @@ import type {
   TransportMode,
   TransportTariffOption,
 } from '@/types'
+import CompositionLine from './components/CompositionLine.vue'
 import ItemsPickerSlideover from './components/ItemsPickerSlideover.vue'
+import QuotationFormChecklistCard from './components/QuotationFormChecklistCard.vue'
 import QuotationPriceSummary from './components/QuotationPriceSummary.vue'
+import RefundInputRow from './components/RefundInputRow.vue'
 import { transportBasisLabel, transportLegLabel } from './status'
 
 const route = useRoute()
@@ -765,9 +827,13 @@ const selectedPeriodId = ref<string>('')
 const clonedFromNomor = ref<string | null>(null)
 
 const isEditingExpiredPeriod = ref(false)
+const loadedDisplayStatus = ref<string | null>(null)
 const ppnRate = ref<number>(DEFAULT_PPN_RATE)
 
 const itemsModalOpen = ref(false)
+const transportPanelOpen = ref(false)
+const openRefundRowKeys = ref<Set<string>>(new Set())
+const pendingBranchId = ref<number | null>(null)
 
 function createDefaultForm() {
   return {
@@ -794,8 +860,6 @@ function createDefaultForm() {
     order_method: '',
     toleransi_penyusutan: null as number | null,
     abrasi: '',
-    refund: 0,
-    other_cost: 0,
 
     catatan: '',
     syarat_ketentuan: '',
@@ -808,13 +872,6 @@ const form = reactive(createDefaultForm())
 const idParam = computed(() => route.params.id as string | undefined)
 const isEdit = computed(() => Boolean(idParam.value))
 const isProenergi = computed<boolean>(() => activeBrand.value === 'proenergi')
-
-const numberPreviewParams = computed<Record<string, number | string> | null>(() => {
-  if (isEdit.value || form.branch_id === '' || activeBrand.value === null) return null
-  return { branch_id: form.branch_id, brand: activeBrand.value }
-})
-
-const { pattern: numberPattern, loading: numberPatternLoading } = useDocumentNumberPreview('qt', numberPreviewParams)
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100
@@ -838,11 +895,15 @@ const itemsEditable = computed<boolean>(() => !isEditingExpiredPeriod.value)
 const metodeOptions = computed<Array<{ value: string; code: string; label: string }>>(() => {
   if (itemsBasis.value === 'franco') return [metodeOption('FRANCO')]
   if (form.type_pengiriman === 'PROJECT') return (['FOB', 'CIF', 'DAP'] as const).map(metodeOption)
-  if (form.type_pengiriman === 'RETAIL') {
-    const values = itemsBasis.value === 'loco' ? (['FOT'] as const) : (['FOT', 'FRANCO'] as const)
-    return values.map(metodeOption)
-  }
+  if (form.type_pengiriman === 'RETAIL') return (['FOT', 'FRANCO'] as const).map(metodeOption)
   return []
+})
+
+const isEditingRejected = computed<boolean>(() => isEdit.value && loadedDisplayStatus.value === 'rejected')
+
+const submitLabel = computed<string>(() => {
+  if (!isEdit.value) return 'Simpan Draft Penawaran'
+  return isEditingRejected.value ? 'Simpan Perubahan' : 'Update Draft Penawaran'
 })
 
 const isLegacyDraft = computed<boolean>(
@@ -921,19 +982,9 @@ const totalPreview = computed<number | null>(() =>
   dppPreview.value === null || ppnPreview.value === null ? null : round2(dppPreview.value + ppnPreview.value),
 )
 
-const itemsSummary = computed<{ count: number; volume: number; basisLabel: string | null; sourceLabel: string | null }>(() => {
-  const basisLabels: Record<string, string> = { loco: 'Loco', franco: 'Franco', mixed: 'Campur' }
-  const sources = new Set(form.items.map(it => it.source_name).filter(Boolean))
-  return {
-    count: form.items.length,
-    volume: totalQuantity.value,
-    basisLabel: itemsBasis.value ? (basisLabels[itemsBasis.value] ?? null) : null,
-    sourceLabel: sources.size ? [...sources].join(', ') : null,
-  }
-})
-
-const refundPerUnitPreview = computed<number>(() => round2(Number(form.refund || 0) + Number(form.other_cost || 0)))
-const refundTotalPreview = computed<number>(() => round2(refundPerUnitPreview.value * totalQuantity.value))
+const transportBarErrors = computed<string[]>(() =>
+  [serverError('transport_mode'), serverError('transports'), ...checkedLegTypes.value.map(legServerError)].filter(Boolean),
+)
 
 const priceSummary = computed<QuotationPriceSummaryData>(() => ({
   itemCount: form.items.length,
@@ -946,16 +997,18 @@ const priceSummary = computed<QuotationPriceSummaryData>(() => ({
   total: totalPreview.value,
 }))
 
-const refundSummary = computed<QuotationRefundSummary | null>(() =>
-  refundPerUnitPreview.value > 0
-    ? {
-      refundPerUnit: Number(form.refund || 0),
-      otherCostPerUnit: Number(form.other_cost || 0),
-      totalPerUnit: refundPerUnitPreview.value,
-      totalRefund: refundTotalPreview.value,
-    }
-    : null,
-)
+const refundSummary = computed<QuotationRefundSummary>(() => {
+  const lines = form.items
+    .filter(it => itemRefundPerUnit(it) > 0)
+    .map(it => ({
+      product_name: produkName(it.product_id),
+      volume: Number(it.quantity || 0),
+      refund: Number(it.refund || 0),
+      other_cost: Number(it.other_cost || 0),
+      refund_total: itemRefundTotal(it),
+    }))
+  return { lines, total: round2(lines.reduce((sum, line) => sum + line.refund_total, 0)) }
+})
 
 const pricingBlockers = computed<string[]>(() => {
   const blockers: string[] = []
@@ -1064,6 +1117,51 @@ const sourceBranchOptions = computed<any[]>(() => {
   return options
 })
 
+const selectedBranchName = computed<string>(
+  () => sourceBranchOptions.value.find(c => Number(c.id_cabang) === Number(form.branch_id))?.nama_cabang ?? '',
+)
+
+const hasOtherBranchItems = computed(
+  () => form.branch_id !== '' && form.items.some(it => Number(it.source_branch_id) !== Number(form.branch_id)),
+)
+
+const branchSelection = computed<number | ''>({
+  get: () => pendingBranchId.value ?? form.branch_id,
+  set: (branchId) => {
+    if (branchId === '') return
+    if (form.items.length === 0) form.branch_id = branchId
+    else pendingBranchId.value = branchId
+  },
+})
+
+function confirmBranchChange(): void {
+  if (pendingBranchId.value === null) return
+
+  form.branch_id = pendingBranchId.value
+  form.items = []
+  openRefundRowKeys.value.clear()
+  pendingBranchId.value = null
+}
+
+const checklistItems = computed<QuotationFormChecklistItem[]>(() => {
+  const infoEmpty = emptyRequiredCount(['customer_id', 'customer_contact_id', 'branch_id', 'masa_berlaku', 'sampai_dengan'])
+  const deliveryEmpty = emptyRequiredCount(['type_pengiriman', 'metode'])
+  const termsEmpty = emptyRequiredCount(['tipe_pembayaran', 'toleransi_penyusutan', 'dp_persen', 'repayment_persen'])
+
+  let productDetail = ''
+  if (form.items.length === 0) productDetail = 'Belum ada produk'
+  else if (v$.value.items.$invalid) productDetail = 'Volume atau harga produk belum terisi'
+  else productDetail = pricingBlockers.value[0] ?? ''
+
+  return [
+    { key: 'info', label: 'Informasi penawaran', anchor: 'section-info', complete: infoEmpty === 0, detail: sectionDetail(infoEmpty) },
+    { key: 'product', label: 'Produk dan harga', anchor: 'section-product', complete: productDetail === '', detail: productDetail || 'Lengkap' },
+    { key: 'delivery', label: 'Pengiriman dan transport', anchor: 'section-delivery', complete: deliveryEmpty === 0, detail: sectionDetail(deliveryEmpty) },
+    { key: 'terms', label: 'Ketentuan', anchor: 'section-terms', complete: termsEmpty === 0, detail: sectionDetail(termsEmpty) },
+    { key: 'notes', label: 'Catatan dan syarat', anchor: 'section-notes', complete: true, detail: 'Lengkap' },
+  ]
+})
+
 const validationRules = computed(() => ({
   customer_id: { required: helpers.withMessage('Customer wajib diisi.', required) },
   customer_contact_id: { required: helpers.withMessage('Kontak tujuan wajib dipilih.', required) },
@@ -1132,6 +1230,8 @@ watch(
   { immediate: true },
 )
 
+watch(() => auth.user?.branch_id, applyDefaultBranch)
+
 watch(selectedPeriodId, (id) => {
   if (id === 'custom') return
   const p = pricePeriods.value.find(x => String(x.id) === String(id))
@@ -1147,9 +1247,9 @@ watch(() => form.customer_id, async (val) => {
   }
 })
 
-watch(itemsBasis, (basis) => {
+watch(itemsBasis, (basis, previousBasis) => {
   if (basis === 'franco') form.metode = 'FRANCO'
-  else if (basis === 'loco' && form.metode === 'FRANCO') form.metode = ''
+  else if (previousBasis === 'franco') form.metode = ''
 })
 
 watch(() => form.type_pengiriman, () => {
@@ -1161,20 +1261,41 @@ for (const type of TRANSPORT_LEG_TYPES) {
   watch(() => transportLegs[type].transporter_id, () => reconcileLegVolume(type))
 }
 
+function emptyRequiredCount(fields: string[]): number {
+  const fieldRules = v$.value as unknown as Record<string, { $invalid: boolean }>
+  return fields.filter(field => fieldRules[field]?.$invalid).length
+}
+
+function sectionDetail(emptyCount: number): string {
+  return emptyCount === 0 ? 'Lengkap' : `${emptyCount} isian wajib kosong`
+}
+
 function resetLocalState() {
   Object.assign(form, createDefaultForm())
   typePengirimanTouched.value = false
   selectedPeriodId.value = ''
   clonedFromNomor.value = null
   isEditingExpiredPeriod.value = false
+  loadedDisplayStatus.value = null
   clearSavedTariffs()
   for (const type of TRANSPORT_LEG_TYPES) resetLeg(type)
   loadedTransport.value = null
   serverErrors.value = {}
   lastPayloadLegTypes.value = []
   recalcConfirmOpen.value = false
+  openRefundRowKeys.value.clear()
+  pendingBranchId.value = null
   legSelectKey.value++
   v$.value.$reset()
+}
+
+function applyDefaultBranch() {
+  if (isEdit.value || route.query.clone_from || form.branch_id !== '') return
+
+  const userBranchId = auth.user?.branch_id
+  if (userBranchId == null || !cabangs.value.some(c => Number(c.id_cabang) === Number(userBranchId))) return
+
+  form.branch_id = Number(userBranchId)
 }
 
 async function initializeForm() {
@@ -1182,18 +1303,14 @@ async function initializeForm() {
   activeBrand.value = isEdit.value || route.query.clone_from ? null : defaultCreateBrand(auth.can)
   await Promise.all([fetchSelects(), fetchTransportTariffs()])
   if (!isEdit.value) {
-    const jakarta = cabangs.value.find(
-      c => String(c.nama_cabang ?? '').toLowerCase().includes('jakarta'),
-    )
-    if (jakarta) form.branch_id = jakarta.id_cabang
-
     const defaultPeriod = periodeOptions.value[0]
     if (defaultPeriod) selectedPeriodId.value = String(defaultPeriod.id)
 
     if (route.query.clone_from) {
       await fetchCloneSource(String(route.query.clone_from))
-    } else if (route.query.customer_id) {
-      form.customer_id = String(route.query.customer_id)
+    } else {
+      if (route.query.customer_id) form.customer_id = String(route.query.customer_id)
+      applyDefaultBranch()
     }
   } else {
     await fetchQuotation()
@@ -1256,6 +1373,7 @@ async function fetchQuotation() {
     activeBrand.value = data.brand
 
     isEditingExpiredPeriod.value = isDateExpired(data.sampai_dengan)
+    loadedDisplayStatus.value = data.display_status ?? data.status ?? null
     ppnRate.value = Number(data.ppn_rate ?? DEFAULT_PPN_RATE)
     selectedPeriodId.value = data.price_period_id != null ? String(data.price_period_id) : ''
 
@@ -1281,8 +1399,6 @@ async function fetchQuotation() {
       order_method: data.order_method || '',
       toleransi_penyusutan: toleranceFromApi(data.toleransi_penyusutan),
       abrasi: data.abrasi || '',
-      refund: data.refund != null ? Number(data.refund) : 0,
-      other_cost: data.other_cost != null ? Number(data.other_cost) : 0,
 
       catatan: data.catatan || '',
       syarat_ketentuan: data.syarat_ketentuan || '',
@@ -1307,6 +1423,8 @@ async function fetchQuotation() {
       cogs_basis: it.cogs_basis ?? null,
       transport_price: null,
       saved_transport_price: Number(it.transport_price ?? 0),
+      refund: Number(it.refund ?? 0),
+      other_cost: Number(it.other_cost ?? 0),
     }))
     applySourceTransports(data, true)
 
@@ -1349,8 +1467,6 @@ async function fetchCloneSource(cloneFromId: string) {
     form.order_method = data.order_method || ''
     form.toleransi_penyusutan = toleranceFromApi(data.toleransi_penyusutan)
     form.abrasi = data.abrasi || ''
-    form.refund = data.refund != null ? Number(data.refund) : 0
-    form.other_cost = data.other_cost != null ? Number(data.other_cost) : 0
 
     form.catatan = data.catatan || ''
     form.syarat_ketentuan = data.syarat_ketentuan || ''
@@ -1375,14 +1491,26 @@ async function remapClonedItems(oldItems: any[]) {
 
   try {
     const rows = await fetchPeriodPriceRows(targetPeriodId)
-    const rowByKey = new Map<string, any>()
-    for (const r of rows) rowByKey.set(`${r.product_id}:${r.branch_id}`, r)
+    const rowByPriceId = new Map<string, any>()
+    const rowsByProductBranch = new Map<string, any[]>()
+    for (const r of rows) {
+      rowByPriceId.set(String(r.id), r)
+      const key = `${r.product_id}:${r.branch_id}`
+      rowsByProductBranch.set(key, [...(rowsByProductBranch.get(key) ?? []), r])
+    }
 
     const remapped: QuotationItemLine[] = []
     const skipped: string[] = []
+    const otherBranch: string[] = []
 
     for (const it of oldItems) {
-      const row = rowByKey.get(`${it.product_id}:${it.source_branch_id}`)
+      if (Number(it.source_branch_id) !== Number(form.branch_id)) {
+        otherBranch.push(it.product?.nama_produk || `#${it.product_id}`)
+        continue
+      }
+
+      const candidates = rowsByProductBranch.get(`${it.product_id}:${it.source_branch_id}`) ?? []
+      const row = rowByPriceId.get(String(it.product_price_id)) ?? (candidates.length === 1 ? candidates[0] : undefined)
       if (!row) {
         skipped.push(it.product?.nama_produk || `#${it.product_id}`)
         continue
@@ -1399,16 +1527,20 @@ async function remapClonedItems(oldItems: any[]) {
         cogs_basis: row.cogs_basis ?? null,
         transport_price: row.transport_price == null ? null : Number(row.transport_price),
         saved_transport_price: null,
+        refund: Number(it.refund ?? 0),
+        other_cost: Number(it.other_cost ?? 0),
       })
     }
 
     form.items = remapped
 
-    if (skipped.length) {
-      notifyError(
-        'Sebagian Item Tidak Bisa Dibawa',
-        `Produk berikut tidak tersedia di periode harga aktif, silakan tambahkan manual lewat "Atur Produk": ${skipped.join(', ')}.`,
-      )
+    const reasons = [
+      skipped.length ? `Tidak tersedia di periode harga aktif: ${skipped.join(', ')}.` : '',
+      otherBranch.length ? `Memakai harga cabang lain: ${otherBranch.join(', ')}.` : '',
+    ].filter(Boolean)
+
+    if (reasons.length) {
+      notifyError('Sebagian Item Tidak Bisa Dibawa', `${reasons.join(' ')} Tambahkan lewat "Atur Produk".`)
     }
   } catch {
     form.items = []
@@ -1417,6 +1549,10 @@ async function remapClonedItems(oldItems: any[]) {
 }
 
 function openItemsModal() {
+  if (form.branch_id === '') {
+    notifyError('Cabang belum dipilih', 'Pilih cabang dulu sebelum memilih produk.')
+    return
+  }
   if (!selectedPeriodId.value || selectedPeriodId.value === 'custom') {
     notifyError('Periode belum siap', 'Pilih periode harga dulu sebelum memilih produk.')
     return
@@ -1424,8 +1560,16 @@ function openItemsModal() {
   itemsModalOpen.value = true
 }
 
+function removeItem(index: number) {
+  const [removed] = form.items.splice(index, 1)
+  if (removed) openRefundRowKeys.value.delete(refundRowKey(removed))
+  serverErrors.value = Object.fromEntries(Object.entries(serverErrors.value).filter(([key]) => !key.startsWith('items.')))
+}
+
 function onItemsSaved(items: QuotationItemLine[]) {
   form.items = items.map(x => ({ ...x }))
+  const keptKeys = new Set(form.items.map(refundRowKey))
+  openRefundRowKeys.value = new Set([...openRefundRowKeys.value].filter(key => keptKeys.has(key)))
   itemsModalOpen.value = false
 }
 
@@ -1502,6 +1646,8 @@ async function saveQuotation() {
       product_price_id: Number(it.product_price_id),
       quantity: Number(it.quantity),
       unit_price: Number(it.unit_price),
+      refund: Number(it.refund || 0),
+      other_cost: Number(it.other_cost || 0),
     }))
 
     const payload = {
@@ -1529,8 +1675,6 @@ async function saveQuotation() {
       order_method: form.order_method,
       toleransi_penyusutan: form.toleransi_penyusutan,
       abrasi: form.abrasi,
-      refund: form.refund,
-      other_cost: form.other_cost,
 
       catatan: form.catatan,
       syarat_ketentuan: form.syarat_ketentuan,
@@ -1569,6 +1713,7 @@ async function saveQuotation() {
 
 function applyServerErrors(errors: Record<string, string[]>) {
   serverErrors.value = Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, messages[0] ?? '']))
+  openRefundRowsWithErrors()
 }
 
 function serverError(key: string): string {
@@ -1583,6 +1728,31 @@ function legServerError(type: TransportLegType): string {
 
 function itemServerError(index: number): string {
   return serverError(`items.${index}.product_price_id`)
+}
+
+function refundRowKey(it: QuotationItemLine): string {
+  return `${it.product_id}-${it.source_branch_id}-${it.product_price_id ?? 'none'}`
+}
+
+function refundPanelId(it: QuotationItemLine): string {
+  return `refund-panel-${refundRowKey(it)}`
+}
+
+function isRefundRowOpen(it: QuotationItemLine): boolean {
+  return openRefundRowKeys.value.has(refundRowKey(it))
+}
+
+function toggleRefundRow(it: QuotationItemLine) {
+  const key = refundRowKey(it)
+  if (!openRefundRowKeys.value.delete(key)) openRefundRowKeys.value.add(key)
+}
+
+function openRefundRowsWithErrors() {
+  form.items.forEach((it, index) => {
+    if (serverError(`items.${index}.refund`) || serverError(`items.${index}.other_cost`)) {
+      openRefundRowKeys.value.add(refundRowKey(it))
+    }
+  })
 }
 
 function emptyLeg(): TransportLegState {
@@ -1740,6 +1910,14 @@ function itemFinalPrice(it: QuotationItemLine): number | null {
 function itemFinalTotal(it: QuotationItemLine): number | null {
   const finalPrice = itemFinalPrice(it)
   return finalPrice === null ? null : round2(Number(it.quantity) * finalPrice)
+}
+
+function itemRefundPerUnit(it: QuotationItemLine): number {
+  return round2(Number(it.refund || 0) + Number(it.other_cost || 0))
+}
+
+function itemRefundTotal(it: QuotationItemLine): number {
+  return round2(itemRefundPerUnit(it) * Number(it.quantity || 0))
 }
 
 function goBack() {

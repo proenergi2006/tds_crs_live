@@ -21,8 +21,8 @@
       <DeliveryScheduleTable :schedule="schedule" :stage="stage" :delivery-plan-id="deliveryPlanId"
         :draft="canSplit ? draft : null" :row-errors="rowErrors" :disabled="saving"
         :po-customer-linkable="poCustomerLinkable" :po-transporter-linkable="auth.can('po-transporter.view')"
-        :empty-text="emptyText" :reveal-data="isTransportStage" @update:volume="updateVolume" @remove="removeRow"
-        @add-trip="addDeliveryOrder" @auto-split="openAutoSplit" @view-lcr="lcrModal.isOpen.value = true">
+        :empty-text="emptyText" @update:volume="updateVolume" @remove="removeRow"
+        @auto-split="openAutoSplit" @view-lcr="lcrModal.isOpen.value = true">
         <template v-if="nextActionBanner" #after-header>
           <DeliveryPlanNextAction :action="nextActionBanner" @run="runNextAction" />
         </template>
@@ -44,6 +44,13 @@
                     :disabled="!canSave" @click="save">
                     <Lucide icon="Save" class="h-4 w-4" />
                     Simpan pembagian
+                  </Button>
+                </span>
+                <span v-if="canSubmitAllocation && hasSavedDeliveryOrders" :title="submitDisabledTitle">
+                  <Button type="button" variant="primary" class="inline-flex items-center gap-2"
+                    :disabled="saving || submitDisabledTitle !== undefined" @click="submitDialog.isOpen.value = true">
+                    <Lucide icon="Send" class="h-4 w-4" />
+                    Ajukan Alokasi Stok
                   </Button>
                 </span>
               </div>
@@ -72,6 +79,15 @@
     <LcrInfoModal :open="lcrModal.isOpen.value" :lcr-id="schedule?.header.lcr?.id ?? null"
       @close="lcrModal.isOpen.value = false" />
 
+    <SubmitAllocationDialog :open="submitDialog.isOpen.value" :schedule="schedule"
+      @close="submitDialog.isOpen.value = false" @submitted="refreshAfterAllocationRequest"
+      @stale="refreshAfterAllocationRequest" />
+
+    <ConfirmDialog :open="withdrawDialog.isOpen.value" icon="Undo2" title="Tarik kembali pengajuan?"
+      description="Delivery Plan kembali ke draf dan pembagian Delivery Order dapat diubah."
+      confirm-text="Tarik kembali" :loading="withdrawDialog.isLoading.value"
+      :confirm-disabled="withdrawDialog.isLoading.value" @close="closeWithdrawDialog" @confirm="submitWithdraw" />
+
     <ConfirmDialog :open="discardDialog.isOpen.value" variant="warning" icon="AlertTriangle"
       icon-class="bg-warning/10 text-warning" title="Buang perubahan?"
       description="Perubahan yang belum disimpan akan hilang." confirm-text="Buang"
@@ -89,6 +105,7 @@ import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { useAuthStore } from '@/stores/auth'
 import { formatVolume, toCents } from '@/utils/format'
 import { actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
@@ -105,6 +122,7 @@ import AutoSplitTripsDialog from './AutoSplitTripsDialog.vue'
 import DeliveryPlanNextAction from './DeliveryPlanNextAction.vue'
 import DeliveryScheduleTable from './DeliveryScheduleTable.vue'
 import LcrInfoModal from './LcrInfoModal.vue'
+import SubmitAllocationDialog from './SubmitAllocationDialog.vue'
 
 interface DeliveryOrderSyncItemPayload {
   delivery_plan_item_id: number
@@ -124,6 +142,7 @@ const emit = defineEmits<{ (e: 'dirty-change', dirty: boolean): void; (e: 'chang
 
 const router = useRouter()
 const auth = useAuthStore()
+const approvalBadge = useApprovalBadgeStore()
 const { success, error: notifyError } = useNotification()
 
 const MAX_DELIVERY_ORDERS_PER_ITEM = 1000
@@ -148,6 +167,15 @@ const discardDialog = {
 
 const lcrModal = {
   isOpen: ref(false),
+}
+
+const submitDialog = {
+  isOpen: ref(false),
+}
+
+const withdrawDialog = {
+  isOpen: ref(false),
+  isLoading: ref(false),
 }
 
 const autoSplitDialog = {
@@ -184,7 +212,11 @@ const stage = computed<DeliveryScheduleStage>(() =>
   isTransportStage.value ? 'transport' : canManage.value ? 'split' : 'header',
 )
 
-const emptyText = 'Belum dibagi menjadi Delivery Order. Delivery Order dibuat Logistik setelah Delivery Plan disimpan.'
+const emptyText = computed(() =>
+  schedule.value?.header.status === 'returned'
+    ? 'Tidak ada Delivery Order. Seluruh volume sudah dikembalikan ke PO Customer.'
+    : 'Belum dibagi menjadi Delivery Order. Delivery Order dibuat Logistik setelah Delivery Plan disimpan.',
+)
 
 const showCreatePoButton = computed(
   () =>
@@ -203,19 +235,29 @@ const nextActionBanner = computed(() =>
 
 const isDirty = computed(() => canSplit.value && serializeDraft() !== baseline.value)
 
-const splitComplete = computed(() =>
-  items.value.every(
+const splitExceeded = computed(() =>
+  items.value.some(
     item =>
-      draftRowsOf(item.delivery_plan_item_id).reduce((sum, row) => sum + toCents(row.volume ?? 0), 0) ===
+      draftRowsOf(item.delivery_plan_item_id).reduce((sum, row) => sum + toCents(row.volume ?? 0), 0) >
       toCents(item.volume),
   ),
 )
 
-const canSave = computed(() => isDirty.value && splitComplete.value && !saving.value)
+const canSave = computed(() => isDirty.value && !splitExceeded.value && !saving.value)
 
 const saveDisabledTitle = computed(() =>
-  splitComplete.value ? undefined : 'Total volume tiap produk harus sama dengan volume Delivery Plan',
+  splitExceeded.value ? 'Total volume tiap produk tidak boleh melebihi volume Delivery Plan' : undefined,
 )
+
+const canSubmitAllocation = computed(() => schedule.value?.abilities.submit_allocation === true)
+
+const hasSavedDeliveryOrders = computed(() => (schedule.value?.rows.length ?? 0) > 0)
+
+const submitDisabledTitle = computed(() => {
+  if (isDirty.value) return 'Simpan pembagian lebih dulu'
+
+  return splitExceeded.value ? 'Total volume Delivery Order melebihi volume Delivery Plan' : undefined
+})
 
 const itemErrorLines = computed(() =>
   items.value
@@ -317,17 +359,6 @@ function removeRow(key: string): void {
   draft.value = draft.value.filter(candidate => candidate.key !== key)
   clearItemError(row.itemId)
   delete rowErrors.value[key]
-}
-
-function addDeliveryOrder(itemId: number): void {
-  const item = items.value.find(candidate => candidate.delivery_plan_item_id === itemId)
-  if (!item) return
-
-  const usedCents = draftRowsOf(itemId).reduce((sum, row) => sum + toCents(row.volume ?? 0), 0)
-  const remainingCents = toCents(item.volume) - usedCents
-  if (remainingCents <= 0) return
-
-  insertDraftRows(itemId, [remainingCents / 100])
 }
 
 function insertDraftRows(itemId: number, volumes: number[]): void {
@@ -468,7 +499,7 @@ function applyErrors(errors: Record<string, string[]>, sent: SentItem[]): void {
 }
 
 async function save(): Promise<void> {
-  if (saving.value || !isDirty.value || !splitComplete.value) return
+  if (!canSave.value) return
 
   clearErrors()
 
@@ -509,6 +540,38 @@ async function save(): Promise<void> {
   }
 }
 
+async function refreshAfterAllocationRequest(): Promise<void> {
+  await load(true)
+  emit('changed')
+  await approvalBadge.fetch()
+}
+
+async function submitWithdraw(): Promise<void> {
+  if (withdrawDialog.isLoading.value) return
+
+  withdrawDialog.isLoading.value = true
+
+  try {
+    const { data } = await axios.post<ApiResponse<DeliverySchedule>>(
+      `/api/delivery-plans/${props.deliveryPlanId}/allocation-submission/withdraw`,
+    )
+    success('Berhasil', data.message)
+  } catch (e: any) {
+    notifyError('Gagal', actionErrorMessage(e, 'Gagal menarik kembali pengajuan alokasi stok.'))
+  } finally {
+    withdrawDialog.isOpen.value = false
+    withdrawDialog.isLoading.value = false
+  }
+
+  await refreshAfterAllocationRequest()
+}
+
+function closeWithdrawDialog(): void {
+  if (withdrawDialog.isLoading.value) return
+
+  withdrawDialog.isOpen.value = false
+}
+
 function openCreatePo(): void {
   void router.push({ name: 'po-transporters.create', params: { id: props.deliveryPlanId } })
 }
@@ -516,6 +579,11 @@ function openCreatePo(): void {
 function runNextAction(button: NextActionButton): void {
   if (button.key === 'create-po-transporter') {
     openCreatePo()
+    return
+  }
+
+  if (button.key === 'withdraw-allocation') {
+    withdrawDialog.isOpen.value = true
     return
   }
 
@@ -540,6 +608,22 @@ function confirmDiscard(): Promise<boolean> {
   })
 }
 
+function openFullReturn(): void {
+  if (!canSubmitAllocation.value) return
+
+  if (isDirty.value) {
+    notifyError('Gagal', 'Simpan pembagian lebih dulu.')
+    return
+  }
+
+  if (hasSavedDeliveryOrders.value) {
+    notifyError('Gagal', 'Hapus pembagian Delivery Order lebih dulu.')
+    return
+  }
+
+  submitDialog.isOpen.value = true
+}
+
 function settleDiscard(accepted: boolean): void {
   const resolve = discardDialog.resolve.value
   discardDialog.isOpen.value = false
@@ -560,5 +644,5 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
   event.returnValue = ''
 }
 
-defineExpose({ confirmDiscard, load })
+defineExpose({ confirmDiscard, load, openFullReturn })
 </script>

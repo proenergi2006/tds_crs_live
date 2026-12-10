@@ -11,7 +11,7 @@
 
         <dt class="text-caption">PO revisi</dt>
         <dd class="text-body">
-          {{ closure.revised_customer_po_number ?? '-' }}
+          <span class="font-mono">{{ closure.revised_customer_po_number ?? '-' }}</span>
           <a v-if="closure.revised_customer_po_file_path" class="text-primary hover:underline" target="_blank"
             :href="`/storage/${closure.revised_customer_po_file_path}`">
             {{ closure.revised_customer_po_file_name ?? 'Lihat file' }}

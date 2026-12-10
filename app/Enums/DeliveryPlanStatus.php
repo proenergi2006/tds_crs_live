@@ -10,6 +10,7 @@ enum DeliveryPlanStatus: string
     case Ready = 'ready';
     case InDelivery = 'in_delivery';
     case Completed = 'completed';
+    case Returned = 'returned';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum DeliveryPlanStatus: string
             self::Ready => 'Ready',
             self::InDelivery => 'In Transit',
             self::Completed => 'Completed',
+            self::Returned => 'Returned',
         };
     }
 
@@ -27,7 +29,7 @@ enum DeliveryPlanStatus: string
     {
         return match ($this) {
             self::WaitingAllocation => 'procurement',
-            self::Completed => null,
+            self::Completed, self::Returned => null,
             default => 'logistics',
         };
     }

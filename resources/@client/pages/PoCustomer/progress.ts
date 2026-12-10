@@ -1,4 +1,5 @@
 import type {
+  DeliveryPlanVolumeReturn,
   PoCustomerDeliveryPlan,
   PoCustomerDetail,
   PoCustomerItem,
@@ -96,7 +97,7 @@ export function planLateDays(
   today: string = todayDateKey(),
 ): number | null {
   const plannedKey = toDateKey(plan.planned_date);
-  if (plan.status === "completed") return null;
+  if (plan.status === "completed" || plan.status === "returned") return null;
   if ((plan.trip_progress?.dispatched ?? 0) !== 0) return null;
   if (!plannedKey || !(plannedKey < today)) return null;
 
@@ -324,6 +325,36 @@ export function buildScSteps(
   ];
 }
 
+function formatEventDay(value: string): string {
+  return new Date(value).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+  });
+}
+
+export function requestedPlanVolume(plan: PoCustomerDeliveryPlan): number | null {
+  if (plan.volume_returns.length === 0) return null;
+
+  const cents = plan.volume_returns.reduce(
+    (sum, entry) => sum + Math.round(entry.total_volume * 100),
+    Math.round(plan.total_volume * 100),
+  );
+
+  return cents / 100;
+}
+
+export function buildVolumeReturnLine(entry: DeliveryPlanVolumeReturn): string {
+  return [`${formatVolume(entry.total_volume)} dikembalikan`, entry.reason_label, formatEventDay(entry.event_at)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function buildAllocationRejectionLine(plan: PoCustomerDeliveryPlan): string | null {
+  const rejection = plan.allocation_request.last_rejection;
+
+  return rejection ? `Dikembalikan Procurement · ${formatEventDay(rejection.at)}` : null;
+}
+
 export interface PlanStatusPart {
   who?: "logistics" | "procurement";
   text: string;
@@ -339,11 +370,20 @@ export function buildPlanStatusParts(
 
   switch (plan.status) {
     case "waiting_split": {
+      if (plan.allocation_request.last_rejection) {
+        parts.push(
+          { who: "logistics", text: "Logistik" },
+          { text: ", menindaklanjuti pengembalian Procurement" },
+        );
+        break;
+      }
+
+      const awaitingSubmission = plan.trip_split.is_complete;
       parts.push(
         { who: "logistics", text: "Logistik" },
-        { text: ", split DO" },
+        { text: awaitingSubmission ? ", sudah dibagi, belum diajukan" : ", split DO" },
       );
-      if (progress && progress.split_volume > 0) {
+      if (!awaitingSubmission && progress && progress.split_volume > 0) {
         parts.push({
           text: ` · ${formatNumber(progress.split_volume)} dari ${formatVolume(plan.total_volume)} sudah dibagi`,
         });
@@ -395,6 +435,9 @@ export function buildPlanStatusParts(
       parts.push({
         text: progress ? `Selesai · ${trips} DO terkirim` : "Selesai",
       });
+      break;
+    case "returned":
+      parts.push({ text: "Tidak ada pengiriman" });
       break;
     default:
       parts.push({ text: plan.status_label });

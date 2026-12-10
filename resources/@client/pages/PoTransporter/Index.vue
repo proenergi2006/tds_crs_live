@@ -97,10 +97,10 @@
             <Table.Td>
               <RouterLink v-if="row.kind === 'po' && row.number !== null"
                 :to="{ name: 'po-transporters.show', params: { id: row.id } }"
-                class="block text-body-strong text-primary hover:underline whitespace-nowrap">
+                class="block text-body-strong font-mono text-primary hover:underline whitespace-nowrap">
                 {{ row.number }}
               </RouterLink>
-              <div v-else class="text-body-strong whitespace-nowrap">{{ row.number ?? '-' }}</div>
+              <div v-else class="text-body-strong font-mono whitespace-nowrap">{{ row.number ?? '-' }}</div>
 
               <div v-if="row.kind === 'po'" class="text-caption">
                 {{ row.transporter?.name ?? '-' }} · {{ transportTypeLabel(row.transport_type) }}
@@ -124,7 +124,7 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body whitespace-nowrap">{{ row.delivery_plan.number }}</div>
+              <div class="text-body font-mono whitespace-nowrap">{{ row.delivery_plan.number }}</div>
               <div class="text-caption">{{ deliveryOrderCount(row) }} Delivery Order</div>
             </Table.Td>
 

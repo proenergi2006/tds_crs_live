@@ -1,71 +1,66 @@
 <template>
-  <CardSection title="Ketentuan" description="Pembayaran serta pengiriman dan mutu">
-    <div class="gap-4 grid grid-cols-12">
-      <div v-for="group in groups" :key="group.title" class="col-span-12 md:col-span-6">
-        <div class="space-y-3 p-4 border border-slate-200 rounded-xl h-full">
-          <h4 class="text-overline">{{ group.title }}</h4>
-          <dl class="flex flex-col gap-4">
-            <div v-for="field in group.fields" :key="field.label" class="min-w-0">
-              <dt class="text-form-label">{{ field.label }}</dt>
-              <dd class="mt-0.5 text-body-strong whitespace-pre-line">{{ field.value }}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-    </div>
+  <CardSection title="Ketentuan">
+    <FieldGrid :fields="fields" :unfilled="unfilled" />
   </CardSection>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import FieldGrid, { type FieldGridItem } from "@/components/SystemDesign/Data/FieldGrid.vue";
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
+import { formatNumber } from '@/utils/format'
 import type { QuotationDetail } from '@/types'
 import { shrinkageToleranceText } from '../status'
-
-interface TermField {
-  label: string
-  value: string
-}
-
-interface TermGroup {
-  title: string
-  fields: TermField[]
-}
 
 const props = defineProps<{
   quotation: QuotationDetail
 }>()
 
-const groups = computed<TermGroup[]>(() => {
+const isProenergi = computed<boolean>(() => props.quotation.brand === 'proenergi')
+
+const downPaymentText = computed<string>(() => {
+  const { dp_persen, dp_keterangan } = props.quotation
+
+  if (!(Number(dp_persen) > 0)) return ''
+
+  return [`${formatNumber(Number(dp_persen))}%`, dp_keterangan].filter(Boolean).join(' — ')
+})
+
+const repaymentText = computed<string>(() => {
+  const { repayment_persen, repayment_hari } = props.quotation
+
+  if (!(Number(repayment_persen) > 0)) return ''
+
+  return `${formatNumber(Number(repayment_persen))}% / ${formatNumber(Number(repayment_hari) || 0)} hari`
+})
+
+const fields = computed<FieldGridItem[]>(() => {
   const q = props.quotation
-  const payment: TermField[] = []
-  const delivery: TermField[] = []
-
-  if (q.tipe_pembayaran) payment.push({ label: 'Tipe Pembayaran', value: q.tipe_pembayaran })
-  if (q.brand === 'proenergi' && q.acuan_pembayaran) {
-    payment.push({ label: 'Acuan Pembayaran', value: q.acuan_pembayaran })
-  }
-  if (Number(q.dp_persen) > 0) {
-    payment.push({
-      label: 'Down Payment',
-      value: `${q.dp_persen}%${q.dp_keterangan ? ` — ${q.dp_keterangan}` : ''}`,
-    })
-  }
-  if (Number(q.repayment_persen) > 0) {
-    payment.push({ label: 'Repayment', value: `${q.repayment_persen}% / ${q.repayment_hari || 0} hari` })
-  }
-
-  if (q.order_method) delivery.push({ label: 'Metode Pemesanan', value: q.order_method })
-  delivery.push({
-    label: 'Toleransi Penyusutan',
-    value: shrinkageToleranceText(q.toleransi_penyusutan),
-  })
-  if (q.abrasi) delivery.push({ label: 'Abrasi', value: q.abrasi })
+  const optional: FieldGridItem[] = [
+    { label: 'Acuan pembayaran', value: (isProenergi.value && q.acuan_pembayaran) || '' },
+    { label: 'Down payment', value: downPaymentText.value },
+    { label: 'Repayment', value: repaymentText.value },
+    { label: 'Metode pemesanan', value: q.order_method || '' },
+    { label: 'Abrasi', value: q.abrasi || '' },
+  ]
 
   return [
-    { title: 'Pembayaran', fields: payment },
-    { title: 'Pengiriman & mutu', fields: delivery },
-  ].filter((group) => group.fields.length > 0)
+    { label: 'Tipe pembayaran', value: q.tipe_pembayaran || '-' },
+    ...optional.filter((field) => field.value),
+    { label: 'Toleransi penyusutan', value: shrinkageToleranceText(q.toleransi_penyusutan) },
+  ]
+})
+
+const unfilled = computed<string[]>(() => {
+  const q = props.quotation
+
+  return [
+    { label: 'acuan pembayaran', unfilled: isProenergi.value && !q.acuan_pembayaran },
+    { label: 'metode pemesanan', unfilled: isProenergi.value && !q.order_method },
+    { label: 'abrasi', unfilled: isProenergi.value && !q.abrasi },
+  ]
+    .filter((entry) => entry.unfilled)
+    .map((entry) => entry.label)
 })
 </script>

@@ -13,6 +13,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\DeliveryOrder;
 use App\Queries\DeliveryPlanDetailQuery;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class DeliveryOrderDispatchController extends Controller
@@ -53,10 +54,16 @@ class DeliveryOrderDispatchController extends Controller
         );
     }
 
-    public function pdf(DeliveryOrder $deliveryOrder, GenerateDeliveryOrderPdfAction $action): Response
-    {
+    public function pdf(
+        Request $request,
+        DeliveryOrder $deliveryOrder,
+        GenerateDeliveryOrderPdfAction $action
+    ): Response {
         $this->authorize('viewDeliveryOrder', $deliveryOrder);
 
-        return $action->execute($deliveryOrder);
+        return $action->execute(
+            $deliveryOrder,
+            $request->user()
+        );
     }
 }

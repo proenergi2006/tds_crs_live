@@ -1,13 +1,14 @@
 <template>
   <div :id="rowId">
     <div class="gap-x-4 gap-y-2 grid grid-cols-[76px_minmax(0,1fr)] md:grid-cols-[76px_minmax(0,1fr)_auto] px-4 py-3.5"
-      :class="[focused ? 'bg-primary/[0.04]' : 'hover:bg-slate-50', plan.status === 'completed' ? 'opacity-70' : '']">
+      :class="[focused ? 'bg-primary/[0.04]' : 'hover:bg-slate-50', isClosed ? 'opacity-70' : '']">
       <DateBlock :date="plan.planned_date" size="md" />
 
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-body-strong truncate" :title="locationLine || undefined">{{ plan.number }}</span>
+          <span class="text-body-strong font-mono truncate" :title="locationLine || undefined">{{ plan.number }}</span>
           <Badge v-if="lateDays !== null" variant="soft-danger" class="shrink-0">Terlambat {{ lateDays }} hari</Badge>
+          <Badge v-if="plan.status === 'returned'" variant="soft-secondary" class="shrink-0">Dikembalikan</Badge>
         </div>
         <p class="inline-flex items-center gap-1.5 mt-0.5 max-w-full text-caption"
           :title="plan.lcr?.address || undefined">
@@ -22,11 +23,25 @@
             <template v-else>{{ part.text }}</template>
           </template>
         </p>
+        <p v-if="rejectionLine" class="flex items-start gap-1.5 mt-0.5 text-caption !text-red-700">
+          <Lucide icon="AlertCircle" class="mt-0.5 w-3.5 h-3.5 shrink-0" />
+          <span class="break-words">{{ rejectionLine }}</span>
+        </p>
+        <p v-for="(entry, index) in plan.volume_returns" :key="index"
+          class="flex items-start gap-1.5 mt-0.5 text-caption !text-amber-700" :title="entry.notes || undefined">
+          <Lucide icon="AlertCircle" class="mt-0.5 w-3.5 h-3.5 shrink-0" />
+          <span class="break-words">{{ buildVolumeReturnLine(entry) }}</span>
+        </p>
       </div>
 
       <div
         class="flex md:flex-col justify-between md:justify-start items-center md:items-end gap-3 md:gap-1 col-span-2 md:col-span-1">
-        <span class="!text-primary whitespace-nowrap num-md">{{ formatVolume(plan.total_volume) }}</span>
+        <div class="md:text-right">
+          <div class="!text-primary whitespace-nowrap num-md">{{ formatVolume(plan.total_volume) }}</div>
+          <div v-if="requestedVolume !== null" class="whitespace-nowrap text-caption">
+            dari {{ formatVolume(requestedVolume) }}
+          </div>
+        </div>
         <div class="inline-flex items-center gap-2">
           <Button v-for="action in visibleActions" :key="action.key" type="button"
             :variant="action.danger ? 'soft-danger' : 'soft-secondary'" class="!shadow-none !p-0 !w-8 !h-8"
@@ -61,7 +76,12 @@ import type { RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import { formatVolume } from '@/utils/format'
 import type { PoCustomerDeliveryPlan } from '@/types'
 
-import { buildPlanStatusParts } from '../progress'
+import {
+  buildAllocationRejectionLine,
+  buildPlanStatusParts,
+  buildVolumeReturnLine,
+  requestedPlanVolume,
+} from '../progress'
 
 const props = defineProps<{
   rowId: string
@@ -106,4 +126,7 @@ const locationLine = computed(() => {
 })
 
 const statusParts = computed(() => buildPlanStatusParts(props.plan))
+const requestedVolume = computed(() => requestedPlanVolume(props.plan))
+const rejectionLine = computed(() => buildAllocationRejectionLine(props.plan))
+const isClosed = computed(() => props.plan.status === 'completed' || props.plan.status === 'returned')
 </script>

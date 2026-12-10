@@ -17,11 +17,11 @@
         @page-change="goToPage">
         <template #head>
           <Table.Th class="w-14 text-center">No</Table.Th>
-          <Table.Th class="w-56">Nama Customer</Table.Th>
+          <Table.Th class="w-64">Nama Customer</Table.Th>
           <Table.Th>Alamat</Table.Th>
-          <Table.Th class="w-[300px]">Kelengkapan</Table.Th>
+          <Table.Th class="w-80">Kelengkapan</Table.Th>
           <Table.Th class="w-48">Dipakai di</Table.Th>
-          <Table.Th class="w-36 text-center right-0 z-10 sticky bg-slate-50 table-frozen-edge">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -32,7 +32,7 @@
             <Table.Td>
               <div class="text-body-medium">
                 <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-'
-                  }}</span>
+                }}</span>
               </div>
             </Table.Td>
             <Table.Td>
@@ -46,7 +46,7 @@
             <Table.Td>
               <UsageSummary :quotations="row.quotation_count ?? 0" :po-customers="row.po_customer_count ?? 0" />
             </Table.Td>
-            <Table.Td class="text-center right-0 z-10 sticky bg-white table-frozen-edge">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
               <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openReview(row.id_customer) }"
                 :actions="buildCustomerRowActions(row, { remove: (record) => confirmDelete(record.id_customer) })" />
             </Table.Td>

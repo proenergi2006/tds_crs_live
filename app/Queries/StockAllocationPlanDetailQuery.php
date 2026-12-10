@@ -21,7 +21,9 @@ class StockAllocationPlanDetailQuery
 
     public function load(DeliveryPlan $deliveryPlan, User $user): DeliveryPlan
     {
-        $deliveryPlan->load($this->relations());
+        $deliveryPlan
+            ->load([...$this->relations(), ...DeliveryPlan::allocationRequestRelations()])
+            ->loadExists(DeliveryPlan::lockStateAggregates());
 
         $orders = $this->orders($deliveryPlan);
         $splitState = $this->splitState($deliveryPlan, $orders);
@@ -43,7 +45,7 @@ class StockAllocationPlanDetailQuery
             'poCustomer.customer:id_customer,company_name',
             'poCustomer.salesConfirmation',
             'customerLcr.address',
-            'items' => fn (HasMany $items) => $items->orderBy('id'),
+            'items' => fn (HasMany $items) => $items->orderBy('id')->withSum('volumeReturns as returned_volume_sum', 'volume'),
             ...array_map(fn (string $relation) => "items.poCustomerItem.{$relation}", PoCustomerItem::PRODUCT_RELATIONS),
             'items.deliveryOrders' => fn (HasMany $orders) => $orders->orderBy('trip_no')->orderBy('id'),
             'items.deliveryOrders.poTransporterLine.poTransporter',
@@ -131,6 +133,7 @@ class StockAllocationPlanDetailQuery
                 $splitState['plan_volume']
             ),
             $deliveryPlan->activeStockAllocation !== null                     => StockAllocation::ALREADY_ALLOCATED_MESSAGE,
+            ! $deliveryPlan->isSubmittedForAllocation()                       => StockAllocation::unsubmittedMessage($deliveryPlan),
             default                                                           => null,
         };
 

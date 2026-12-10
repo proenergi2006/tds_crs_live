@@ -19,7 +19,7 @@
         </div>
 
         <div class="text-caption text-right">
-          <div v-if="row">{{ row.number }}</div>
+          <div v-if="row" class="font-mono">{{ row.number }}</div>
           <div v-if="row?.stock_allocation?.supplier">dari {{ row.stock_allocation?.supplier?.name }}</div>
         </div>
       </div>

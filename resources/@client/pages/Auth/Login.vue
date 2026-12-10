@@ -1,18 +1,34 @@
 <template>
   <div :class="[
-    'relative min-h-screen overflow-hidden bg-primary xl:bg-white dark:bg-darkmode-800 xl:dark:bg-darkmode-600',
-    'before:hidden before:xl:block before:content-[\'\'] before:w-[57%] before:-mt-[28%] before:-mb-[16%] before:-ml-[13%] before:absolute before:inset-y-0 before:left-0 before:transform before:rotate-[-4.5deg] before:bg-primary/20 before:rounded-[100%] before:z-20 before:dark:bg-darkmode-400',
-    'after:hidden after:xl:block after:content-[\'\'] after:w-[57%] after:-mt-[20%] after:-mb-[13%] after:-ml-[13%] after:absolute after:inset-y-0 after:left-0 before:transform after:rotate-[-4.5deg] after:bg-primary after:rounded-[100%] after:z-20 after:dark:bg-darkmode-700',
+    'relative min-h-screen overflow-hidden bg-white dark:bg-darkmode-800 lg:dark:bg-darkmode-600',
+    'before:hidden before:lg:block before:content-[\'\'] before:w-[57%] before:-mt-[28%] before:-mb-[16%] before:-ml-[13%] before:absolute before:inset-y-0 before:left-0 before:transform before:rotate-[-4.5deg] before:bg-primary/20 before:rounded-[100%] before:z-20 before:dark:bg-darkmode-400',
+    'after:hidden after:lg:block after:content-[\'\'] after:w-[57%] after:-mt-[20%] after:-mb-[13%] after:-ml-[13%] after:absolute after:inset-y-0 after:left-0 before:transform after:rotate-[-4.5deg] after:bg-primary after:rounded-[100%] after:z-20 after:dark:bg-darkmode-700',
   ]">
     <ThemeSwitcher />
 
-    <div class="absolute inset-0 hidden xl:block bg-center bg-cover bg-no-repeat"
+    <div class="absolute inset-0 bg-center bg-cover bg-no-repeat"
       :style="{ backgroundImage: `url(${bgLogin})` }"></div>
 
-    <div class="absolute inset-0 hidden xl:block bg-white/80"></div>
+    <div class="absolute inset-0 bg-white/80 dark:bg-darkmode-800/90 lg:dark:bg-white/80"></div>
 
-    <div class="relative z-30 grid min-h-screen xl:grid-cols-2">
-      <div class="hidden xl:flex flex-col min-h-screen px-16 relative">
+    <div class="relative z-30 flex min-h-screen flex-col lg:grid lg:grid-cols-2">
+      <header
+        class="relative flex h-[290px] shrink-0 flex-col items-center justify-center overflow-hidden px-6 pb-8 text-center md:h-[480px] md:pb-12 lg:hidden">
+        <div aria-hidden="true"
+          class="absolute bottom-0 left-1/2 h-[200%] w-[210%] -translate-x-1/2 -rotate-2 rounded-[50%] bg-primary/20 dark:bg-darkmode-400">
+        </div>
+        <div aria-hidden="true"
+          class="absolute bottom-3 left-1/2 h-[200%] w-[210%] -translate-x-1/2 rounded-[50%] bg-primary dark:bg-darkmode-700 md:bottom-5">
+        </div>
+
+        <img class="relative w-64 -intro-y md:w-[400px]" :src="logoUrll" alt="CRS Logo" />
+
+        <p class="relative -mt-10 text-sm text-white/80 -intro-y md:-mt-16 md:text-base dark:text-slate-300">
+          Integrated Operational System<span class="hidden md:inline"> for Crushed Stone</span>
+        </p>
+      </header>
+
+      <div class="relative hidden min-h-screen flex-col px-16 lg:flex">
         <a href="#" class="flex items-center pt-10 -intro-x">
           <img class="w-28" :src="logoUrl" alt="Logo" />
         </a>
@@ -20,7 +36,7 @@
         <div class="my-auto">
           <img class="w-[60%] max-w-md -mt-16 -intro-x" :src="logoUrll" alt="CRS Logo" />
 
-          <div class="mt-5 text-lg leading-relaxed text-white/80 -intro-x dark:text-slate-300">
+          <div class="mt-5 max-w-xs text-lg leading-relaxed text-white/80 -intro-x xl:max-w-none dark:text-slate-300">
             Integrated Operational System
             for Crushed Stone
           </div>
@@ -31,31 +47,29 @@
         </div>
       </div>
 
-      <div class="relative flex min-h-screen items-center justify-center px-6 py-10 xl:px-16">
-        <div class="relative z-10 w-full max-w-[460px] rounded-2xl bg-white/70 px-8 py-10 shadow-xl backdrop-blur-md
-                 dark:bg-darkmode-600/80">
-          <h2 class="text-2xl font-bold text-center intro-x xl:text-3xl xl:text-left">
+      <div
+        class="relative -mt-6 flex flex-col items-center px-7 pb-10 md:-mt-7 lg:mt-0 lg:min-h-screen lg:justify-center lg:px-16 lg:py-10">
+        <div
+          class="relative z-10 w-full max-w-[500px] rounded-3xl bg-white px-6 py-7 shadow-xl dark:bg-darkmode-600 md:px-8 md:py-9 lg:max-w-[460px] lg:rounded-2xl lg:bg-white/70 lg:py-10 lg:backdrop-blur-md lg:dark:bg-darkmode-600/80">
+          <h2 class="text-2xl font-bold intro-x lg:text-3xl">
             Sign In
           </h2>
 
-          <p v-if="errorMsg" class="mt-3 text-center text-red-500 xl:text-left">
+          <p v-if="errorMsg" class="mt-3 text-red-500">
             {{ errorMsg }}
           </p>
 
-          <div class="mt-2 text-center intro-x text-slate-500 xl:hidden">
-            Sign in to access the Crushed Stone operational system
-          </div>
-
-          <form @submit.prevent="onSubmit" class="mt-8 intro-x">
+          <form @submit.prevent="onSubmit" class="mt-5 intro-x md:mt-6 lg:mt-8">
             <FormInput v-model="email" type="text" name="email" autocomplete="username" placeholder="Email"
-              class="block min-w-full px-4 py-3" @blur="v$.email.$touch()" />
+              class="block min-w-full rounded-xl px-4 py-3 lg:rounded-md" @blur="v$.email.$touch()" />
             <small v-if="v$.email.$error" class="text-caption !text-rose-600">
               {{ v$.email.$errors[0].$message }}
             </small>
 
             <div class="relative mt-4">
               <FormInput v-model="password" :type="showPassword ? 'text' : 'password'" name="password"
-                autocomplete="current-password" placeholder="Password" class="block min-w-full px-4 py-3 pr-12"
+                autocomplete="current-password" placeholder="Password"
+                class="block min-w-full rounded-xl px-4 py-3 pr-12 lg:rounded-md"
                 @blur="v$.password.$touch()" />
 
               <button type="button" @click="showPassword = !showPassword"
@@ -76,8 +90,9 @@
               </div>
             </div>
 
-            <div class="mt-5 text-center xl:mt-8 xl:text-left">
-              <Button type="submit" variant="primary" :disabled="isLoading" class="w-full px-4 py-3 xl:w-32">
+            <div class="mt-5 lg:mt-8">
+              <Button type="submit" variant="primary" :disabled="isLoading"
+                class="w-full rounded-xl px-4 py-3 lg:w-32 lg:rounded-md">
                 <span v-if="isLoading" class="inline-flex items-center justify-center gap-2">
                   <Lucide icon="Loader2" class="h-4 w-4 animate-spin" />
                   Masuk…
@@ -87,11 +102,17 @@
             </div>
           </form>
 
-          <div class="mt-10 text-center text-slate-600 dark:text-darkmode-500 xl:mt-16 xl:text-left">
+          <div
+            class="mt-6 text-center text-xs text-slate-500 dark:text-darkmode-300 md:hidden lg:mt-16 lg:block lg:text-left lg:text-sm lg:text-slate-600 lg:dark:text-darkmode-500">
             © 2025 Tri Daya Selaras
-            <span class="text-primary dark:text-slate-200"> | Version 1.0</span>
+            <span class="lg:hidden"> · v1.0</span>
+            <span class="hidden text-primary dark:text-slate-200 lg:inline"> | Version 1.0</span>
           </div>
         </div>
+
+        <p class="mt-10 hidden text-center text-sm text-slate-500 md:block lg:hidden">
+          Secure access for authorized users only.
+        </p>
       </div>
     </div>
   </div>

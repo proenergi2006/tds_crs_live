@@ -53,7 +53,6 @@
           <TopBar :key="identitySwitch.sessionVersion" :is-sidebar-collapsed="isSidebarCollapsed"
             @toggle-sidebar-collapse="toggleSidebarCollapse" />
         </div>
-        <ImpersonationBanner v-if="showsImpersonationMode" />
         <div ref="contentScrollRef" data-login-content data-identity-content
           class="flex-1 overflow-y-auto content-area-scroll">
           <RouterView v-if="!identitySwitch.isContentDetached" />
@@ -73,7 +72,6 @@ import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import TopBar from "@/components/Themes/Rubick/TopBar";
 import MobileMenu from "@/components/MobileMenu";
 import BrandMark from "@/components/Brand/BrandMark.vue";
-import ImpersonationBanner from "@/components/Impersonation/ImpersonationBanner.vue";
 import ImpersonationFrame from "@/components/Impersonation/ImpersonationFrame.vue";
 import { useMenuStore } from "@/stores/menu";
 import { useAuthStore } from "@/stores/auth";

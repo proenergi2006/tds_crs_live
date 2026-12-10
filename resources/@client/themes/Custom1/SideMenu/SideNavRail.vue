@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import type { Placement } from "@floating-ui/vue";
 import Lucide from "@/components/Base/Lucide";
 import Tippy from "@/components/Base/Tippy";
+import { useCloseWhenTriggerHidden } from "@/composables/useCloseWhenTriggerHidden";
 import { useFloatingPanel } from "@/composables/useFloatingPanel";
 import { useApprovalBadgeStore } from "@/stores/approvalBadge";
 import type { VisibleNavSection } from "@/stores/menu";
@@ -89,6 +90,8 @@ const closeFlyout = (options: { restoreFocus?: boolean } = {}) => {
 
   if (options.restoreFocus) trigger?.focus();
 };
+
+useCloseWhenTriggerHidden(activeTriggerEl, () => closeFlyout());
 
 const scheduleFlyoutClose = () => {
   cancelFlyoutClose();

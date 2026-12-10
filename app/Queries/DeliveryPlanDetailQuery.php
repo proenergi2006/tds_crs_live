@@ -46,8 +46,9 @@ class DeliveryPlanDetailQuery
                 'poCustomer.salesConfirmation',
                 'poCustomer.customer:id_customer,company_name',
                 'customerLcr.address',
-                'items' => fn (HasMany $items) => $items->orderBy('id')->withSum('deliveryOrders as split_volume_sum', 'planned_volume')->withCount('deliveryOrders as trips_count'),
+                'items' => fn (HasMany $items) => $items->orderBy('id')->withSum('deliveryOrders as split_volume_sum', 'planned_volume')->withSum('volumeReturns as returned_volume_sum', 'volume')->withCount('deliveryOrders as trips_count'),
                 ...array_map(fn (string $relation) => "items.poCustomerItem.{$relation}", PoCustomerItem::PRODUCT_RELATIONS),
+                ...DeliveryPlan::allocationRequestRelations(),
                 'items.deliveryOrders' => fn (HasMany $orders) => $orders->orderBy('trip_no'),
                 ...array_map(fn (string $relation) => "items.deliveryOrders.{$relation}", DeliveryOrder::PRESENTATION_RELATIONS),
                 'items.deliveryOrders.poTransporterLine.poTransporter.transporter',
@@ -55,6 +56,7 @@ class DeliveryPlanDetailQuery
                 'items.deliveryOrders.crews' => fn (HasMany $crews) => $crews->orderBy('id'),
                 'items.deliveryOrders.crews.personnel',
             ])
+            ->loadExists(DeliveryPlan::lockStateAggregates())
             ->setAttribute('status', $this->statusQuery->statusOf($deliveryPlan)->value);
 
         $this->preloadPoCustomerState($deliveryPlan->poCustomer);
@@ -114,7 +116,8 @@ class DeliveryPlanDetailQuery
     {
         return [
             ...self::RELATIONS,
-            'items' => fn (HasMany $items) => $items->orderBy('id')->withSum('deliveryOrders as split_volume_sum', 'planned_volume')->withCount('deliveryOrders as trips_count'),
+            ...DeliveryPlan::allocationRequestRelations(),
+            'items' => fn (HasMany $items) => $items->orderBy('id')->withSum('deliveryOrders as split_volume_sum', 'planned_volume')->withSum('volumeReturns as returned_volume_sum', 'volume')->withCount('deliveryOrders as trips_count'),
             ...array_map(fn (string $relation) => "items.poCustomerItem.{$relation}", PoCustomerItem::PRODUCT_RELATIONS),
         ];
     }

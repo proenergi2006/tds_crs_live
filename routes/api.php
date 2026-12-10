@@ -19,6 +19,7 @@ use App\Http\Controllers\Customer\CustomerVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Delivery\DeliveryOrderDispatchController;
 use App\Http\Controllers\Delivery\DeliveryOrderTransportController;
+use App\Http\Controllers\Delivery\DeliveryPlanAllocationSubmissionController;
 use App\Http\Controllers\Delivery\DeliveryPlanController;
 use App\Http\Controllers\Delivery\DeliveryPlanDeliveryOrderController;
 use App\Http\Controllers\Delivery\DeliveryPlanPoTransporterController;
@@ -216,6 +217,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->whereNumber('deliveryPlan');
     Route::post('stock-allocation-plans/{deliveryPlan}/allocate', [StockAllocationPlanController::class, 'allocate'])
         ->whereNumber('deliveryPlan');
+    Route::post('stock-allocation-plans/{deliveryPlan}/reject', [StockAllocationPlanController::class, 'reject'])
+        ->whereNumber('deliveryPlan');
     Route::post('stock-allocations/{stockAllocation}/cancel', [StockAllocationController::class, 'cancel'])
         ->whereNumber('stockAllocation');
     Route::get('goods-receipts/{goodsReceipt}/file', [GoodsReceiptController::class, 'file'])
@@ -273,6 +276,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('delivery-plans/{deliveryPlan}', [DeliveryPlanController::class, 'destroy'])->whereNumber('deliveryPlan');
     Route::put('delivery-plans/{deliveryPlan}/delivery-orders', [DeliveryPlanDeliveryOrderController::class, 'sync'])->whereNumber('deliveryPlan');
     Route::get('delivery-plans/{deliveryPlan}/schedule', [DeliveryPlanScheduleController::class, 'show'])->whereNumber('deliveryPlan');
+    Route::post('delivery-plans/{deliveryPlan}/allocation-submission', [DeliveryPlanAllocationSubmissionController::class, 'store'])->whereNumber('deliveryPlan');
+    Route::post('delivery-plans/{deliveryPlan}/allocation-submission/withdraw', [DeliveryPlanAllocationSubmissionController::class, 'withdraw'])->whereNumber('deliveryPlan');
     Route::get('delivery-schedules', [DeliveryScheduleController::class, 'index']);
     Route::get('delivery-schedules/delivery-orders/pdf', [DeliveryScheduleController::class, 'pdf']);
     Route::get('delivery-plans/{deliveryPlan}/po-transporter-options', [DeliveryPlanPoTransporterController::class, 'options'])->whereNumber('deliveryPlan');
@@ -294,6 +299,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('po-transporters/{poTransporter}', [PoTransporterController::class, 'destroy'])->whereNumber('poTransporter');
     Route::post('po-transporters/{poTransporter}/issue', [PoTransporterController::class, 'issue'])->whereNumber('poTransporter');
     Route::post('po-transporters/{poTransporter}/cancel', [PoTransporterController::class, 'cancel'])->whereNumber('poTransporter');
+    Route::patch('po-transporters/{poTransporter}/delivery-order-schedule', [PoTransporterController::class, 'updateDeliveryOrderSchedule'])->whereNumber('poTransporter');
 
     Route::get('review/lcr-sites', [CustomerLcrController::class, 'reviewIndex']);
     Route::get('review/lcr-sites/stats', [CustomerLcrController::class, 'reviewStats']);

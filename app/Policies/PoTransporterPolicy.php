@@ -53,6 +53,11 @@ class PoTransporterPolicy
         return $user->can(self::MANAGE_PERMISSION);
     }
 
+    public function updateDeliveryOrderSchedule(User $user, PoTransporter $poTransporter): bool
+    {
+        return $user->can(self::MANAGE_PERMISSION);
+    }
+
     public function updateTransportDetails(User $user, DeliveryOrder $deliveryOrder): bool
     {
         return $user->can(self::MANAGE_PERMISSION);

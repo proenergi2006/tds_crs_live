@@ -10,12 +10,12 @@
       <dt class="text-overline">{{ item.label }}</dt>
       <dd class="mt-0.5 min-w-0">
         <slot :name="`cell-${item.key}`" :item="item">
-          <span class="block text-body-strong" :class="item.nowrap ? 'whitespace-nowrap' : 'break-words'">
+          <span class="block text-body-strong" :class="[item.nowrap ? 'whitespace-nowrap' : 'break-words', { 'font-mono': item.mono }]">
             {{ item.value || '-' }}
           </span>
         </slot>
       </dd>
-      <dd v-if="item.caption" class="text-caption">{{ item.caption }}</dd>
+      <dd v-if="item.caption" class="text-caption" :class="{ 'font-mono': item.captionMono }">{{ item.caption }}</dd>
     </div>
   </dl>
 </template>
@@ -29,6 +29,8 @@ interface InfoGridItem {
   value?: string | number | null;
   caption?: string | null;
   nowrap?: boolean;
+  mono?: boolean;
+  captionMono?: boolean;
 }
 
 const props = withDefaults(

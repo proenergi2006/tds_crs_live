@@ -46,7 +46,6 @@ const NAV_ITEM_SELECTOR =
   "[data-identity-nav] .side-nav__body > .side-nav__tree > ul > li, [data-identity-nav] .side-nav__body > .side-nav__rail-wrap > ul > li";
 const NAV_BODY_SELECTOR = "[data-identity-nav] .side-nav__body";
 const CONTENT_SELECTOR = "[data-identity-content]";
-const BANNER_SELECTOR = "[data-identity-banner]";
 const FRAME_PATH_SELECTOR = "[data-identity-frame-path]";
 const NAME_SELECTOR = "[data-identity-name]";
 const AVATAR_SELECTOR = "[data-identity-avatar]";
@@ -246,12 +245,7 @@ const departToUser = async (target: IdentitySwitchTarget) => {
 };
 
 const departToAdmin = async () => {
-  const banner = find(BANNER_SELECTOR);
-
   await Promise.all([
-    banner
-      ? animate(banner, [{ height: `${banner.offsetHeight}px` }, { height: "0px" }], { duration: 280 })
-      : Promise.resolve(),
     ...Array.from(document.querySelectorAll(FRAME_PATH_SELECTOR), (path) =>
       animate(
         path,
@@ -275,13 +269,10 @@ const departToAdmin = async () => {
 const arriveAsUser = async () => {
   const currentGeneration = generation;
   const avatar = find(AVATAR_SELECTOR);
-  const banner = find(BANNER_SELECTOR);
   const framePaths = Array.from(document.querySelectorAll(FRAME_PATH_SELECTOR));
-  const bannerHeight = banner?.offsetHeight ?? 0;
   const hiddenPath = { strokeDasharray: "1", strokeDashoffset: 1, opacity: 0 };
 
   if (flyingAvatar.value) hold(avatar, { opacity: 0 });
-  hold(banner, { height: "0px" });
   framePaths.forEach((path) => hold(path, hiddenPath));
 
   release(find(CONTENT_SELECTOR));
@@ -306,11 +297,6 @@ const arriveAsUser = async () => {
         { duration: 700, delay: 80, easing: FRAME_EASING },
       ),
     ),
-    animate(banner, [{ height: "0px" }, { height: `${bannerHeight}px` }], {
-      duration: 360,
-      delay: 300,
-      easing: ENTRANCE_EASING,
-    }),
   ]);
 };
 

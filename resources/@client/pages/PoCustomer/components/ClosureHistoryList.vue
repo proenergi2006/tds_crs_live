@@ -10,7 +10,7 @@
         <p class="text-body whitespace-pre-line">{{ closure.reason }}</p>
 
         <div v-if="closure.revised_customer_po_number || closure.revised_customer_po_file_path" class="text-caption">
-          PO revisi: {{ closure.revised_customer_po_number ?? '-' }}
+          PO revisi: <span class="font-mono">{{ closure.revised_customer_po_number ?? '-' }}</span>
           <a v-if="closure.revised_customer_po_file_path" class="text-primary hover:underline" target="_blank"
             :href="`/storage/${closure.revised_customer_po_file_path}`">
             {{ closure.revised_customer_po_file_name ?? 'Lihat file' }}

@@ -8,12 +8,13 @@
     <div class="flex-1 min-w-0 basis-[260px]">
       <div class="text-overline" :class="STYLES[action.tone].label">{{ action.stage }}</div>
       <div class="text-body-strong">{{ action.title }}</div>
-      <p v-if="action.description" class="text-caption">{{ action.description }}</p>
+      <p v-if="action.description" class="text-caption break-words whitespace-pre-line">{{ action.description }}</p>
     </div>
 
-    <Button v-if="action.action" type="button" variant="primary" class="inline-flex items-center gap-2"
-      @click="emit('run', action.action)">
-      <Lucide :icon="action.action.key === 'create-po-transporter' ? 'FilePlus2' : 'ExternalLink'" class="w-4 h-4" />
+    <Button v-if="action.action" type="button"
+      :variant="action.action.key === 'withdraw-allocation' ? 'outline-secondary' : 'primary'"
+      class="inline-flex items-center gap-2" @click="emit('run', action.action)">
+      <Lucide :icon="BUTTON_ICONS[action.action.key]" class="w-4 h-4" />
       {{ action.action.label }}
     </Button>
   </section>
@@ -33,6 +34,12 @@ const emit = defineEmits<{
   (e: 'run', button: NextActionButton): void
 }>()
 
+const BUTTON_ICONS = {
+  'create-po-transporter': 'FilePlus2',
+  'withdraw-allocation': 'Undo2',
+  'open-delivery-schedule': 'ExternalLink',
+} as const
+
 const STYLES = {
   mine: {
     surface: 'bg-emerald-50 border-emerald-200',
@@ -51,6 +58,18 @@ const STYLES = {
     icon: 'bg-slate-100 text-slate-600',
     label: '!text-slate-500',
     name: 'CheckCircle2',
+  },
+  rejected: {
+    surface: 'bg-rose-50 border-rose-200',
+    icon: 'bg-rose-100 text-rose-700',
+    label: '!text-rose-700',
+    name: 'AlertTriangle',
+  },
+  returned: {
+    surface: 'bg-white border-slate-200',
+    icon: 'bg-slate-100 text-slate-600',
+    label: '!text-slate-500',
+    name: 'Undo2',
   },
 } as const
 </script>

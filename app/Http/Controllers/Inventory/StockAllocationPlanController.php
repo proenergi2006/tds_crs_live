@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Actions\Delivery\RejectDeliveryPlanAllocationAction;
 use App\Actions\Inventory\AllocateDeliveryPlanStockAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\AllocateDeliveryPlanStockRequest as AllocateRequest;
@@ -71,6 +72,35 @@ class StockAllocationPlanController extends Controller
             new StockAllocationPlanDetailResource($plan),
             "Stock Allocation berhasil dibuat untuk {$plan->trips_total} Delivery Order.",
             201
+        );
+    }
+
+    public function reject(
+        Request $request,
+        DeliveryPlan $deliveryPlan,
+        RejectDeliveryPlanAllocationAction $action,
+        StockAllocationPlanDetailQuery $query
+    ): JsonResponse {
+        $this->authorize('rejectAllocation', $deliveryPlan);
+
+        $validated = $request->validate(
+            ['notes' => ['required', 'string', 'max:1000']],
+            [
+                'notes.required' => 'Catatan pengembalian wajib diisi.',
+                'notes.string'   => 'Catatan pengembalian harus berupa teks.',
+                'notes.max'      => 'Catatan pengembalian maksimal 1.000 karakter.',
+            ]
+        );
+
+        $plan = $action->execute(
+            $deliveryPlan,
+            $validated['notes'],
+            $request->user()
+        );
+
+        return ApiResponse::success(
+            new StockAllocationPlanDetailResource($query->load($plan->fresh(), $request->user())),
+            'Delivery Plan berhasil dikembalikan ke Logistik.'
         );
     }
 }

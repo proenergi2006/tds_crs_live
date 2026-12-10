@@ -29,7 +29,6 @@ class GeneratePoSupplierPdfAction
             'supplier',
             'terminal',
             'items.product.ukuran.satuan',
-            'items.product.jenis',
             'creator.cabang',
             'latestDocumentApproval.steps.actor',
         ]);

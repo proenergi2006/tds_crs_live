@@ -154,7 +154,7 @@ const poPaymentText = computed<string>(() => {
 const quotationDetailItems = computed(() => {
   const quotation = props.detail.quotation
   return [
-    { label: 'No. Quotation', value: quotation?.nomor_penawaran || '-' },
+    { label: 'No. Quotation', value: quotation?.nomor_penawaran || '-', mono: true },
     { label: 'Marketing', value: quotation?.marketing_name || '-' },
     { label: 'Masa berlaku', value: priceValidity.value },
     { key: 'payment', label: 'Pembayaran', value: quotationPaymentText.value },
@@ -166,7 +166,7 @@ const quotationDetailItems = computed(() => {
 const poCustomerDetailItems = computed(() => {
   const order = props.detail.po_customer
   return [
-    { label: 'No. PO customer', value: order.customer_po_number || '-' },
+    { label: 'No. PO customer', value: order.customer_po_number || '-', mono: true },
     { label: 'Tanggal PO', value: formatDate(order.customer_po_date) || '-' },
     { label: 'Dibuat oleh', value: [order.creator?.name, formatDateTime(order.created_at)].filter(Boolean).join(' · ') || '-' },
     { key: 'payment', label: 'Pembayaran', value: poPaymentText.value },

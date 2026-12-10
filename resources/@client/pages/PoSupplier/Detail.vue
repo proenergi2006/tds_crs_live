@@ -41,7 +41,12 @@
       <SidebarLayout v-else width="narrow" sidebar-first-on-mobile sidebar-label="Ringkasan dan aksi">
         <template #default>
           <CardSection title="PO">
-            <DetailList :items="infoItems" :columns="2" :collapse-empty="false" />
+            <DetailList :items="infoItems" :columns="2" :collapse-empty="false">
+              <template #value-supplier>
+                {{ poSupplier.supplier?.name ?? '-' }}
+                <template v-if="poSupplier.supplier?.code">(<span class="font-mono">{{ poSupplier.supplier.code }}</span>)</template>
+              </template>
+            </DetailList>
           </CardSection>
 
           <CardSection title="Item">
@@ -315,17 +320,18 @@ const infoItems = computed(() => {
   const order = poSupplier.value
   if (!order) return []
 
-  const supplierName = order.supplier
-    ? `${order.supplier.name}${order.supplier.code ? ` (${order.supplier.code})` : ''}`
-    : null
   const destination = order.terminal
     ? [order.terminal.nama_terminal, order.terminal.cabang?.nama_cabang].filter(Boolean).join(' · ')
     : null
 
   return [
-    { label: 'Nomor PO', value: order.number ?? order.number_preview ?? PO_SUPPLIER_UNNUMBERED_LABEL },
+    {
+      label: 'Nomor PO',
+      value: order.number ?? order.number_preview ?? PO_SUPPLIER_UNNUMBERED_LABEL,
+      mono: Boolean(order.number ?? order.number_preview),
+    },
     { label: 'Tanggal PO', value: formatDate(order.po_date) },
-    { label: 'Supplier', value: supplierName },
+    { key: 'supplier', label: 'Supplier', value: order.supplier?.name ?? null },
     ...(destination ? [{ label: 'Terminal', value: destination }] : []),
     { label: 'Metode pembayaran', value: order.payment_term_label },
     ...(order.payment_term === 'TOP' && order.payment_term_days

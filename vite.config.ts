@@ -17,6 +17,18 @@ export default defineConfig({
             "signature_pad"
         ],
     },
+    server: {
+        watch: {
+            ignored: [
+                "**/vendor/**",
+                "**/storage/**",
+                "**/public/**",
+                "**/tests/**",
+                "**/.claude/**",
+                "**/graphify-out/**",
+            ],
+        },
+    },
     plugins: [
         vue(),
         laravel({

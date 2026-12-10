@@ -9,6 +9,7 @@ use App\Models\ProductPrice;
 use App\Models\Quotation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\In;
 use Illuminate\Validation\Validator;
 
 class StoreQuotationRequest extends FormRequest
@@ -55,10 +56,12 @@ class StoreQuotationRequest extends FormRequest
 
             'items'                    => 'required|array|min:1',
             'items.*.product_id'        => 'required|exists:produks,id_produk',
-            'items.*.source_branch_id' => 'required|integer|exists:cabangs,id_cabang',
+            'items.*.source_branch_id' => ['required', 'integer', 'exists:cabangs,id_cabang', $this->quotationBranchRule()],
             'items.*.product_price_id' => 'required|integer',
             'items.*.quantity'         => 'required|numeric|min:0',
             'items.*.unit_price'       => 'required|numeric|gt:0',
+            'items.*.refund'           => 'nullable|numeric|min:0',
+            'items.*.other_cost'       => 'nullable|numeric|min:0',
             'type_pengiriman'      => 'nullable|in:PROJECT,RETAIL',
             'tipe_pembayaran'      => 'nullable|string|max:100',
             'acuan_pembayaran'     => 'nullable|in:After loading,Before loading,After unloading,Before unloading,After invoice received',
@@ -71,8 +74,8 @@ class StoreQuotationRequest extends FormRequest
             'toleransi_penyusutan' => 'required|numeric|min:0',
             'lokasi_pengiriman'    => 'nullable|string|max:255',
             'metode'               => 'nullable|string|max:100',
-            'refund'               => 'nullable|numeric|min:0',
-            'other_cost'           => 'nullable|numeric|min:0',
+            'refund'               => 'prohibited',
+            'other_cost'           => 'prohibited',
             'keterangan'           => 'nullable|string',
             'catatan'              => 'nullable|string',
             'syarat_ketentuan'     => 'nullable|string',
@@ -84,6 +87,13 @@ class StoreQuotationRequest extends FormRequest
         ];
 
         return array_merge($rules, $this->itemPriceIntegrityRules());
+    }
+
+    private function quotationBranchRule(): In
+    {
+        $branchId = $this->input('branch_id');
+
+        return Rule::in(is_scalar($branchId) ? [$branchId] : []);
     }
 
     private function itemPriceIntegrityRules(): array
@@ -157,9 +167,16 @@ class StoreQuotationRequest extends FormRequest
     {
         return [
             'items.*.product_price_id.exists' => 'Baris harga yang dipilih tidak cocok dengan produk, cabang sumber, dan periode harga.',
+            'items.*.source_branch_id.in'     => 'Cabang sumber item harus sama dengan cabang penawaran.',
             'price_period_id.required'        => 'Periode harga wajib dipilih.',
             'oat.prohibited'                  => 'Ongkos angkut tidak lagi diisi manual. Harga transport dihitung dari tarif atau harga produk.',
+            'items.*.refund.numeric'          => 'Refund harus berupa angka.',
+            'items.*.refund.min'              => 'Refund tidak boleh kurang dari 0.',
+            'items.*.other_cost.numeric'      => 'Other Cost harus berupa angka.',
+            'items.*.other_cost.min'          => 'Other Cost tidak boleh kurang dari 0.',
             'transports.max'                  => 'Maksimal dua tarif (kapal dan truck).',
+            'refund.prohibited'               => 'Refund dan Other Cost diisi per produk.',
+            'other_cost.prohibited'           => 'Refund dan Other Cost diisi per produk.',
         ];
     }
 }

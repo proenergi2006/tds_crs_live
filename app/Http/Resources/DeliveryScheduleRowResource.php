@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Traits\PresentsDeliveryPlanContext;
 use App\Http\Resources\Traits\PresentsDeliveryScheduleRow;
+use App\Models\Cabang;
 use App\Models\Customer;
 use App\Models\CustomerLcr;
 use App\Models\DeliveryPlan;
@@ -29,6 +30,7 @@ class DeliveryScheduleRowResource extends JsonResource
             'po_customer'   => $this->poCustomerBlock($poCustomer),
             'customer'      => $this->customerNameBlock($poCustomer->customer),
             'destination'   => $this->destinationBlock($plan->customerLcr),
+            'branch'        => $this->branchBlock($poCustomer->quotation?->branch),
         ];
     }
 
@@ -44,6 +46,11 @@ class DeliveryScheduleRowResource extends JsonResource
     private function customerNameBlock(?Customer $customer): ?array
     {
         return $customer === null ? null : ['company_name' => $customer->company_name];
+    }
+
+    private function branchBlock(?Cabang $branch): ?array
+    {
+        return $branch === null ? null : ['id' => $branch->id_cabang, 'name' => $branch->nama_cabang];
     }
 
     private function destinationBlock(?CustomerLcr $lcr): ?array

@@ -50,12 +50,12 @@
             </Table.Td>
 
             <Table.Td class="whitespace-nowrap">
-              <div class="text-body-strong">{{ row.customer_po_number || "-" }}</div>
+              <div class="text-body-strong font-mono">{{ row.customer_po_number || "-" }}</div>
               <div class="text-caption">{{ formatDate(row.customer_po_date) }}</div>
             </Table.Td>
 
             <Table.Td>
-              <div class="text-caption">{{ row.customer?.customer_code || '-' }}</div>
+              <div class="text-caption font-mono">{{ row.customer?.customer_code || '-' }}</div>
               <div class="text-body">
                 <span class="line-clamp-2" :title="row.customer?.company_name || '-'">{{ row.customer?.company_name ||
                   '-' }}</span>

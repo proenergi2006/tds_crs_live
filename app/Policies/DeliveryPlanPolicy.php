@@ -14,6 +14,8 @@ class DeliveryPlanPolicy
 
     private const TRIP_MANAGE_PERMISSION = 'dispatch.manage';
 
+    private const ALLOCATION_MANAGE_PERMISSION = 'stock-allocation.manage';
+
     public function viewAny(User $user): bool
     {
         return $user->can(self::VIEW_ALL_PERMISSION);
@@ -57,5 +59,20 @@ class DeliveryPlanPolicy
     public function manageTrips(User $user, DeliveryPlan $deliveryPlan): bool
     {
         return $user->can(self::TRIP_MANAGE_PERMISSION);
+    }
+
+    public function submitAllocation(User $user, DeliveryPlan $deliveryPlan): bool
+    {
+        return $user->can(self::TRIP_MANAGE_PERMISSION);
+    }
+
+    public function withdrawAllocation(User $user, DeliveryPlan $deliveryPlan): bool
+    {
+        return $user->can(self::TRIP_MANAGE_PERMISSION);
+    }
+
+    public function rejectAllocation(User $user, DeliveryPlan $deliveryPlan): bool
+    {
+        return $user->can(self::ALLOCATION_MANAGE_PERMISSION);
     }
 }

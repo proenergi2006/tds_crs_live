@@ -1,6 +1,3 @@
-/* Section: Fonts */
-@import "./fonts/_google.css";
-
 /* Section: Components */
 @import "./components/base/_box.css";
 @import "./components/base/_global.css";

@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Traits\PresentsAllocationRequest;
 use App\Http\Resources\Traits\PresentsStockAllocationProduct;
 use App\Models\DeliveryOrder;
+use App\Models\DeliveryPlanItem;
 use App\Models\StockAllocation;
 use App\Models\StockAllocationLine;
 use Illuminate\Http\Request;
@@ -11,6 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class StockAllocationPlanDetailResource extends JsonResource
 {
+    use PresentsAllocationRequest;
     use PresentsStockAllocationProduct;
 
     public function toArray(Request $request): array
@@ -45,6 +48,10 @@ class StockAllocationPlanDetailResource extends JsonResource
             'allocation'      => $this->allocationBlock($request),
             'history'         => $this->stockAllocations->map(fn (StockAllocation $allocation) => $this->historyBlock($allocation))->values()->all(),
             'allocate'        => $this->allocate_state,
+            'items'              => $this->items->map(fn (DeliveryPlanItem $item) => $this->planItemBlock($item))->values()->all(),
+            'allocation_request' => $this->allocationRequestBlock($this->resource),
+            'volume_returns'     => $this->volumeReturnBlocks($this->resource),
+            'abilities'          => $this->allocationRequestAbilities($request, $this->resource),
         ];
     }
 
@@ -60,6 +67,17 @@ class StockAllocationPlanDetailResource extends JsonResource
             'id'        => $lcr->id_lcr,
             'site_name' => $lcr->site_name,
             'address'   => $lcr->address?->address_line,
+        ];
+    }
+
+    private function planItemBlock(DeliveryPlanItem $item): array
+    {
+        return [
+            'delivery_plan_item_id' => $item->id,
+            'product'               => $this->productLabelBlock($item->poCustomerItem?->quotationItem?->product),
+            'volume'                => (float) $item->volume,
+            'requested_volume'      => (float) $item->requestedVolume(),
+            'returned_volume'       => (float) $item->returnedVolume(),
         ];
     }
 
