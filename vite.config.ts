@@ -6,9 +6,7 @@ import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
     build: {
-        commonjsOptions: {
-            include: ["tailwind.config.js", "node_modules/**"],
-        },
+        cssMinify: "esbuild",
     },
     optimizeDeps: {
         include: [

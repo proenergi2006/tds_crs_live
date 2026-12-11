@@ -1,5 +1,5 @@
 /* Section: Rich text content. Tailwind Preflight strips list/paragraph styling
-   globally, including content injected via v-html (CKEditor output shown read-only
+   globally, including content injected via v-html (rich-text output shown read-only
    elsewhere). No @tailwindcss/typography here, so it's restored manually,
    scoped to .rich-text-content. */
 

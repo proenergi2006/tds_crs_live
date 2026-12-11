@@ -266,7 +266,7 @@ function handleSubmit() {
 
 // Cegah Enter di input men-trigger submit form secara implisit. Textarea
 // (perlu newline) dan tombol (Enter = klik) dibiarkan jalan normal aja.
-// contenteditable (CKEditor dkk) juga wajib dikecualikan: preventDefault()
+// contenteditable (Quill dkk) juga wajib dikecualikan: preventDefault()
 // di sini nyetop keydown sebelum browser sempat munculin event `beforeinput`
 // yang dipakai editor semacam itu buat deteksi "insert paragraph" -- kalau
 // gak dikecualikan, Enter di dalam editor jadi mati total.
