@@ -220,7 +220,7 @@ class DeliveryPlan extends Model implements ActivitySubject
             return null;
         }
 
-        return (int) $this->planned_date->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        return (int) $this->planned_date->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
     }
 
     public function totalVolume(): string

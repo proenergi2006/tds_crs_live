@@ -65,4 +65,15 @@ return [
     */
 
     'middleware_groups' => ['api'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Error Format
+    |--------------------------------------------------------------------------
+    |
+    | Format pesan galat validasi kontrak: "text" atau "json".
+    |
+    */
+
+    'error_format' => env('SPECTATOR_ERROR_FORMAT', 'text'),
 ];

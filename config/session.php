@@ -211,4 +211,15 @@ return [
 
     'partitioned' => false,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Serialization
+    |--------------------------------------------------------------------------
+    |
+    | Format serialisasi payload sesi: "json" atau "php".
+    |
+    */
+
+    'serialization' => 'json',
+
 ];

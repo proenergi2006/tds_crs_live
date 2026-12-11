@@ -151,7 +151,7 @@ class DashboardController extends Controller
 
         $items = $orders->take(10)->map(fn (array $row) => [
             ...$row,
-            'aging_days' => $row['waiting_since'] ? (int) now()->diffInDays($row['waiting_since']) : null,
+            'aging_days' => $row['waiting_since'] ? (int) now()->diffInDays($row['waiting_since'], true) : null,
         ]);
 
         return ['total' => $orders->count(), 'items' => $items->all()];
@@ -252,7 +252,7 @@ class DashboardController extends Controller
                 'nomor_penawaran' => $p->nomor_penawaran,
                 'customer_name'   => optional($p->customer)->company_name,
                 'waiting_since'   => $p->waitingSince(),
-                'aging_days'      => $p->waitingSince() ? now()->diffInDays($p->waitingSince()) : null,
+                'aging_days'      => $p->waitingSince() ? (int) now()->diffInDays($p->waitingSince(), true) : null,
             ])
             ->sortBy('waiting_since')
             ->take(10)
