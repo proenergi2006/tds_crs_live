@@ -113,10 +113,10 @@
     </div>
 
     <div>
-      <h3 class="mb-3 text-overline">Rich Text (CKEditor)</h3>
+      <h3 class="mb-3 text-overline">Rich Text (Quill)</h3>
       <RichTextField v-model="richTextValue" label="Catatan" />
       <p class="mt-1 text-caption">Dipakai untuk Financial Review Admin Finance di Verification/Customer/Detail.vue.
-        Toolbar sengaja dipangkas (bold/italic/list saja), lazy-loaded terpisah karena bundle CKEditor lumayan besar.
+        Toolbar sengaja dipangkas (bold/italic/list saja), lazy-loaded terpisah karena bundle editor lumayan besar.
       </p>
     </div>
   </ShowcaseSection>

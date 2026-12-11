@@ -126,29 +126,7 @@ const menu: Array<Menu | "divider"> = [
     pageName: "post",
     title: "Post",
   },
-  {
-    icon: "Calendar",
-    pageName: "calendar",
-    title: "Calendar",
-  },
   "divider",
-  {
-    icon: "Edit",
-    pageName: "crud",
-    title: "Crud",
-    subMenu: [
-      {
-        icon: "Activity",
-        pageName: "crud-data-list",
-        title: "Data List",
-      },
-      {
-        icon: "Activity",
-        pageName: "crud-form",
-        title: "Form",
-      },
-    ],
-  },
   {
     icon: "Users",
     pageName: "users",
@@ -168,23 +146,6 @@ const menu: Array<Menu | "divider"> = [
         icon: "Activity",
         pageName: "users-layout-3",
         title: "Layout 3",
-      },
-    ],
-  },
-  {
-    icon: "Trello",
-    pageName: "profile",
-    title: "Profile",
-    subMenu: [
-      {
-        icon: "Activity",
-        pageName: "profile-overview-2",
-        title: "Overview 2",
-      },
-      {
-        icon: "Activity",
-        pageName: "profile-overview-3",
-        title: "Overview 3",
       },
     ],
   },
@@ -446,11 +407,6 @@ const menu: Array<Menu | "divider"> = [
         icon: "Activity",
         pageName: "wysiwyg-editor",
         title: "Wysiwyg Editor",
-      },
-      {
-        icon: "Activity",
-        pageName: "validation",
-        title: "Validation",
       },
     ],
   },

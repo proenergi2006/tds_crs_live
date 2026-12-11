@@ -122,20 +122,6 @@ const routes = [
         meta: { permission: "admin.users.manage" },
       },
       {
-        path: "profile-overview-2",
-        name: "profile-overview-2",
-        component: () => import("@/pages/ProfileOverview2.vue"),
-        meta: { permission: "admin.users.manage" },
-      },
-      {
-        path: "profile-overview-3",
-        name: "profile-overview-3",
-        component: () => import("@/pages/ProfileOverview3.vue"),
-        meta: { permission: "admin.users.manage" },
-      },
-      { path: "crud-data-list", name: "crud-data-list", component: () => import("../pages/CrudDataList.vue") },
-      { path: "crud-form", name: "crud-form", component: () => import("../pages/CrudForm.vue") },
-      {
         path: "branches",
         name: "branches.index",
         component: () => import("@/pages/MasterData/Cabang/Index.vue"),
@@ -183,8 +169,6 @@ const routes = [
         component: () => import("@/pages/MasterData/ProductPrice/Form.vue"),
         meta: { permission: "price-period.manage" },
       },
-      { path: "calendar", name: "calendar", component: () => import("@/pages/Calendar.vue") },
-      { path: "validation", name: "validation", component: () => import("@/pages/Validation.vue") },
       {
         path: "addresses",
         name: "addresses.index",

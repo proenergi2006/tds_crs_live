@@ -4,17 +4,13 @@ import { defineAsyncComponent, h } from 'vue'
 import { FormLabel } from '@/components/Base/Form'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 
-const ClassicEditor = defineAsyncComponent({
-  loader: () => import('@/components/Base/Ckeditor/ClassicEditor.vue'),
+const QuillEditor = defineAsyncComponent({
+  loader: () => import('@/components/Base/Quill/QuillEditor.vue'),
   loadingComponent: {
     render: () => h('div', { class: 'h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50' }),
   },
   delay: 0,
 })
-
-const editorConfig = {
-  toolbar: ['bold', 'italic', '|', 'bulletedList', 'numberedList', '|', 'undo', 'redo'],
-}
 
 const props = withDefaults(
   defineProps<{
@@ -46,7 +42,7 @@ defineEmits<{
       <RequiredAsterisk v-if="required" />
     </FormLabel>
 
-    <ClassicEditor :model-value="modelValue" :disabled="disabled" :config="editorConfig"
+    <QuillEditor :model-value="modelValue" :disabled="disabled"
       @update:model-value="(v: string) => $emit('update:modelValue', v)" />
 
     <small v-if="error && error.trim()" class="block input-error-text">
@@ -56,8 +52,7 @@ defineEmits<{
 </template>
 
 <style scoped>
-.rich-text-field :deep(.ck-editor__editable),
-.rich-text-field :deep(.ck-editor__editable.ck-focused) {
+.rich-text-field :deep(.ql-editor) {
   max-height: var(--rich-text-max-height);
   overflow-y: auto;
 }
