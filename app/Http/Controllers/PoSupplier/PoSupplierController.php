@@ -200,7 +200,7 @@ class PoSupplierController extends Controller
             'awaiting_goods_receipt' => $awaiting->count(),
             'oldest_awaiting_days'   => $oldestPoDate === null
                 ? null
-                : (int) Carbon::parse($oldestPoDate)->startOfDay()->diffInDays(Carbon::today()),
+                : (int) Carbon::parse($oldestPoDate)->startOfDay()->diffInDays(Carbon::today(), true),
         ];
     }
 

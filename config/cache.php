@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'default' => env('CACHE_DRIVER', 'file'),
+    'default' => env('CACHE_STORE', 'file'),
 
     /*
     |--------------------------------------------------------------------------
@@ -107,5 +107,17 @@ return [
     */
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Kelas yang boleh di-unserialize dari cache. false = hanya tipe skalar dan
+    | array; cache aplikasi ini hanya menyimpan nilai sederhana.
+    |
+    */
+
+    'serializable_classes' => false,
 
 ];

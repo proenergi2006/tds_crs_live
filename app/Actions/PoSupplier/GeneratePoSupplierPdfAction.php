@@ -89,14 +89,14 @@ class GeneratePoSupplierPdfAction
 
     private function qrDataUri(string $payload): string
     {
-        $result = Builder::create()
-            ->writer(new PngWriter())
-            ->data($payload)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(ErrorCorrectionLevel::High)
-            ->size(220)
-            ->margin(5)
-            ->build();
+        $result = (new Builder(
+            writer: new PngWriter(),
+            data: $payload,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: 220,
+            margin: 5,
+        ))->build();
 
         return 'data:image/png;base64,' . base64_encode($result->getString());
     }
