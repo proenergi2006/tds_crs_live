@@ -3,12 +3,12 @@ import type { ComputedRef, Ref } from "vue";
 
 export type SortDirection = "asc" | "desc";
 
-interface UseDataListSortOptions<K extends string> {
+interface UseDataTableSortOptions<K extends string> {
   defaultKey?: K | null;
   defaultDirection?: SortDirection;
 }
 
-interface UseDataListSortReturn<K extends string> {
+interface UseDataTableSortReturn<K extends string> {
   sortKey: Ref<K | null>;
   direction: Ref<SortDirection>;
   toggle: (key: K) => void;
@@ -16,9 +16,9 @@ interface UseDataListSortReturn<K extends string> {
   params: ComputedRef<{ sort?: K; direction?: SortDirection }>;
 }
 
-export function useDataListSort<K extends string>(
-  options: UseDataListSortOptions<K> = {},
-): UseDataListSortReturn<K> {
+export function useDataTableSort<K extends string>(
+  options: UseDataTableSortOptions<K> = {},
+): UseDataTableSortReturn<K> {
   const defaultKey = options.defaultKey ?? null;
   const defaultDirection = options.defaultDirection ?? "asc";
 

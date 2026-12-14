@@ -3,7 +3,7 @@
     <div class="intro-y flex flex-col gap-4">
       <PageHeader variant="index" title="Verifikasi Supplier PO" description="Supplier PO yang diajukan untuk persetujuan; yang menunggu keputusan Anda tampil paling atas." />
 
-      <DataList v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0" min-width="1400px" :colspan="9"
+      <DataTable v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0" min-width="1400px" :colspan="9"
         :show-footer="true" :show-toolbar="false" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" loading-text="Memuat antrean Supplier PO..."
         empty-description="Belum ada Supplier PO yang diajukan." @page-change="goToPage">
@@ -67,7 +67,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -79,7 +79,7 @@ import axios from 'axios'
 
 import Table from '@/components/Base/Table'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

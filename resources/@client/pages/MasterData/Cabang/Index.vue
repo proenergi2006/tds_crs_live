@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+      <DataTable min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
         :empty="cabangs.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nama atau inisial" loading-text="Memuat data Branch..."
@@ -79,7 +79,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <CabangFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value" :item="formModal.target.value"
         @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
@@ -106,7 +106,7 @@ import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList min-width="1080px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="produks.length === 0"
+      <DataTable min-width="1080px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="produks.length === 0"
         :colspan="canManage ? 7 : 6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" :active-filter-count="activeFilterCount" search-placeholder="Cari produk..."
         loading-text="Memuat data produk..." empty-description="Belum ada produk untuk ditampilkan."
@@ -92,7 +92,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <FormModal :open="formModal" :mode="formMode" :item="selectedProduk" @close="formModal = false"
         @success="handleFormSuccess" />
@@ -111,7 +111,7 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

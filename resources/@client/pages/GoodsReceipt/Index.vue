@@ -4,7 +4,7 @@
       <PageHeader variant="index" title="Goods Receipt" description="Penerimaan volume dari Supplier PO yang disetujui." />
 
       <SidebarLayout width="wide" sidebar-label="PO menunggu GR">
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1200px"
+        <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1200px"
           :empty="rows.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
           :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
           search-placeholder="Cari nomor GR, nomor PO, atau supplier" loading-text="Memuat data Goods Receipt..."
@@ -88,7 +88,7 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+        </DataTable>
 
         <template #sidebar>
           <CardSection title="PO menunggu GR">
@@ -143,7 +143,7 @@ import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeInline from '@/components/SystemDesign/Form/DateRangeInline.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'

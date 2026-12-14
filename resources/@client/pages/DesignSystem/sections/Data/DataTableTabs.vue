@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import PropsTable from "../../components/PropsTable.vue";
 import ShowcaseSection from "../../components/ShowcaseSection.vue";
 
@@ -29,12 +29,12 @@ const emitRows = [{ name: "update:modelValue", description: "Tab dipilih" }];
 
 <template>
   <ShowcaseSection
-    id="data-list-tabs"
-    title="DataListTabs"
-    source="components/SystemDesign/Data/DataListTabs.vue"
+    id="data-table-tabs"
+    title="DataTableTabs"
+    source="components/SystemDesign/Data/DataTableTabs.vue"
     :usage="13"
   >
-    <DataListTabs v-model="activeTab" :tabs="tabs" />
+    <DataTableTabs v-model="activeTab" :tabs="tabs" />
     <p class="mt-2 text-caption">Tab aktif: {{ activeTab }}</p>
 
     <template #props>

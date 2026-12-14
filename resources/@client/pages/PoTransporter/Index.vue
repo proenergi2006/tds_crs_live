@@ -4,13 +4,13 @@
       <PageHeader variant="index" title="PO Transporter"
         description="Pesanan angkutan ke transportir. PO dibuat dari jadwal pengiriman di Delivery Plan." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1280px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1280px"
         :empty="rows.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor PO Transporter, DP, PO Customer, atau customer"
         loading-text="Memuat PO Transporter..." @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="statusFilter" :tabs="tabs" />
+          <DataTableTabs v-model="statusFilter" :tabs="tabs" />
         </template>
 
         <template #filters>
@@ -138,7 +138,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -153,8 +153,8 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import type { RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'

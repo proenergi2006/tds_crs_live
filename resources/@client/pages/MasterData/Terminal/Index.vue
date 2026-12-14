@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
         :empty="terminals.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nama atau inisial" loading-text="Memuat data terminal..."
@@ -75,7 +75,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <TerminalFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value" :item="formModal.target.value"
         @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
@@ -96,7 +96,7 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
         min-width="760px" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari role..." loading-text="Memuat data role..."
         empty-description="Belum ada role untuk ditampilkan." @page-change="goToPage">
@@ -49,7 +49,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <RoleFormModal :open="formModal" :mode="formMode" :item="selectedRole" @close="formModal = false"
         @success="handleFormSuccess" />
@@ -69,7 +69,7 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import ActionMenu from "@/components/SystemDesign/Data/ActionMenu.vue";
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import type { RowAction } from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'

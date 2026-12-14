@@ -11,7 +11,7 @@
       </PageHeader>
 
       <div>
-        <DataList min-width="1040px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
+        <DataTable min-width="1040px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
           :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="7" :show-footer="true"
           :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
           :active-filter-count="activeFilterCount" search-placeholder="Cari transporter..."
@@ -76,7 +76,7 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+        </DataTable>
       </div>
 
       <TransporterFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value"
@@ -110,7 +110,7 @@ import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import { FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";

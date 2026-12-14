@@ -11,7 +11,7 @@
       </PageHeader>
 
       <div>
-        <DataList min-width="1600px" v-model:search="table.searchQuery.value" :loading="table.loading.value"
+        <DataTable min-width="1600px" v-model:search="table.searchQuery.value" :loading="table.loading.value"
           :empty="filteredRows.length === 0" :colspan="columnCount" :show-footer="true" :paginated="false"
           :show-toolbar="true" :total="filteredRows.length" :active-filter-count="activeFilterCount"
           search-placeholder="Cari transport tariff..." loading-text="Memuat data transport tariff..."
@@ -113,7 +113,7 @@
               </Table.Tr>
             </template>
           </template>
-        </DataList>
+        </DataTable>
       </div>
 
       <TransportTariffFormModal v-if="canManage" :open="formModal.isOpen.value" :mode="formModal.mode.value"
@@ -134,7 +134,7 @@ import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
 import { FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";

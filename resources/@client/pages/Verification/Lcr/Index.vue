@@ -4,13 +4,13 @@
       <PageHeader variant="index" title="Review LCR — Logistik"
         description="Verifikasi hasil survei site customer dan putuskan approve atau reject." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
         min-width="840px" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama site, alamat, atau customer..."
         loading-text="Memuat antrean review LCR..." empty-description="Tidak ada data LCR untuk filter ini."
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeStatusTab" :tabs="statusTabs" />
+          <DataTableTabs v-model="activeStatusTab" :tabs="statusTabs" />
         </template>
 
         <template #head>
@@ -51,7 +51,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -63,8 +63,8 @@ import axios from 'axios'
 
 import Table from '@/components/Base/Table'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

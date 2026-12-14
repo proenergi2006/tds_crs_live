@@ -4,7 +4,7 @@
       <PageHeader variant="index" title="Transport Margin"
         description="Keuntungan transport untuk produk franco. Harga Transport (franco) = COGS transport + margin transport, menjadi harga transport terkunci di Penawaran." />
 
-      <DataList min-width="1280px" v-model:search="search" v-model:per-page="perPage" :loading="loading"
+      <DataTable min-width="1280px" v-model:search="search" v-model:per-page="perPage" :loading="loading"
         :empty="paginatedRows.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true"
         :total="filteredRows.length" :current-page="currentPage" :total-pages="totalPages"
         search-placeholder="Cari cabang / produk..." loading-text="Memuat margin transport..."
@@ -74,7 +74,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -88,7 +88,7 @@ import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import InfoTip from '@/components/SystemDesign/Data/InfoTip.vue'
 import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

@@ -4,13 +4,13 @@
       <PageHeader variant="index" title="Verifikasi Customer"
         description="Evaluasi kelayakan customer dan putuskan approve atau reject." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
         min-width="1000px" :colspan="showReviewedColumn ? 6 : 5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
         loading-text="Memuat antrean Admin Finance..." :empty-description="EMPTY_DESCRIPTIONS[activeTab]"
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeTab" :tabs="tabs" />
+          <DataTableTabs v-model="activeTab" :tabs="tabs" />
         </template>
 
         <template #head>
@@ -59,7 +59,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -69,8 +69,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import { NEEDS_ACTION_ROW_CLASS, isMixedNeedsAction } from '@/components/SystemDesign/Data/needsActionRow'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

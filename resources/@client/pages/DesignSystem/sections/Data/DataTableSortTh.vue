@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import Table from "@/components/Base/Table";
-import DataListSortTh from "@/components/SystemDesign/Data/DataListSortTh.vue";
-import type { SortDirection } from "@/composables/useDataListSort";
+import DataTableSortTh from "@/components/SystemDesign/Data/DataTableSortTh.vue";
+import type { SortDirection } from "@/composables/useDataTableSort";
 import PropsTable from "../../components/PropsTable.vue";
 import ShowcaseSection from "../../components/ShowcaseSection.vue";
 
@@ -45,30 +45,30 @@ const emitRows = [{ name: "sort", description: "Header diklik; membawa sortKey" 
 
 <template>
   <ShowcaseSection
-    id="data-list-sort-th"
-    title="DataListSortTh"
-    source="components/SystemDesign/Data/DataListSortTh.vue"
+    id="data-table-sort-th"
+    title="DataTableSortTh"
+    source="components/SystemDesign/Data/DataTableSortTh.vue"
     :usage="5"
   >
     <div class="overflow-x-auto">
       <Table>
         <Table.Thead variant="light">
           <Table.Tr>
-            <DataListSortTh
+            <DataTableSortTh
               sort-key="code"
               label="Kode"
               :active-key="activeKey"
               :direction="direction"
               @sort="sortBy"
             />
-            <DataListSortTh
+            <DataTableSortTh
               sort-key="name"
               label="Produk"
               :active-key="activeKey"
               :direction="direction"
               @sort="sortBy"
             />
-            <DataListSortTh
+            <DataTableSortTh
               sort-key="volume"
               label="Volume (ton)"
               :active-key="activeKey"

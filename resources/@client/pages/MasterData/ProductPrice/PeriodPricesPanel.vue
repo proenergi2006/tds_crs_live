@@ -1,5 +1,5 @@
 <template>
-  <DataList :min-width="view === 'ceo' ? '1500px' : '1050px'" v-model:search="search" :loading="loading"
+  <DataTable :min-width="view === 'ceo' ? '1500px' : '1050px'" v-model:search="search" :loading="loading"
     :empty="filteredRows.length === 0" :colspan="view === 'ceo' ? 10 : 7" :show-footer="true" :paginated="false"
     :show-toolbar="true" :total="filteredRows.length" :active-filter-count="activeFilterCount"
     search-placeholder="Cari produk / cabang..." loading-text="Memuat data harga..."
@@ -111,7 +111,7 @@
         </Table.Tr>
       </template>
     </template>
-  </DataList>
+  </DataTable>
 </template>
 
 <script setup lang="ts">
@@ -120,7 +120,7 @@ import { computed, ref } from 'vue'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import { FormSelect } from '@/components/Base/Form'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import { formatCurrency } from '@/utils/format'
 

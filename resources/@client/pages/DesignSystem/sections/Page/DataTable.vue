@@ -5,8 +5,8 @@ import { FormSelect } from "@/components/Base/Form";
 import Lucide from "@/components/Base/Lucide";
 import Table from "@/components/Base/Table";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PropsTable from "../../components/PropsTable.vue";
 import ShowcaseSection from "../../components/ShowcaseSection.vue";
@@ -132,7 +132,7 @@ const emitRows = [
 </script>
 
 <template>
-  <ShowcaseSection id="page-data-list" title="DataList" source="components/SystemDesign/Data/DataList.vue" :usage="44">
+  <ShowcaseSection id="page-data-table" title="DataTable" source="components/SystemDesign/Data/DataTable.vue" :usage="44">
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-form-label">State:</span>
@@ -147,7 +147,7 @@ const emitRows = [
         </Button>
       </div>
 
-      <DataList
+      <DataTable
         v-model:search="search"
         v-model:per-page="perPage"
         :colspan="5"
@@ -165,7 +165,7 @@ const emitRows = [
         @page-change="goToPage"
       >
         <template #tabs>
-          <DataListTabs v-model="activeTab" :tabs="tabs" />
+          <DataTableTabs v-model="activeTab" :tabs="tabs" />
         </template>
 
         <template #filters>
@@ -224,12 +224,12 @@ const emitRows = [
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <p class="text-caption">
         Data tiruan di sisi klien: pencarian, tab, filter, dan paginasi dihitung lokal. State Loading menampilkan
         loading penuh; pada halaman asli, loading dengan data yang sudah ada hanya memunculkan bar tipis di atas tabel.
-        DataListToolbar tidak dipakai langsung; ia dirender DataList lewat showToolbar.
+        DataTableToolbar tidak dipakai langsung; ia dirender DataTable lewat showToolbar.
       </p>
     </div>
 

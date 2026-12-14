@@ -5,7 +5,7 @@
     </template>
 
     <template #action>
-      <DataListTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
+      <DataTableTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
     </template>
 
     <div v-if="editable && checkedIds.length > 0" class="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-2.5 border-slate-200 border-b">
@@ -88,7 +88,7 @@ import { computed } from "vue";
 
 import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
 import { deliveryProductLabel } from "@/utils/delivery-product";

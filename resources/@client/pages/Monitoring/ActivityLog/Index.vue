@@ -3,13 +3,13 @@
     <div class="flex flex-col gap-4 intro-y">
       <PageHeader variant="index" title="Activity Log" description="Riwayat perubahan data dan aktivitas pengguna." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
         :loading="loading" :empty="rows.length === 0" :colspan="6" show-toolbar show-footer :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         min-width="1040px" search-placeholder="Cari aktivitas atau nama data" loading-text="Memuat activity log..."
         :empty-title="emptyTitle" :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs :model-value="activeTab" :tabs="TABS" @update:model-value="changeTab" />
+          <DataTableTabs :model-value="activeTab" :tabs="TABS" @update:model-value="changeTab" />
         </template>
 
         <template #filters>
@@ -62,10 +62,10 @@
 
         <template #head>
           <Table.Th class="w-16 text-center">No</Table.Th>
-          <DataListSortTh sort-key="created_at" label="Waktu" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="created_at" label="Waktu" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-40" @sort="changeSort" />
           <Table.Th class="w-56">Pelaku</Table.Th>
-          <DataListSortTh sort-key="event" label="Aktivitas" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="event" label="Aktivitas" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <Table.Th>Data</Table.Th>
           <Table.Th class="w-28 text-center">Aksi</Table.Th>
@@ -106,7 +106,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <ActivityLogDetailDialog :open="isDetailOpen" :log-id="selectedLogId" @close="isDetailOpen = false" />
     </div>
@@ -124,15 +124,15 @@ import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeInline from '@/components/SystemDesign/Form/DateRangeInline.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 
-import { useDataListSort } from '@/composables/useDataListSort'
+import { useDataTableSort } from '@/composables/useDataTableSort'
 
 import { formatDateShort } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'
@@ -146,7 +146,7 @@ type ActivityLogSortKey = 'created_at' | 'event'
 
 const { error: notifyError } = useNotification()
 const activityLogApi = createResourceApi('/activity-logs')
-const sort = useDataListSort<ActivityLogSortKey>()
+const sort = useDataTableSort<ActivityLogSortKey>()
 
 const TABS: { value: ActivityLogTab; label: string }[] = [
   { value: 'all', label: 'Semua' },

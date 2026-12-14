@@ -3,7 +3,7 @@
     <div v-if="showToolbar"
       class="bg-surface rounded-t-xl"
       :class="$slots.tabs ? tabsRowClass : 'p-4 border-line border-b'">
-      <DataListToolbar :search="search" :search-placeholder="searchPlaceholder" :search-label="searchLabel"
+      <DataTableToolbar :search="search" :search-placeholder="searchPlaceholder" :search-label="searchLabel"
         :compact-search="compactSearch" :active-filter-count="activeFilterCount" :show-filters="$slots.filters ? true : false" embedded
         @update:search="$emit('update:search', $event)">
         <template v-if="$slots.tabs" #tabs>
@@ -18,7 +18,7 @@
           <slot name="actions" />
           <slot name="action" />
         </template>
-      </DataListToolbar>
+      </DataTableToolbar>
     </div>
 
     <div v-else-if="$slots.tabs" class="bg-surface rounded-t-xl" :class="tabsRowClass">
@@ -35,7 +35,7 @@
     <div class="relative overflow-x-auto" :class="showFooter && total > 0 ? '' : 'rounded-b-xl'">
       <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary-subtle h-0.5 overflow-hidden"
         role="progressbar" :aria-label="loadingText">
-        <div class="bg-primary w-2/5 h-full data-list-progress" />
+        <div class="bg-primary w-2/5 h-full data-table-progress" />
       </div>
 
       <Table bordered :aria-busy="loading" :style="{ minWidth }"
@@ -164,7 +164,7 @@ import Table from '@/components/Base/Table';
 import { FormSelect } from '@/components/Base/Form';
 import Lucide from '@/components/Base/Lucide';
 import LoadingIcon from '@/components/Base/LoadingIcon';
-import DataListToolbar from '@/components/SystemDesign/Page/DataListToolbar.vue';
+import DataTableToolbar from '@/components/SystemDesign/Page/DataTableToolbar.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -247,7 +247,7 @@ const endRecord = computed(() => {
 </script>
 
 <style scoped>
-@keyframes data-list-progress {
+@keyframes data-table-progress {
   from {
     transform: translateX(-100%);
   }
@@ -257,12 +257,12 @@ const endRecord = computed(() => {
   }
 }
 
-.data-list-progress {
-  animation: data-list-progress 1s ease-in-out infinite;
+.data-table-progress {
+  animation: data-table-progress 1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .data-list-progress {
+  .data-table-progress {
     animation: none;
     width: 100%;
   }

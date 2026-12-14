@@ -13,7 +13,7 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="3" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1490px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1490px"
         :empty="poSuppliers.length === 0" :colspan="8":show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor PO atau supplier" loading-text="Memuat data Supplier PO..."
@@ -128,7 +128,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <DeleteRecordDialog :open="deleteDialog.isOpen.value"
         :title="`Hapus Supplier PO ${deleteDialog.target.value?.number ?? '(Belum bernomor)'}`"
@@ -152,7 +152,7 @@ import { FormSelect } from "@/components/Base/Form";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";

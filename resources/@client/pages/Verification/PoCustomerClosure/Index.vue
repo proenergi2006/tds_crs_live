@@ -4,7 +4,7 @@
       <PageHeader variant="index" title="PO Customer Closure"
         description="Pengajuan penutupan sisa PO Customer yang menunggu keputusan Anda." />
 
-      <DataList v-model:per-page="perPage" :loading="loading" :empty="closures.length === 0" min-width="1280px" :colspan="8"
+      <DataTable v-model:per-page="perPage" :loading="loading" :empty="closures.length === 0" min-width="1280px" :colspan="8"
         :show-footer="true" :show-toolbar="false" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" loading-text="Memuat antrean penutupan..."
         empty-description="Tidak ada pengajuan penutupan yang menunggu keputusan Anda." @page-change="goToPage">
@@ -59,7 +59,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -69,7 +69,7 @@ import { onMounted, ref, watch } from 'vue'
 import axios from 'axios'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

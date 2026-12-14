@@ -49,7 +49,7 @@
       </div>
 
       <div>
-        <DataList v-if="isParentSaved" min-width="840px" :colspan="5" :loading="documentList.loading.value"
+        <DataTable v-if="isParentSaved" min-width="840px" :colspan="5" :loading="documentList.loading.value"
           :empty="documentList.rows.value.length === 0" empty-description="Belum ada dokumen.">
           <template #head>
             <Table.Th class="w-48">Jenis</Table.Th>
@@ -85,9 +85,9 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+        </DataTable>
 
-        <DataList v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
+        <DataTable v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
           empty-description="Belum ada dokumen yang ditambahkan.">
           <template #head>
             <Table.Th class="w-48">Jenis</Table.Th>
@@ -116,7 +116,7 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+        </DataTable>
       </div>
     </div>
 
@@ -135,7 +135,7 @@ import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import { FormLabel, FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import DateField from "@/components/SystemDesign/Form/DateField.vue";
 import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";

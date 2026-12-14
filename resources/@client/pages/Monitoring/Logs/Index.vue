@@ -22,13 +22,13 @@
       </PageHeader>
 
       <div>
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+        <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
           :empty="paginatedLogs.length === 0" :colspan="5" :show-footer="true" :show-toolbar="true"
           :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
           search-placeholder="Cari pesan atau keyword..." loading-text="Memuat log aplikasi..."
           empty-description="Tidak ada log yang sesuai dengan filter." @page-change="goToPage">
           <template #tabs>
-            <DataListTabs v-model="filterLevel" :tabs="levelTabs" />
+            <DataTableTabs v-model="filterLevel" :tabs="levelTabs" />
           </template>
 
           <template #head>
@@ -69,7 +69,7 @@
 
             </template>
           </template>
-        </DataList>
+        </DataTable>
       </div>
 
     </div>
@@ -111,8 +111,8 @@ import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import TomSelect from '@/components/Base/TomSelect'
 import { Dialog } from '@/components/Base/Headless'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 

@@ -12,13 +12,13 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="5" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1380px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1380px"
         :empty="quotations.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
         :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="filterStatus" :tabs="STATUS_TABS" />
+          <DataTableTabs v-model="filterStatus" :tabs="STATUS_TABS" />
         </template>
 
         <template #filters>
@@ -58,14 +58,14 @@
 
         <template #head>
           <Table.Th class="w-14 text-center">No</Table.Th>
-          <DataListSortTh sort-key="nomor_penawaran" label="Nomor Penawaran" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="nomor_penawaran" label="Nomor Penawaran" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
-          <DataListSortTh sort-key="customer" label="Customer" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="customer" label="Customer" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <Table.Th class="min-w-64">Titik Serah Terima</Table.Th>
-          <DataListSortTh sort-key="created_at" label="Tanggal" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="created_at" label="Tanggal" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
-          <DataListSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-48 text-center" @sort="changeSort" />
           <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
@@ -157,7 +157,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -174,14 +174,14 @@ import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import TippyContent from '@/components/Base/TippyContent'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { type SummaryStripItem } from '@/components/SystemDesign/Page/SummaryStrip.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useDataListSort } from '@/composables/useDataListSort'
+import { useDataTableSort } from '@/composables/useDataTableSort'
 import { useAuthStore } from '@/stores/auth'
 import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { formatDate } from '@/utils/format'
@@ -213,7 +213,7 @@ const approvalBadge = useApprovalBadgeStore()
 
 type QuotationSortKey = 'nomor_penawaran' | 'created_at' | 'customer' | 'display_status'
 
-const sort = useDataListSort<QuotationSortKey>()
+const sort = useDataTableSort<QuotationSortKey>()
 
 const QUOTATION_API_BASE = '/api/quotations'
 

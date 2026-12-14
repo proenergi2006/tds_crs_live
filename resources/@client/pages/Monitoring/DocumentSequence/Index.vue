@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 intro-y">
       <PageHeader variant="index" title="Document Numbering" description="Posisi nomor urut setiap jenis dokumen." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
         :loading="loading" :empty="rows.length === 0" :colspan="7" show-toolbar show-footer :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         min-width="1080px" search-placeholder="Cari jenis dokumen, cabang, atau supplier" loading-text="Memuat penomoran dokumen..."
@@ -69,7 +69,7 @@
             <Table.Td>{{ formatDateTime(row.updated_at) ?? '-' }}</Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -84,7 +84,7 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 

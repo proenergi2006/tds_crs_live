@@ -11,7 +11,7 @@
         </template>
       </PageHeader>
 
-      <DataList min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+      <DataTable min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
         :empty="templates.length === 0" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari kode / nama template..."
         loading-text="Memuat data approval template..."
@@ -47,7 +47,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <DeleteRecordDialog :open="deleteModal" title="Hapus Approval Template"
         description="Template yang masih punya riwayat siklus persetujuan tidak akan bisa dihapus."
@@ -64,7 +64,7 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

@@ -114,7 +114,7 @@
             @confirm="handleConfirmRow" />
         </template>
       </template>
-      <DataList v-else min-width="960px" v-model:search="periodeSearch" v-model:per-page="periodePerPage" :loading="periodeLoading"
+      <DataTable v-else min-width="960px" v-model:search="periodeSearch" v-model:per-page="periodePerPage" :loading="periodeLoading"
         :empty="filteredPeriode.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true"
         :total="filteredPeriode.length" :current-page="periodeCurrentPage" :total-pages="periodeTotalPages"
         search-placeholder="Cari periode..." loading-text="Memuat data periode..."
@@ -172,7 +172,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
       <Slideover size="xl" :open="slideoverOpen" @close="closeSlideover">
         <Slideover.Panel>
           <a href="#" class="top-0 right-auto left-0 absolute mt-4 -ml-12" @click.prevent="closeSlideover">
@@ -300,7 +300,7 @@ import { Slideover } from '@/components/Base/Headless'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'

@@ -4,13 +4,13 @@
       <PageHeader variant="index" :title="QUOTATION_VERIFICATION_INDEX.title"
         :description="QUOTATION_VERIFICATION_INDEX.description" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1290px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1290px"
         :empty="quotations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
         :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="scope" :tabs="SCOPE_TABS" />
+          <DataTableTabs v-model="scope" :tabs="SCOPE_TABS" />
         </template>
 
         <template v-if="showBrandFilter" #filters>
@@ -93,7 +93,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -106,8 +106,8 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

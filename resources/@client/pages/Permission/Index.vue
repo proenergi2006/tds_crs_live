@@ -17,7 +17,7 @@
 
       <div class="mt-4">
         <div v-show="activeTab === 0">
-          <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading" min-width="880px"
+          <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading" min-width="880px"
             :empty="paginatedPermissions.length === 0" :colspan="4" :show-footer="true" :show-toolbar="true"
             :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
             search-placeholder="Cari permission..." loading-text="Memuat data permission..."
@@ -61,7 +61,7 @@
                 </Table.Td>
               </Table.Tr>
             </template>
-          </DataList>
+          </DataTable>
         </div>
 
         <div v-if="matrixOpened" v-show="activeTab === 1">
@@ -85,7 +85,7 @@ import { Tab } from '@/components/Base/Headless'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

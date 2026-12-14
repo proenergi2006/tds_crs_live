@@ -15,7 +15,7 @@ import { computed } from 'vue'
 
 import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
-import type { SortDirection } from '@/composables/useDataListSort'
+import type { SortDirection } from '@/composables/useDataTableSort'
 
 const props = defineProps<{
   sortKey: string

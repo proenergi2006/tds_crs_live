@@ -6,7 +6,7 @@
       </PageHeader>
 
       <CardSection title="Jelajahi Wilayah" description="Klik baris untuk melihat data di bawahnya.">
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+        <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
           :min-width="`${(ancestors.length + 1) * 200 + 128}px`"
           :empty="paginatedRows.length === 0 && currentLevel === 'province'" :colspan="ancestors.length + 2"
           :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
@@ -65,7 +65,7 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+        </DataTable>
       </CardSection>
     </div>
   </div>
@@ -77,7 +77,7 @@ import { debounce } from 'lodash'
 
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 

@@ -6,7 +6,7 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="4" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
         min-width="1400px" :colspan="10" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
         loading-text="Memuat data AR aging..." empty-description="Belum ada data customer." @page-change="goToPage">
@@ -59,7 +59,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <FormModal :open="editModal.open.value" :title="`Edit AR Aging — ${editModal.row.value?.company_name ?? ''}`"
         :loading="editModal.submitting.value" :error="editModal.error.value" size="lg" submit-text="Simpan"
@@ -84,7 +84,7 @@ import { debounce } from 'lodash'
 import axios from 'axios'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { ratioSegments, type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";

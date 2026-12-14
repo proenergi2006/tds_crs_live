@@ -4,7 +4,7 @@
       <PageHeader variant="index" title="Sales Confirmation"
         description="Daftar Sales Confirmation dan status verifikasinya." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1320px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1320px"
         :empty="salesConfirmations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true"
         :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
         :active-filter-count="activeFilterCount" search-placeholder="Cari nomor PO customer atau customer..."
@@ -85,7 +85,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <UnblockModal :open="unblockModal.open.value" :po-customer-id="unblockModal.poCustomerId.value"
         @close="closeUnblockModal" @saved="handleUnblockSaved" />
@@ -101,7 +101,7 @@ import axios from 'axios'
 import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions, { type RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'

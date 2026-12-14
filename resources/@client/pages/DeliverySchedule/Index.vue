@@ -15,13 +15,13 @@
         <Button type="button" variant="outline-secondary" size="sm" @click="clearSelection">Batal pilih</Button>
       </div>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" class="[&_td]:!px-3 [&_th]:!px-3"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" class="[&_td]:!px-3 [&_th]:!px-3"
         :loading="loading" min-width="1250px" :empty="rows.length === 0" :colspan="9" :show-footer="true"
         :show-toolbar="true" :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
         :active-filter-count="activeFilterCount" search-placeholder="Cari nomor DO, PO Transporter, DP, PO Customer, atau customer"
         loading-text="Memuat Delivery Schedule..." @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeTab" :tabs="tabs" />
+          <DataTableTabs v-model="activeTab" :tabs="tabs" />
         </template>
 
         <template #filters>
@@ -201,7 +201,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
 
     <DeliveryOrderDispatchDialog :key="dispatchDialog.row.value?.id ?? 0" :open="dispatchDialog.isOpen.value"
@@ -236,8 +236,8 @@ import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 import ActionMenu from '@/components/SystemDesign/Data/ActionMenu.vue'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import type { RowAction, RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'

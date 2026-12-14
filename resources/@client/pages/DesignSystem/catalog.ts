@@ -16,8 +16,8 @@ import Tippy from "./sections/Base/Tippy.vue";
 import TomSelect from "./sections/Base/TomSelect.vue";
 import ActionMenuSection from "./sections/Data/ActionMenu.vue";
 import BadgeSection from "./sections/Data/Badge.vue";
-import DataListSortThSection from "./sections/Data/DataListSortTh.vue";
-import DataListTabsSection from "./sections/Data/DataListTabs.vue";
+import DataTableSortThSection from "./sections/Data/DataTableSortTh.vue";
+import DataTableTabsSection from "./sections/Data/DataTableTabs.vue";
 import DateBlockSection from "./sections/Data/DateBlock.vue";
 import DetailListSection from "./sections/Data/DetailList.vue";
 import FieldGridSection from "./sections/Data/FieldGrid.vue";
@@ -57,7 +57,7 @@ import Typography from "./sections/Foundations/Typography.vue";
 import ActionCardSection from "./sections/Page/ActionCard.vue";
 import CardSectionSection from "./sections/Page/CardSection.vue";
 import CardVariantsSection from "./sections/Page/CardVariants.vue";
-import DataListSection from "./sections/Page/DataList.vue";
+import DataTableSection from "./sections/Page/DataTable.vue";
 import ErrorStateSection from "./sections/Page/ErrorState.vue";
 import FormPageSection from "./sections/Page/FormPage.vue";
 import InfoGridSection from "./sections/Page/InfoGrid.vue";
@@ -287,12 +287,12 @@ export const catalogSections: CatalogSection[] = [
     component: SidebarLayoutSection,
   },
   {
-    id: "page-data-list",
-    label: "DataList",
+    id: "page-data-table",
+    label: "DataTable",
     group: "Halaman",
-    source: "components/SystemDesign/Data/DataList.vue",
+    source: "components/SystemDesign/Data/DataTable.vue",
     usage: 44,
-    component: DataListSection,
+    component: DataTableSection,
   },
   {
     id: "page-form-page",
@@ -407,20 +407,20 @@ export const catalogSections: CatalogSection[] = [
     component: StepperSection,
   },
   {
-    id: "data-list-tabs",
-    label: "DataListTabs",
+    id: "data-table-tabs",
+    label: "DataTableTabs",
     group: "Data",
-    source: "components/SystemDesign/Data/DataListTabs.vue",
+    source: "components/SystemDesign/Data/DataTableTabs.vue",
     usage: 13,
-    component: DataListTabsSection,
+    component: DataTableTabsSection,
   },
   {
-    id: "data-list-sort-th",
-    label: "DataListSortTh",
+    id: "data-table-sort-th",
+    label: "DataTableSortTh",
     group: "Data",
-    source: "components/SystemDesign/Data/DataListSortTh.vue",
+    source: "components/SystemDesign/Data/DataTableSortTh.vue",
     usage: 5,
-    component: DataListSortThSection,
+    component: DataTableSortThSection,
   },
   {
     id: "form-number-field",

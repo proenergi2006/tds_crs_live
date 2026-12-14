@@ -11,7 +11,7 @@
         </template>
       </PageHeader>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="users.length === 0"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="users.length === 0"
         min-width="960px" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Search name, email, role..." loading-text="Loading users..."
         empty-description="No users found." @page-change="goToPage">
@@ -69,7 +69,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
 
     <Dialog v-model:open="createModal">
@@ -225,7 +225,7 @@ import Lucide from '@/components/Base/Lucide'
 import { FormInput, FormSelect, FormCheck } from '@/components/Base/Form'
 import TomSelect from '@/components/Base/TomSelect'
 import { Dialog } from '@/components/Base/Headless'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'

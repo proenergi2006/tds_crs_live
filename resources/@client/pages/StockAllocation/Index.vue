@@ -4,14 +4,14 @@
       <PageHeader variant="index" title="Stock Allocation"
         description="Tentukan supplier sumber stok untuk tiap Delivery Plan sebelum angkutan dipesan." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :min-width="tab === 'completed' ? '1420px' : '1280px'"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :min-width="tab === 'completed' ? '1420px' : '1280px'"
         :empty="rows.length === 0" :colspan="columnCount" :show-footer="true" :show-toolbar="true"
         :total="meta?.total ?? 0" :current-page="currentPage" :total-pages="meta?.last_page ?? 1"
         :per-page-options="PER_PAGE_OPTIONS" per-page-caption="DP per halaman"
         search-placeholder="Cari DP, DO, SA, PO, customer" loading-text="Memuat Stock Allocation..."
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs :model-value="tab" :tabs="tabs" @update:model-value="changeTab" />
+          <DataTableTabs :model-value="tab" :tabs="tabs" @update:model-value="changeTab" />
         </template>
 
         <template #action>
@@ -54,10 +54,10 @@
         <template #head>
           <Table.Th class="w-14 text-center whitespace-nowrap">No</Table.Th>
 
-          <DataListSortTh sort-key="number" label="Nomor DP" :active-key="sortKey" :direction="direction"
+          <DataTableSortTh sort-key="number" label="Nomor DP" :active-key="sortKey" :direction="direction"
             class="w-[170px]" @sort="changeSort" />
 
-          <DataListSortTh sort-key="planned_date" label="Tanggal kirim" :active-key="sortKey" :direction="direction"
+          <DataTableSortTh sort-key="planned_date" label="Tanggal kirim" :active-key="sortKey" :direction="direction"
             class="w-[130px] whitespace-nowrap" @sort="changeSort" />
 
           <Table.Th class="w-[210px]">Customer / Lokasi</Table.Th>
@@ -67,10 +67,10 @@
 
           <Table.Th v-if="tab === 'completed'" class="w-[220px]">Nomor SA / Supplier</Table.Th>
 
-          <DataListSortTh v-if="tab === 'completed'" sort-key="completed_at" label="Selesai" :active-key="sortKey"
+          <DataTableSortTh v-if="tab === 'completed'" sort-key="completed_at" label="Selesai" :active-key="sortKey"
             :direction="direction" class="w-[150px] whitespace-nowrap" @sort="changeSort" />
 
-          <DataListSortTh v-if="tab === 'cancelled'" sort-key="cancelled_at" label="Dibatalkan" :active-key="sortKey"
+          <DataTableSortTh v-if="tab === 'cancelled'" sort-key="cancelled_at" label="Dibatalkan" :active-key="sortKey"
             :direction="direction" class="w-[170px] whitespace-nowrap" @sort="changeSort" />
 
           <Table.Th class="right-0 z-10 sticky bg-subtle w-20 text-center table-frozen-edge">Aksi</Table.Th>
@@ -159,7 +159,7 @@
           <span class="num-sm">{{ total }}</span>
           Delivery Plan
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -173,13 +173,13 @@ import axios from 'axios'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
-import type { SortDirection } from '@/composables/useDataListSort'
+import type { SortDirection } from '@/composables/useDataTableSort'
 import { formatDateShort, formatDateTime, formatVolume } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'
 import type {

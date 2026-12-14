@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 intro-y">
       <PageHeader variant="index" title="Inventory" description="Ringkasan dan rincian stok per produk dan lokasi." />
 
-      <DataListTabs v-model="activeTab" :tabs="TABS" />
+      <DataTableTabs v-model="activeTab" :tabs="TABS" />
 
       <StockOverviewTab v-if="activeTab === 'overview'" />
       <StockBalanceTab v-else />
@@ -15,7 +15,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import StockBalanceTab from './components/StockBalanceTab.vue'
 import StockOverviewTab from './components/StockOverviewTab.vue'

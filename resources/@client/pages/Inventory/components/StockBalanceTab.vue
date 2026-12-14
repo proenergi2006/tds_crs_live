@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <DataList :loading="loading" min-width="1280px" :empty="rows.length === 0" :colspan="2 + BALANCE_COLUMNS.length"
+    <DataTable :loading="loading" min-width="1280px" :empty="rows.length === 0" :colspan="2 + BALANCE_COLUMNS.length"
       :show-footer="false" loading-text="Memuat saldo stok..." empty-title="Belum ada saldo stok"
       empty-description="Belum ada saldo stok untuk filter ini.">
       <template #toolbar>
@@ -76,7 +76,7 @@
           </Table.Td>
         </Table.Tr>
       </template>
-    </DataList>
+    </DataTable>
   </div>
 </template>
 
@@ -87,7 +87,7 @@ import axios from 'axios'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { formatNumber, VOLUME_UNIT } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'

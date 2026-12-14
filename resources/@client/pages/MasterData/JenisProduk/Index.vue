@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList min-width="760px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+      <DataTable min-width="760px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
         :empty="jenisProduks.length === 0" :colspan="canManage ? 5 : 4" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari jenis..."
         loading-text="Memuat data jenis..." empty-description="Belum ada jenis untuk ditampilkan."
@@ -46,7 +46,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
 
       <FormModal :open="formModal" :mode="formMode" :item="selectedJenisProduk" @close="formModal = false"
         @success="handleFormSuccess" />
@@ -64,7 +64,7 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

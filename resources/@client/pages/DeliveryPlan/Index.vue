@@ -6,13 +6,13 @@
       <SummaryStrip v-if="summary || loading" :items="stripItems" :loading="summary === null && loading"
         :loading-cells="3" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1008px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1008px"
         :empty="plans.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari No. SO, PO Customer, customer" compact-search loading-text="Memuat Delivery Plan..."
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="filterStatus" :tabs="[...DELIVERY_PLAN_STATUS_TABS]" />
+          <DataTableTabs v-model="filterStatus" :tabs="[...DELIVERY_PLAN_STATUS_TABS]" />
         </template>
 
         <template #filters>
@@ -75,9 +75,9 @@
 
         <template #head>
           <Table.Th class="w-[52px] text-center whitespace-nowrap">No</Table.Th>
-          <DataListSortTh sort-key="number" label="No. SO" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="number" label="No. SO" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-[184px]" @sort="changeSort" />
-          <DataListSortTh sort-key="planned_date" label="Tanggal kirim" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="planned_date" label="Tanggal kirim" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-[144px] whitespace-nowrap" @sort="changeSort" />
           <Table.Th class="w-[196px]">Customer</Table.Th>
           <Table.Th class="w-[104px] text-right">Volume</Table.Th>
@@ -135,7 +135,7 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -150,15 +150,15 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListSortTh from "@/components/SystemDesign/Data/DataListSortTh.vue";
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableSortTh from "@/components/SystemDesign/Data/DataTableSortTh.vue";
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
-import { useDataListSort } from "@/composables/useDataListSort";
+import { useDataTableSort } from "@/composables/useDataTableSort";
 import { useAuthStore } from "@/stores/auth";
 import { formatDateShort, formatVolume } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'
@@ -182,7 +182,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore();
 const { error: notifyError } = useNotification()
-const sort = useDataListSort<DeliveryPlanSortKey>();
+const sort = useDataTableSort<DeliveryPlanSortKey>();
 
 const plans = ref<DeliveryPlanIndexRow[]>([])
 const searchQuery = ref('')
