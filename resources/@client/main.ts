@@ -65,6 +65,7 @@ import "./assets/css/app.css";
 import "sweetalert2/dist/sweetalert2.min.css";
 import Vue3SignaturePad from "vue3-signature-pad";
 import { installAuthInterceptor } from "./utils/httpAuthInterceptor";
+import { installRevealGate } from "./utils/revealGate";
 import { useDarkModeClass } from "./composables/useDarkModeClass";
 
 // ganti sesuai URL Laravel Anda
@@ -77,6 +78,7 @@ if (token) {
 
 // interceptor 401 di-extract ke sini biar main.ts & resourceApi.ts share logic yang sama
 installAuthInterceptor(axios);
+installRevealGate(axios);
 
 const app = createApp(App);
 app.config.globalProperties.$axios = axios;

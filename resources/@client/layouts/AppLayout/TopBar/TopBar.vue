@@ -15,6 +15,8 @@
     </Breadcrumb>
 
     <div class="ml-auto flex items-center gap-3">
+      <NotificationBell />
+
       <button type="button"
         class="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition hover:bg-muted hover:text-ink"
         :aria-label="darkModeStore.darkModeValue ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
@@ -35,6 +37,7 @@ import { ref, computed } from 'vue'
 import Lucide from "@/components/Base/Lucide";
 import Breadcrumb from "@/components/Base/Breadcrumb";
 import AccountMenu from "@/components/SystemDesign/AccountMenu.vue";
+import NotificationBell from "@/components/SystemDesign/NotificationBell.vue";
 import { type Menu as MenuItem } from "@/stores/menu";
 import { useAuthStore } from '@/stores/auth'
 import { useDarkModeStore } from '@/stores/dark-mode'
