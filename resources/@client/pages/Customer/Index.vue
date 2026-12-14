@@ -11,12 +11,11 @@
       </PageHeader>
 
       <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1150px"
-        :empty="customers.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :empty="customers.length === 0" numbered :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari nama perusahaan atau email..."
         loading-text="Memuat data customer..." empty-description="Belum ada customer yang ditambahkan."
         @page-change="goToPage">
         <template #head>
-          <Table.Th class="w-14 text-center">No</Table.Th>
           <Table.Th class="w-64">Nama Customer</Table.Th>
           <Table.Th>Alamat</Table.Th>
           <Table.Th class="w-80">Kelengkapan</Table.Th>
@@ -26,9 +25,7 @@
 
         <template #body>
           <Table.Tr v-for="(row, idx) in customers" :key="row.id_customer" class="group hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
             <Table.Td>
               <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-'
@@ -71,6 +68,7 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

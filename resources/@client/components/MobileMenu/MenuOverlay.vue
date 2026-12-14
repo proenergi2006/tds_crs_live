@@ -31,7 +31,7 @@
             >
               {{ appName }}
             </span>
-            <span class="mt-0.5 truncate text-overline font-medium tracking-[0.14em] text-ink-on-solid/50">
+            <span class="mt-0.5 truncate text-overline font-medium tracking-[0.14em] text-ink-on-solid/70">
               Crushed Stone
             </span>
           </div>
@@ -154,7 +154,66 @@
           </template>
         </ul>
       </div>
+
+      <div class="shrink-0 border-t border-ink-on-solid/10 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+        <div
+          v-if="isImpersonating"
+          class="mb-3 rounded-lg bg-warning/20 px-3 py-2 text-xs text-ink-on-solid"
+        >
+          <div class="flex items-start gap-2">
+            <Lucide icon="UserCog" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Impersonate oleh <strong>{{ adminName }}</strong>, berakhir dalam {{ remainingLabel }}</span>
+          </div>
+          <button
+            type="button"
+            :disabled="leaveLoading"
+            class="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-warning px-3 text-xs font-medium text-ink-on-warning disabled:opacity-60"
+            @click="leaveImpersonation"
+          >
+            <Lucide icon="Undo2" class="h-4 w-4" />
+            Kembali ke Admin
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-ink-on-solid hover:bg-ink-on-solid/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          @click="openSettings"
+        >
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-on-solid/15 text-sm font-semibold"
+            aria-hidden="true"
+          >
+            {{ identityInitials(userName) }}
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col leading-tight">
+            <span class="truncate text-sm font-medium">{{ userName }}</span>
+            <span class="mt-0.5 truncate text-xs text-ink-on-solid/70">{{ userEmail }}</span>
+          </span>
+          <Lucide icon="ChevronRight" class="h-4 w-4 shrink-0 text-ink-on-solid/70" />
+        </button>
+
+        <div class="mt-2 flex gap-2">
+          <button
+            type="button"
+            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            @click="toggleMode($event)"
+          >
+            <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-4 w-4 shrink-0" />
+            <span class="truncate">{{ darkModeStore.darkModeValue ? "Terang" : "Gelap" }}</span>
+          </button>
+          <button
+            type="button"
+            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            @click="onLogout"
+          >
+            <Lucide icon="LogOut" class="h-4 w-4 shrink-0" />
+            <span class="truncate">Keluar</span>
+          </button>
+        </div>
+      </div>
     </div>
+    <AccountSettingsModal :open="showSettings" @close="showSettings = false" />
   </div>
 </template>
 
@@ -169,6 +228,12 @@ import { useMobileNavStore } from "@/stores/mobileNav";
 import "@/assets/css/components/mobile-menu.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import { type FormattedMenu, nestedMenu, linkTo, enter, leave } from "./mobile-menu";
+import AccountSettingsModal from "@/components/SystemDesign/Dialog/AccountSettingsModal.vue";
+import { useAccount } from "@/composables/useAccount";
+import { useImpersonation } from "@/composables/useImpersonation";
+import { useThemeTransition } from "@/composables/useThemeTransition";
+import { useDarkModeStore } from "@/stores/dark-mode";
+import { identityInitials } from "@/stores/identitySwitch";
 
 const route = useRoute();
 const router = useRouter();
@@ -187,6 +252,19 @@ const showsTdsMark = computed(() => Boolean(authStore.user) && !isAgenRole.value
 const appName = computed(() => (isAgenRole.value ? "Agen TDS" : "Tri Daya Selaras"));
 const menuRef = ref<HTMLElement | null>(null);
 const closeMenu = () => nav.closeMenu();
+
+const darkModeStore = useDarkModeStore();
+const themeTransition = useThemeTransition();
+const { userName, userEmail, onLogout } = useAccount();
+const { isImpersonating, adminName, remainingLabel, leaveLoading, leaveImpersonation } = useImpersonation();
+const showSettings = ref(false);
+
+const openSettings = () => {
+  closeMenu();
+  showSettings.value = true;
+};
+
+const toggleMode = (event: MouseEvent) => themeTransition.toggle(event.currentTarget as HTMLElement);
 
 const onKeydown = (event: KeyboardEvent) => {
   if (event.key === "Escape") closeMenu();

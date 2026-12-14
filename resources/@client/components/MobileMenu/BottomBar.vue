@@ -25,6 +25,11 @@ const itemClass = (active: boolean) =>
       class="bottom-bar pointer-events-none fixed inset-x-0 bottom-0 flex items-center gap-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
     >
       <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(5.25rem+env(safe-area-inset-bottom))] bg-canvas/60 backdrop-blur-[12px] transition-opacity duration-300 [-webkit-mask-image:linear-gradient(to_top,black_45%,rgba(0,0,0,.6)_70%,rgba(0,0,0,.2)_90%,transparent)] [mask-image:linear-gradient(to_top,black_45%,rgba(0,0,0,.6)_70%,rgba(0,0,0,.2)_90%,transparent)]"
+        :class="nav.menuOpen && 'opacity-0'"
+      ></div>
+      <div
         class="bottom-bar__pill pointer-events-auto flex h-14 flex-1 items-center gap-1 rounded-full border border-line-strong bg-primary p-1.5 shadow-md"
         :class="nav.menuOpen && 'bottom-bar__pill--hidden'"
         :inert="nav.menuOpen"
@@ -44,6 +49,7 @@ const itemClass = (active: boolean) =>
           type="button"
           class="relative flex h-full flex-1 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors"
           :class="itemClass(nav.notificationsOpen)"
+          data-mobile-notifications-button
           :aria-expanded="nav.notificationsOpen"
           :aria-label="notifications.unreadCount ? `Notifikasi, ${notifications.unreadCount} belum dibaca` : 'Notifikasi'"
           @click="nav.toggleNotifications()"

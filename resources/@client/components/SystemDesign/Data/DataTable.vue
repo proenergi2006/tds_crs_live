@@ -87,10 +87,12 @@
         class="data-table-list w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
         <Table.Thead class="bg-subtle text-form-label [&_th]:font-semibold">
           <Table.Tr v-if="$slots['head-group']">
+            <Table.Th v-if="numbered" rowspan="2" class="w-14 text-center align-middle whitespace-nowrap">No</Table.Th>
             <slot name="head-group" />
           </Table.Tr>
 
           <Table.Tr>
+            <Table.Th v-if="numbered && !$slots['head-group']" class="w-14 text-center whitespace-nowrap">No</Table.Th>
             <slot name="head" />
           </Table.Tr>
         </Table.Thead>
@@ -203,7 +205,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, useSlots } from 'vue';
+import { computed, provide, ref, useId, useSlots } from 'vue';
 import { useRoute } from 'vue-router';
 
 import Table from '@/components/Base/Table';
@@ -212,6 +214,7 @@ import Lucide from '@/components/Base/Lucide';
 import LoadingIcon from '@/components/Base/LoadingIcon';
 import DataTableToolbar from '@/components/SystemDesign/Page/DataTableToolbar.vue';
 import { useViewport } from '@/composables/useViewport';
+import { DATA_TABLE_NUMBER_START } from './dataTableNumber';
 
 export type DataTableView = 'list' | 'grid';
 
@@ -247,6 +250,7 @@ const props = withDefaults(
     minWidth?: string;
     view?: DataTableView;
     showViewSwitch?: boolean;
+    numbered?: boolean;
   }>(),
   {
     loading: true,
@@ -323,6 +327,11 @@ const perPageSelectId = useId();
 const paginationLabelId = useId();
 
 const refreshing = computed(() => props.loading && !props.empty);
+
+provide(
+  DATA_TABLE_NUMBER_START,
+  computed(() => (props.paginated ? (props.currentPage - 1) * props.perPage : 0)),
+);
 
 const startRecord = computed(() => {
   if (!props.total) return 0;

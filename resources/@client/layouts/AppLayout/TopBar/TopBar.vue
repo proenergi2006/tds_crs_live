@@ -1,6 +1,6 @@
 <template>
   <div v-if="isPhone" data-phone-topbar
-    class="relative z-[51] flex h-14 items-center gap-1 border-b border-slate-200/70 bg-transparent px-3 dark:bg-darkmode-700 md:hidden">
+    class="relative z-[51] flex h-14 items-center gap-1 border-b border-line bg-transparent px-3 dark:bg-darkmode-700 md:hidden">
     <button v-if="showBack" type="button"
       class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-muted"
       aria-label="Kembali" @click="goBack">
@@ -19,26 +19,11 @@
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
       <NotificationBell />
-
-      <button type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition hover:bg-muted hover:text-ink"
-        :aria-label="darkModeStore.darkModeValue ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
-        @click="toggleDarkMode($event.currentTarget as HTMLElement)">
-        <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-5 w-5" />
-      </button>
-
-      <AccountMenu :show-user-info="false" />
     </div>
   </div>
 
   <div v-else
     class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-slate-200/70 bg-transparent dark:bg-darkmode-700 md:px-6">
-    <button type="button"
-      class="mr-3 hidden h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-700 xl:flex"
-      :aria-label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="emit('toggle-sidebar-collapse')">
-      <Lucide :icon="isSidebarCollapsed ? 'PanelRightOpen' : 'PanelLeftClose'" class="h-5 w-5" />
-    </button>
-
     <Breadcrumb class="hidden mr-auto -intro-x sm:flex">
       <Breadcrumb.Link v-for="(item, index) in breadcrumbs" :key="`${item.title}-${index}`" :to="item.to"
         :active="item.active" :disabled="item.disabled">
@@ -77,16 +62,6 @@ import { useThemeTransition } from '@/composables/useThemeTransition'
 import { useRoute, useRouter } from 'vue-router'
 import { useViewport } from '@/composables/useViewport'
 import { useMenuStore } from '@/stores/menu'
-
-withDefaults(defineProps<{
-  isSidebarCollapsed?: boolean
-}>(), {
-  isSidebarCollapsed: false,
-})
-
-const emit = defineEmits<{
-  (event: 'toggle-sidebar-collapse'): void
-}>()
 
 const searchDropdown = ref(false);
 const showSearchDropdown = () => {

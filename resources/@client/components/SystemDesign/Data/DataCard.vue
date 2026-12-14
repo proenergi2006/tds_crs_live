@@ -2,10 +2,10 @@
   <article class="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-xs">
     <header v-if="title || $slots.title || $slots.status" class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h3 v-if="title || $slots.title" class="truncate text-body-strong">
+        <h3 v-if="title || $slots.title" class="line-clamp-2 break-words text-body-strong">
           <slot name="title">{{ title }}</slot>
         </h3>
-        <p v-if="subtitle || $slots.subtitle" class="mt-0.5 truncate text-caption">
+        <p v-if="subtitle || $slots.subtitle" class="mt-0.5 line-clamp-2 break-words text-caption">
           <slot name="subtitle">{{ subtitle }}</slot>
         </p>
       </div>

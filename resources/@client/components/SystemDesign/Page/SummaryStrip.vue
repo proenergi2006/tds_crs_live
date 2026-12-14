@@ -28,7 +28,7 @@
         <Lucide v-if="item.to" icon="ArrowUpRight" class="w-4 h-4 text-ink-tertiary shrink-0" aria-hidden="true" />
       </div>
 
-      <div class="flex flex-wrap items-baseline gap-x-2 min-w-0">
+      <div class="flex flex-wrap md:flex-nowrap items-baseline gap-x-2 min-w-0">
         <div class="max-md:break-words md:whitespace-nowrap" :class="isPhone ? 'num-lg' : 'num-xl'">{{ item.value }}</div>
 
         <div v-if="item.caption" class="min-w-0 text-caption max-md:break-words md:truncate" :class="item.captionTone === 'danger' ? '!text-danger-text' : ''">

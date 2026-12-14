@@ -18,7 +18,7 @@
             <div class="w-full max-md:!w-auto max-md:min-w-0 max-md:flex-1 max-md:basis-0"
               :class="$slots.tabs ? (compactSearch ? 'sm:w-60' : 'sm:w-80') : (compactSearch ? 'sm:w-60 lg:mr-auto' : 'sm:min-w-60 sm:flex-1')">
               <FormInput :id="searchInputId" :model-value="search" :placeholder="searchPlaceholder"
-                :aria-label="searchLabel" class="h-[38px] w-full py-0 pr-10 !shadow-none !rounded-md"
+                :aria-label="searchLabel" class="h-[38px] max-md:h-11 w-full py-0 pr-10 !shadow-none !rounded-md"
                 @update:model-value="$emit('update:search', String($event))">
                 <template #icon>
                   <Lucide icon="Search" class="w-4 h-4" />
@@ -73,7 +73,7 @@
           <div class="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
             <p class="text-section-title">Filter</p>
             <button ref="closeButtonRef" type="button" aria-label="Tutup filter"
-              class="inline-flex h-control-md items-center px-2.5 justify-center rounded-md text-ink-tertiary hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+              class="inline-flex h-control-md max-md:h-10 items-center px-2.5 justify-center rounded-md text-ink-tertiary hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               @click="closeSheet">
               <Lucide icon="X" class="h-5 w-5" />
             </button>
@@ -96,7 +96,7 @@ import Lucide from "@/components/Base/Lucide";
 import { useViewport } from "@/composables/useViewport";
 
 const FILTER_BUTTON_CLASS =
-  "text-body inline-flex h-[38px] items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 transition hover:bg-subtle focus:ring-4 focus:ring-focus/20 focus-visible:outline-none";
+  "text-body inline-flex h-[38px] max-md:h-11 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 transition hover:bg-subtle focus:ring-4 focus:ring-focus/20 focus-visible:outline-none";
 
 const FILTER_BADGE_CLASS =
   "num-micro inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 !text-ink-on-solid";

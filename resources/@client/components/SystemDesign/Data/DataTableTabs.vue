@@ -1,6 +1,6 @@
 <template>
   <div
-    class="my-[9px] h-[38px] w-fit min-w-0 max-w-full rounded-full border border-line bg-muted p-[3px]">
+    class="my-[9px] h-[38px] max-md:h-12 w-fit min-w-0 max-w-full rounded-full border border-line bg-muted p-[3px]">
     <div ref="scroller"
       class="flex h-full items-center gap-1 overflow-x-auto scrollbar-hidden [scrollbar-width:none]"
       :style="fadeStyle" @scroll.passive="updateFade">
@@ -66,7 +66,7 @@ function scrollActiveTabIntoView() {
 }
 
 watch(
-  () => [props.modelValue, props.tabs.length],
+  [() => props.modelValue, () => props.tabs.length],
   async () => {
     await nextTick();
     scrollActiveTabIntoView();
@@ -88,7 +88,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
 
 function tabClass(isActive: boolean): string {
   return twMerge(
-    "inline-flex h-[30px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 normal-case transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/30",
+    "inline-flex h-[30px] max-md:h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 normal-case transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/30",
     isActive
       ? "bg-primary text-caption font-semibold !text-ink-on-solid"
       : "text-caption text-ink-tertiary hover:bg-surface/70 hover:text-ink-secondary",

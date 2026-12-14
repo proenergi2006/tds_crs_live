@@ -1,6 +1,6 @@
 <template>
   <div class="page-content-wrapper">
-    <form class="intro-x flex flex-col gap-4" @submit.prevent="handleSubmit" @keydown="handleKeydown">
+    <form class="intro-x flex flex-col gap-4" @submit.prevent="handleSubmit" @keydown="handleKeydown" @input="markDirty" @change="markDirty">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 class="text-screen-title">
@@ -175,15 +175,22 @@
         </template>
       </SidebarLayout>
     </form>
+
+    <ConfirmDialog :open="isDiscardOpen" title="Perubahan belum disimpan"
+      description="Perubahan yang belum disimpan akan hilang jika Anda meninggalkan halaman ini." confirm-text="Keluar tanpa menyimpan"
+      cancel-text="Tetap di halaman" variant="warning" icon="AlertTriangle" icon-class="bg-warning-subtle text-warning-text"
+      @close="settleDiscard(false)" @confirm="settleDiscard(true)" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import { Icon } from '@/components/Base/Lucide/Lucide.vue'
+import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
 import { useHideBottomBar } from '@/stores/mobileNav'
 
@@ -218,6 +225,7 @@ const props = withDefaults(
     footerPlacement?: FooterPlacement;
     sidebarWidth?: SidebarWidth;
     showSidebar?: boolean;
+    guardUnsaved?: boolean;
   }>(),
   {
     loading: false,
@@ -236,6 +244,7 @@ const props = withDefaults(
     footerPlacement: 'bottom',
     sidebarWidth: 'default',
     showSidebar: true,
+    guardUnsaved: true,
   },
 )
 
@@ -258,6 +267,33 @@ const useSidebarLayout = computed(() => props.layout === 'sidebar')
 const useBottomFooter = computed(() => props.footerPlacement === 'bottom')
 const useSidebarFooter = computed(() => props.footerPlacement === 'sidebar')
 
+const isDirty = ref(false)
+const isDiscardOpen = ref(false)
+let discardResolve: ((accepted: boolean) => void) | null = null
+
+function markDirty() {
+  isDirty.value = true
+}
+
+function confirmDiscard(): Promise<boolean> {
+  discardResolve?.(false)
+
+  return new Promise<boolean>((resolve) => {
+    discardResolve = resolve
+    isDiscardOpen.value = true
+  })
+}
+
+function settleDiscard(accepted: boolean) {
+  const resolve = discardResolve
+
+  isDiscardOpen.value = false
+  discardResolve = null
+  resolve?.(accepted)
+}
+
+onBeforeRouteLeave(async (to) => (props.guardUnsaved && isDirty.value && to.name !== 'login' ? await confirmDiscard() : true))
+
 function handleCancel() {
   if (props.loading || props.disableCancel) return
 
@@ -267,8 +303,26 @@ function handleCancel() {
 function handleSubmit() {
   if (props.loading || props.disableSubmit) return
 
+  isDirty.value = false
   emit('submit')
+
+  nextTick(() => {
+    if (!props.loading) restoreDirty()
+  })
 }
+
+function restoreDirty() {
+  setTimeout(() => {
+    isDirty.value = true
+  }, 0)
+}
+
+watch(
+  () => props.loading,
+  (now, was) => {
+    if (was && !now) restoreDirty()
+  },
+)
 
 // contenteditable sengaja lolos, preventDefault di sini matiin beforeinput dan Enter di Quill jadi mati
 function handleKeydown(event: KeyboardEvent) {

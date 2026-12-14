@@ -108,6 +108,23 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="row in poCustomers" :key="row.id" :title="row.customer_po_number ?? '-'"
+            :subtitle="row.customer?.company_name || '-'" :fields="cardFields(row)">
+            <template #status>
+              <PoCustomerStatusCell :row="row" />
+            </template>
+
+            <PoCustomerVolumeCell :row="row" />
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-customers.show', params: { id: row.id } } }"
+                :actions="buildPoCustomerRowActions(row, { remove: confirmDelete })" />
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
 
       <DeleteRecordDialog :open="deleteDialog.isOpen.value"
@@ -127,6 +144,7 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
 import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
@@ -263,6 +281,18 @@ async function fetchData(page = 1): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: PoCustomerIndexRow): DataCardField[] {
+  const overdue = overdueDaysById.value.get(row.id) ?? 0
+  const delivery = formatDateShort(row.estimated_delivery_date)
+
+  return [
+    { label: 'Nilai', value: formatCurrency(row.total_value, { format: 'short', empty: 'Rp 0' }) },
+    { label: 'Est. kirim', value: overdue > 0 ? `${delivery} · lewat ${overdue} hari` : delivery },
+    { label: 'Pembayaran', value: row.payment_type_label || '-' },
+    { label: 'Nomor penawaran', value: row.quotation?.nomor_penawaran || '-', wide: true },
+  ]
 }
 
 function goToPage(page: number): void {

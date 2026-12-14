@@ -1,7 +1,7 @@
 <template>
   <Menu v-if="visibleActions.length > 0">
     <Menu.Button :as="Button" :variant="triggerVariant"
-      :class="isLabeled ? '' : '!h-8 !w-8 !p-0 !shadow-none'" :title="title">
+      :class="isLabeled ? '' : '!h-8 !w-8 max-md:!h-10 max-md:!w-10 !p-0 !shadow-none'" :title="title">
       <template v-if="isLabeled">
         Aksi
         <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />
@@ -40,7 +40,7 @@
   </Menu>
 
   <Button v-else-if="!hideWhenEmpty" type="button" :variant="triggerVariant"
-    :class="isLabeled ? '' : '!h-8 !w-8 !p-0 !shadow-none'" disabled title="Tidak ada aksi lain">
+    :class="isLabeled ? '' : '!h-8 !w-8 max-md:!h-10 max-md:!w-10 !p-0 !shadow-none'" disabled title="Tidak ada aksi lain">
     <template v-if="isLabeled">
       Aksi
       <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />

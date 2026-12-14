@@ -8,10 +8,8 @@
     <div
       class="mobile-shell__content relative z-[1] flex h-full"
       :class="mobileNav.menuOpen && 'max-md:rounded-xl'"
-      :inert="mobileNav.menuOpen"
-      :aria-hidden="mobileNav.menuOpen ? 'true' : undefined"
     >
-      <nav :key="identitySwitch.sessionVersion" data-login-panel="sidebar" data-identity-nav :class="[
+      <nav :inert="isShellBlocked" :aria-hidden="isShellBlocked ? 'true' : undefined" :key="identitySwitch.sessionVersion" data-login-panel="sidebar" data-identity-nav :class="[
         'side-nav hidden w-[80px] md:flex flex-col xl:w-[230px] h-full',
         isSidebarCollapsed ? 'side-nav--collapsed' : '',
         isSettled ? 'side-nav--settled' : '',
@@ -52,12 +50,21 @@
           </Transition>
         </div>
       </nav>
+      <div v-if="isDesktop" class="relative z-[52] w-0 shrink-0">
+        <button type="button"
+          class="absolute -left-3.5 top-[22px] flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-muted hover:text-ink"
+          :aria-label="isSidebarCollapsed ? 'Perluas menu' : 'Ciutkan menu'"
+          :aria-expanded="!isSidebarCollapsed"
+          @click="toggleSidebarCollapse">
+          <Lucide :icon="isSidebarCollapsed ? 'ChevronRight' : 'ChevronLeft'" class="h-4 w-4" />
+        </button>
+      </div>
       <div
         class="before:block flex flex-col flex-1 bg-[#f5faf7] bg-[linear-gradient(180deg,#f0f8f4_0%,#f5faf7_50%,#f9fcfa_100%)] dark:bg-none dark:bg-darkmode-700 rounded-xl max-md:rounded-none before:w-full min-w-0 max-w-full md:max-w-auto before:h-px overflow-hidden before:content-['']"
+        :inert="isShellBlocked" :aria-hidden="isShellBlocked ? 'true' : undefined"
         :class="['relative', mobileNav.menuOpen && 'max-md:!rounded-xl']">
         <div data-login-content class="z-[51]" :class="hasRebuiltShell && 'identity-rebuilt'">
-          <TopBar :key="identitySwitch.sessionVersion" :is-sidebar-collapsed="isSidebarCollapsed"
-            @toggle-sidebar-collapse="toggleSidebarCollapse" />
+          <TopBar :key="identitySwitch.sessionVersion" />
         </div>
         <div ref="contentScrollRef" data-login-content data-identity-content
           class="isolate flex-1 overflow-y-auto content-area-scroll"
@@ -65,7 +72,11 @@
           <RouterView v-if="!identitySwitch.isContentDetached" />
         </div>
         <div aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 bottom-0 z-[30] h-[5%] bg-canvas/50 backdrop-blur-[12px] transition-opacity duration-200 [-webkit-mask-image:linear-gradient(to_top,black_35%,transparent)] [mask-image:linear-gradient(to_top,black_35%,transparent)]"
+          class="pointer-events-none absolute inset-x-0 z-[30] h-[2.5%] min-h-6 bg-canvas/50 backdrop-blur-[12px] transition-opacity duration-300 [-webkit-mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,.85)_18%,rgba(0,0,0,.55)_42%,rgba(0,0,0,.25)_68%,rgba(0,0,0,.08)_88%,transparent)] [mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,.85)_18%,rgba(0,0,0,.55)_42%,rgba(0,0,0,.25)_68%,rgba(0,0,0,.08)_88%,transparent)]"
+          :class="canScrollUp ? 'opacity-100' : 'opacity-0'"
+          :style="{ top: `${contentTopOffset}px` }"></div>
+        <div aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 bottom-0 z-[30] h-[5%] bg-canvas/50 dark:bg-canvas/30 backdrop-blur-[12px] transition-opacity duration-300 [-webkit-mask-image:linear-gradient(to_top,black,rgba(0,0,0,.85)_18%,rgba(0,0,0,.55)_42%,rgba(0,0,0,.25)_68%,rgba(0,0,0,.08)_88%,transparent)] [mask-image:linear-gradient(to_top,black,rgba(0,0,0,.85)_18%,rgba(0,0,0,.55)_42%,rgba(0,0,0,.25)_68%,rgba(0,0,0,.08)_88%,transparent)]"
           :class="canScrollMore ? 'opacity-100' : 'opacity-0'"></div>
         <div aria-hidden="true"
           class="pointer-events-none absolute right-1 top-0 z-[31] w-1.5 rounded-full bg-ink-tertiary/50 transition-opacity duration-300"
@@ -93,6 +104,7 @@ import "@/assets/css/layouts/app-layout/base-side-nav.css";
 import "@/assets/css/layouts/app-layout/side-nav.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import TopBar from "../TopBar";
+import Lucide from "@/components/Base/Lucide";
 import MobileMenu, { BottomBar, NotificationSheet } from "@/components/MobileMenu";
 import "@/assets/css/components/mobile-nav.css";
 import { useViewport } from "@/composables/useViewport";
@@ -115,7 +127,8 @@ const badgeStore = useApprovalBadgeStore();
 const loginTransition = useLoginTransitionStore();
 const identitySwitch = useIdentitySwitchStore();
 const skipsSidebarIntro = loginTransition.isActive;
-const mobileNav = useMobileNavStore();
+const mobileNav = useMobileNavStore()
+const isShellBlocked = computed(() => mobileNav.menuOpen || mobileNav.notificationsOpen);
 const { isPhone, isDesktop } = useViewport();
 
 const userCollapsedPref = ref(
@@ -156,6 +169,8 @@ const contentScrollRef = ref<HTMLElement | null>(null);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const canScrollMore = ref(false);
+const canScrollUp = ref(false);
+const contentTopOffset = ref(0);
 const isScrollActive = ref(false);
 const thumb = ref({ top: 0, height: 0 });
 
@@ -170,6 +185,8 @@ const measureScroll = () => {
   const overflow = scrollHeight - clientHeight;
 
   canScrollMore.value = overflow > 2 && scrollTop < overflow - 2;
+  canScrollUp.value = overflow > 2 && scrollTop > 2;
+  contentTopOffset.value = offsetTop;
 
   if (overflow <= 2) {
     thumb.value = { top: 0, height: 0 };

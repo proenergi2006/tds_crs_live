@@ -57,8 +57,7 @@ export const useViewport = () => {
   const isPhone = computed(() => !matches.tablet.value);
   const isTablet = computed(() => matches.tablet.value && !matches.desktop.value);
   const isTabletPortrait = computed(() => matches.tablet.value && !matches.landscape.value);
-  const isTabletLandscape = computed(() => matches.landscape.value && !matches.desktop.value);
   const isDesktop = computed(() => matches.desktop.value);
 
-  return { isPhone, isTablet, isTabletPortrait, isTabletLandscape, isDesktop };
+  return { isPhone, isTablet, isTabletPortrait, isDesktop };
 };
