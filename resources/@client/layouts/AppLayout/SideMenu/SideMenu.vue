@@ -1,13 +1,13 @@
 <template>
   <div :class="[
-    'app-layout mobile-shell p-2 h-screen max-md:h-[100dvh] overflow-hidden',
+    'app-layout mobile-shell p-2 max-md:p-0 h-screen max-md:h-[100dvh] overflow-hidden',
     mobileNav.menuOpen && 'mobile-shell--open',
     'before:content-[\'\'] before:bg-gradient-to-b before:from-primary/85 before:to-primary dark:before:from-darkmode-800 dark:before:to-darkmode-800 before:fixed before:inset-0 before:z-[-1]',
   ]">
     <MobileMenu v-if="isPhone" :key="identitySwitch.sessionVersion" />
     <div
       class="mobile-shell__content relative z-[1] flex h-full"
-      :class="mobileNav.menuOpen && 'rounded-xl'"
+      :class="mobileNav.menuOpen && 'max-md:rounded-xl'"
       :inert="mobileNav.menuOpen"
       :aria-hidden="mobileNav.menuOpen ? 'true' : undefined"
     >
@@ -53,17 +53,24 @@
         </div>
       </nav>
       <div
-        class="before:block flex flex-col flex-1 bg-[#f5faf7] bg-[linear-gradient(180deg,#f0f8f4_0%,#f5faf7_50%,#f9fcfa_100%)] dark:bg-none dark:bg-darkmode-700 rounded-xl before:w-full min-w-0 max-w-full md:max-w-auto before:h-px overflow-hidden before:content-['']"
-        :class="showsImpersonationMode && 'relative'">
+        class="before:block flex flex-col flex-1 bg-[#f5faf7] bg-[linear-gradient(180deg,#f0f8f4_0%,#f5faf7_50%,#f9fcfa_100%)] dark:bg-none dark:bg-darkmode-700 rounded-xl max-md:rounded-none before:w-full min-w-0 max-w-full md:max-w-auto before:h-px overflow-hidden before:content-['']"
+        :class="['relative', mobileNav.menuOpen && 'max-md:!rounded-xl']">
         <div data-login-content class="z-[51]" :class="hasRebuiltShell && 'identity-rebuilt'">
           <TopBar :key="identitySwitch.sessionVersion" :is-sidebar-collapsed="isSidebarCollapsed"
             @toggle-sidebar-collapse="toggleSidebarCollapse" />
         </div>
         <div ref="contentScrollRef" data-login-content data-identity-content
-          class="flex-1 overflow-y-auto content-area-scroll"
+          class="isolate flex-1 overflow-y-auto content-area-scroll"
           :class="isPhone && mobileNav.barVisible && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'">
           <RouterView v-if="!identitySwitch.isContentDetached" />
         </div>
+        <div aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 bottom-0 z-[30] h-[5%] bg-canvas/50 backdrop-blur-[12px] transition-opacity duration-200 [-webkit-mask-image:linear-gradient(to_top,black_35%,transparent)] [mask-image:linear-gradient(to_top,black_35%,transparent)]"
+          :class="canScrollMore ? 'opacity-100' : 'opacity-0'"></div>
+        <div aria-hidden="true"
+          class="pointer-events-none absolute right-1 top-0 z-[31] w-1.5 rounded-full bg-ink-tertiary/50 transition-opacity duration-300"
+          :class="isScrollActive && thumb.height > 0 ? 'opacity-100' : 'opacity-0'"
+          :style="{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }"></div>
         <ImpersonationFrame v-if="showsImpersonationMode" />
       </div>
       <div
@@ -148,12 +155,54 @@ const appName = computed(() => {
 const contentScrollRef = ref<HTMLElement | null>(null);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
+const canScrollMore = ref(false);
+const isScrollActive = ref(false);
+const thumb = ref({ top: 0, height: 0 });
+
+const MIN_THUMB_PX = 32;
+const TRACK_INSET_PX = 4;
+
+const measureScroll = () => {
+  const el = contentScrollRef.value;
+  if (!el) return;
+
+  const { scrollTop, scrollHeight, clientHeight, offsetTop } = el;
+  const overflow = scrollHeight - clientHeight;
+
+  canScrollMore.value = overflow > 2 && scrollTop < overflow - 2;
+
+  if (overflow <= 2) {
+    thumb.value = { top: 0, height: 0 };
+    return;
+  }
+
+  const track = clientHeight - TRACK_INSET_PX * 2;
+  const height = Math.max(MIN_THUMB_PX, (clientHeight / scrollHeight) * track);
+  const top = offsetTop + TRACK_INSET_PX + (scrollTop / overflow) * (track - height);
+
+  thumb.value = { top, height };
+};
+
 const onContentScroll = () => {
-  contentScrollRef.value?.classList.add("is-scrolling");
+  measureScroll();
+  isScrollActive.value = true;
   if (scrollTimer) clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
-    contentScrollRef.value?.classList.remove("is-scrolling");
-  }, 1000);
+    isScrollActive.value = false;
+  }, 900);
+};
+
+let resizeObserver: ResizeObserver | null = null;
+let mutationObserver: MutationObserver | null = null;
+
+const observeContent = () => {
+  const el = contentScrollRef.value;
+  if (!el || !resizeObserver) return;
+
+  resizeObserver.disconnect();
+  resizeObserver.observe(el);
+  Array.from(el.children).forEach((child) => resizeObserver?.observe(child));
+  measureScroll();
 };
 
 const toggleSidebarCollapse = () => {
@@ -204,12 +253,21 @@ onMounted(() => {
   badgeStore.fetch();
   badgeStore.startPolling();
 
-  contentScrollRef.value?.addEventListener("scroll", onContentScroll);
+  contentScrollRef.value?.addEventListener("scroll", onContentScroll, { passive: true });
+
+  if (contentScrollRef.value) {
+    resizeObserver = new ResizeObserver(measureScroll);
+    mutationObserver = new MutationObserver(observeContent);
+    mutationObserver.observe(contentScrollRef.value, { childList: true });
+    observeContent();
+  }
 });
 
 onUnmounted(() => {
   badgeStore.stopPolling();
   contentScrollRef.value?.removeEventListener("scroll", onContentScroll);
+  resizeObserver?.disconnect();
+  mutationObserver?.disconnect();
   if (scrollTimer) clearTimeout(scrollTimer);
 });
 </script>

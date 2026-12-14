@@ -144,25 +144,9 @@
 
 .app-layout {
     .content-area-scroll {
+        scrollbar-width: none;
         &::-webkit-scrollbar {
-            width: 8px;
-        }
-        &::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        &::-webkit-scrollbar-thumb {
-            background-image: linear-gradient(to bottom, theme("colors.primary.DEFAULT"), theme("colors.emerald.600"));
-            background-clip: padding-box;
-            border: 1px solid transparent;
-            border-radius: 99px;
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        &.is-scrolling::-webkit-scrollbar-thumb {
-            opacity: 1;
-        }
-        &.is-scrolling::-webkit-scrollbar-thumb:hover {
-            background-image: linear-gradient(to bottom, theme("colors.primary.DEFAULT"), theme("colors.emerald.500"));
+            display: none;
         }
     }
 }

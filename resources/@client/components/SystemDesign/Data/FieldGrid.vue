@@ -1,6 +1,6 @@
 <template>
   <div>
-    <dl class="gap-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+    <dl class="gap-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="field in fields" :key="field.label" class="min-w-0" :class="field.wide ? 'col-span-full' : ''">
         <dt class="text-form-label">{{ field.label }}</dt>
         <dd

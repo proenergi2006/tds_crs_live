@@ -17,7 +17,7 @@
         </div>
       </div>
 
-      <div v-if="!useSidebarLayout" :class="[useBoxedSurface ? 'box overflow-hidden p-0' : '', sizeClass]">
+      <div v-if="!useSidebarLayout" :class="[useBoxedSurface ? 'box overflow-hidden p-0 max-md:!overflow-visible' : '', sizeClass]">
         <template v-if="useBoxedSurface">
           <div v-if="$slots.header" class="border-b border-line px-6 py-5">
             <slot name="header" />
@@ -33,15 +33,15 @@
           </div>
 
           <div v-if="showFooter && useBottomFooter"
-            class="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">
+            :class="['flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end', phoneStickyFooterClass]">
             <slot name="footer">
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
               </Button>
 
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -64,15 +64,15 @@
           <slot />
 
           <div v-if="showFooter && useBottomFooter"
-            class="mt-6 flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end">
+            :class="['mt-6 flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end', phoneStickyFooterClass]">
             <slot name="footer">
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
               </Button>
 
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -86,7 +86,7 @@
       <SidebarLayout v-else :class="sizeClass" :width="sidebarWidth" :show-sidebar="showSidebar">
         <template #default>
           <template v-if="useBoxedSurface">
-            <div class="box overflow-hidden p-0">
+            <div class="box overflow-hidden p-0 max-md:!overflow-visible">
               <div v-if="$slots.header" class="border-b border-line px-6 py-5">
                 <slot name="header" />
               </div>
@@ -101,16 +101,16 @@
               </div>
 
               <div v-if="showFooter && useBottomFooter"
-                class="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">
+                :class="['flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end', phoneStickyFooterClass]">
                 <slot name="footer">
                   <Button type="button" variant="outline-secondary"
-                    class="inline-flex items-center justify-center gap-2" :disabled="loading || disableCancel"
+                    class="inline-flex items-center justify-center gap-2 max-md:min-h-10" :disabled="loading || disableCancel"
                     @click="handleCancel">
                     <Lucide :icon="cancelIcon" class="h-4 w-4" />
                     {{ cancelText }}
                   </Button>
 
-                  <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+                  <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                     :disabled="loading || disableSubmit">
                     <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                     <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -134,15 +134,15 @@
             <slot />
 
             <div v-if="showFooter && useBottomFooter"
-              class="flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end">
+              :class="['flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end', phoneStickyFooterClass]">
               <slot name="footer">
-                <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+                <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                   :disabled="loading || disableCancel" @click="handleCancel">
                   <Lucide :icon="cancelIcon" class="h-4 w-4" />
                   {{ cancelText }}
                 </Button>
 
-                <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+                <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                   :disabled="loading || disableSubmit">
                   <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                   <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -158,14 +158,14 @@
 
           <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm">
             <slot name="footer">
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
                 {{ submitText }}
               </Button>
 
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
@@ -188,6 +188,9 @@ import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
 import { useHideBottomBar } from '@/stores/mobileNav'
 
 useHideBottomBar()
+
+const phoneStickyFooterClass =
+  'max-md:sticky max-md:bottom-0 max-md:z-sticky max-md:bg-surface max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-md'
 
 type PageSize = 'md' | 'lg' | 'xl' | 'full'
 type PageSurface = 'boxed' | 'plain'

@@ -64,14 +64,14 @@ defineEmits<{
         </div>
       </div>
 
-      <div class="flex justify-center gap-3 border-t border-line px-6 py-4">
+      <div class="flex justify-center gap-3 border-t border-line px-6 py-4 max-md:flex-col-reverse">
         <template v-if="showCancel">
-          <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
+          <Button variant="outline-secondary" class="max-md:w-full max-md:min-h-10" :disabled="loading" @click="$emit('close')">
             {{ cancelText }}
           </Button>
         </template>
 
-        <Button ref="confirmButtonRef" :variant="variant" :disabled="loading || confirmDisabled" @click="$emit('confirm')">
+        <Button ref="confirmButtonRef" :variant="variant" class="max-md:w-full max-md:min-h-10" :disabled="loading || confirmDisabled" @click="$emit('confirm')">
           <Lucide v-if="loading" icon="Loader2" class="mr-1 h-4 w-4 animate-spin" />
           {{ confirmText }}
         </Button>

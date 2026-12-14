@@ -4,6 +4,11 @@ import { ref, computed, reactive, watch } from 'vue';
 import Lucide, { type Icon } from '@/components/Base/Lucide/Lucide.vue';
 import { FormInput, FormLabel } from '@/components/Base/Form';
 import { Dialog } from '@/components/Base/Headless';
+import {
+  PHONE_CLOSE_BUTTON,
+  PHONE_CLOSE_OFFSET,
+  PHONE_FULL_PANEL,
+} from '@/components/SystemDesign/Dialog/phoneFullScreen';
 import { useAccount } from '@/composables/useAccount';
 import Button from '@/components/Base/Button';
 import { useVuelidate } from '@vuelidate/core';
@@ -171,21 +176,22 @@ function handleClose() {
 
 <template>
   <Dialog :open="open" size="xl" @close="handleClose">
-    <Dialog.Panel class="flex flex-col p-0 w-[95%] lg:w-[860px] h-[85vh] max-h-[620px] overflow-hidden">
+    <Dialog.Panel class="flex flex-col p-0 w-[95%] lg:w-[860px] h-[85vh] max-h-[620px] overflow-hidden" :class="PHONE_FULL_PANEL">
       <button type="button"
+        aria-label="Tutup"
         class="top-0 right-0 z-10 absolute hover:bg-muted mt-4 mr-4 p-1 rounded-lg text-ink-tertiary hover:text-ink-secondary transition"
-        @click="handleClose">
+        :class="[PHONE_CLOSE_BUTTON, PHONE_CLOSE_OFFSET]" @click="handleClose">
         <Lucide icon="X" class="w-5 h-5" />
       </button>
 
       <div class="flex flex-col flex-1 min-h-0 md:flex-row">
-        <div class="flex flex-col pt-5 pb-3 border-line border-b shrink-0 md:w-56 md:py-5 md:border-b-0 md:border-r">
+        <div class="flex flex-col pt-5 pb-3 border-line border-b shrink-0 md:w-56 md:py-5 md:border-b-0 md:border-r max-md:pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <div class="px-5 font-medium text-ink-tertiary text-xs uppercase tracking-wide">
             Settings
           </div>
           <nav class="flex gap-1 mt-3 px-3 md:flex-col md:gap-0.5">
             <button v-for="section in sections" :key="section.key" type="button"
-              class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left transition" :class="activeSection === section.key
+              class="flex items-center gap-2.5 px-3 py-2 max-md:min-h-10 rounded-lg text-sm text-left transition" :class="activeSection === section.key
                 ? 'bg-primary-subtle font-medium text-primary-text'
                 : 'text-ink-secondary hover:bg-muted'"
               @click="activeSection = section.key">
@@ -195,7 +201,7 @@ function handleClose() {
           </nav>
         </div>
 
-        <div class="flex-1 px-5 py-5 min-h-0 min-w-0 overflow-y-auto md:px-8 md:py-6">
+        <div class="flex-1 px-5 py-5 min-h-0 min-w-0 overflow-y-auto max-md:pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:px-8 md:py-6">
           <div v-if="activeSection === 'profil'">
             <h3 class="font-medium text-ink-secondary text-base">Profil</h3>
 
@@ -231,7 +237,7 @@ function handleClose() {
               </div>
             </div>
 
-            <Button type="button" variant="primary" class="inline-flex items-center gap-2 mt-6"
+            <Button type="button" variant="primary" class="inline-flex items-center max-md:justify-center gap-2 mt-6 max-md:w-full max-md:min-h-10"
               :disabled="profileLoading" @click="submitProfile">
               <Lucide v-if="profileLoading" icon="Loader2" class="w-4 h-4 animate-spin" />
               <Lucide v-else icon="Save" class="w-4 h-4" />
@@ -268,7 +274,7 @@ function handleClose() {
               </div>
             </div>
 
-            <Button type="button" variant="primary" class="inline-flex items-center gap-2 mt-6"
+            <Button type="button" variant="primary" class="inline-flex items-center max-md:justify-center gap-2 mt-6 max-md:w-full max-md:min-h-10"
               :disabled="passwordLoading" @click="submitPassword">
               <Lucide v-if="passwordLoading" icon="Loader2" class="w-4 h-4 animate-spin" />
               <Lucide v-else icon="Save" class="w-4 h-4" />

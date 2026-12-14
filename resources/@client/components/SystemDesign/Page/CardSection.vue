@@ -1,6 +1,6 @@
 <template>
-  <section class="bg-surface border border-line rounded-lg overflow-hidden shadow-sm">
-    <div v-if="hasHeader" class="bg-surface border-b border-line px-4 py-2.5 flex items-center justify-between gap-3"
+  <section class="bg-surface border border-line rounded-lg overflow-hidden shadow-sm max-md:rounded-sm max-md:shadow-none">
+    <div v-if="title !== '' || $slots.meta || $slots.action || collapsible || ($slots['primary-action'] && !isPhone)" class="bg-surface border-b border-line px-4 py-2.5 flex items-center justify-between gap-3"
       :class="collapsible ? 'cursor-pointer select-none' : ''" @click="collapsible && (isOpen = !isOpen)">
       <div class="min-w-0">
         <div v-if="title" class="flex items-baseline gap-2">
@@ -17,6 +17,10 @@
           <slot name="action" />
         </div>
 
+        <div v-if="$slots['primary-action'] && !isPhone" @click.stop>
+          <slot name="primary-action" />
+        </div>
+
         <Lucide v-if="collapsible" icon="ChevronDown"
           class="h-4 w-4 shrink-0 text-ink-tertiary transition-transform duration-200"
           :class="isOpen ? 'rotate-180' : ''" />
@@ -30,6 +34,10 @@
             <slot />
           </div>
 
+          <div v-if="$slots['primary-action'] && isPhone" class="border-t border-line px-4 py-3 [&>*]:w-full">
+            <slot name="primary-action" />
+          </div>
+
           <div v-if="$slots.footer" class="border-t border-line bg-subtle/60 px-4 py-2.5">
             <slot name="footer" />
           </div>
@@ -40,7 +48,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useSlots } from 'vue'
+import { computed, ref } from 'vue'
+import { useViewport } from '@/composables/useViewport'
 import Lucide from '@/components/Base/Lucide'
 import InfoTip from '@/components/SystemDesign/Data/InfoTip.vue'
 
@@ -69,9 +78,7 @@ const emit = defineEmits<{
   (e: 'update:open', value: boolean): void;
 }>()
 
-const slots = useSlots()
-
-const hasHeader = computed(() => props.title !== '' || Boolean(slots.meta) || Boolean(slots.action) || props.collapsible)
+const { isPhone } = useViewport()
 
 const innerOpen = ref(props.defaultOpen)
 

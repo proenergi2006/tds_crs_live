@@ -2,8 +2,8 @@
   <dl
     class="gap-px grid bg-muted overflow-hidden"
     :class="[
-      direction === 'vertical' ? 'grid-cols-1' : 'grid-cols-2 md:[grid-template-columns:var(--info-grid-cols)]',
-      flush ? 'border-t border-line' : 'shadow-sm border border-line rounded-xl',
+      direction === 'vertical' ? 'grid-cols-1' : 'grid-cols-1 md:[grid-template-columns:var(--info-grid-cols)]',
+      flush ? 'border-t border-line' : 'shadow-sm border border-line rounded-xl max-md:border-0 max-md:shadow-none max-md:rounded-md',
     ]"
     :style="{ '--info-grid-cols': template }">
     <div v-for="item in items" :key="item.key" class="bg-surface px-5 py-3 min-w-0">

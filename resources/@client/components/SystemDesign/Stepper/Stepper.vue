@@ -33,6 +33,13 @@
     </li>
   </ol>
 
+  <div v-else-if="compactOnPhone && isPhone" class="flex flex-col gap-1" aria-live="polite">
+    <p v-if="activeIndex !== -1" class="text-body-strong" aria-current="step">
+      Langkah {{ activeIndex + 1 }} dari {{ steps.length }}
+    </p>
+    <p v-if="activeIndex !== -1 && steps[activeIndex].title" class="text-caption">{{ steps[activeIndex].title }}</p>
+  </div>
+
   <div v-else class="flex items-start w-full">
     <div v-for="(step, index) in steps" :key="index" class="flex flex-col flex-1 items-center min-w-0"
       :aria-current="step.status === 'active' ? 'step' : undefined">
@@ -81,6 +88,7 @@ import { twMerge } from "@/utils/tw-merge";
 import Lucide, { type Icon } from '@/components/Base/Lucide/Lucide.vue';
 import Tippy from '@/components/Base/Tippy';
 import TippyContent from '@/components/Base/TippyContent';
+import { useViewport } from '@/composables/useViewport';
 
 export interface StepItem {
   title: string;
@@ -102,6 +110,7 @@ interface StepperProps {
   size?: 'sm' | 'md' | 'lg';
   showStatusBadge?: boolean;
   showLabel?: boolean;
+  compactOnPhone?: boolean;
 }
 
 const props = withDefaults(defineProps<StepperProps>(), {
@@ -109,7 +118,12 @@ const props = withDefaults(defineProps<StepperProps>(), {
   size: 'md',
   showStatusBadge: false,
   showLabel: false,
+  compactOnPhone: false,
 });
+
+const { isPhone } = useViewport();
+
+const activeIndex = computed(() => props.steps.findIndex(step => step.status === 'active'));
 
 const sz = computed(() => {
   const configs = {

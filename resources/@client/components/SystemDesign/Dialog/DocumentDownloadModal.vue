@@ -1,7 +1,7 @@
 <template>
   <Dialog :open="open" size="xl" @close="$emit('close')">
-    <Dialog.Panel>
-      <div class="flex justify-between items-start gap-3 px-6 py-4 border-line border-b">
+    <Dialog.Panel :class="PHONE_FULL_PANEL">
+      <div class="flex justify-between items-start gap-3 px-6 py-4 border-line border-b" :class="PHONE_FULL_HEADER">
         <div class="flex items-start gap-3 min-w-0">
           <div class="flex justify-center items-center bg-primary-subtle rounded-full w-10 h-10 text-primary-text shrink-0">
             <Lucide icon="Printer" class="w-5 h-5" />
@@ -11,12 +11,13 @@
             <p v-if="customerName" class="text-caption text-ink-tertiary truncate">{{ customerName }}</p>
           </div>
         </div>
-        <button type="button" class="text-ink-tertiary hover:text-ink-secondary" :disabled="loading" @click="$emit('close')">
+        <button type="button" aria-label="Tutup" class="text-ink-tertiary hover:text-ink-secondary"
+          :class="PHONE_CLOSE_BUTTON" :disabled="loading" @click="$emit('close')">
           <Lucide icon="X" class="w-5 h-5" />
         </button>
       </div>
 
-      <div class="space-y-4 p-6">
+      <div class="space-y-4 p-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto">
         <div class="flex sm:flex-row flex-col sm:items-center gap-4 bg-primary-subtle p-4 border border-primary-border rounded-lg">
           <div class="flex justify-center items-center bg-primary-subtle rounded-full w-10 h-10 text-primary-text shrink-0">
             <Lucide icon="Layers" class="w-5 h-5" />
@@ -62,8 +63,8 @@
         </div>
       </div>
 
-      <div class="flex justify-end px-6 py-4 border-line border-t">
-        <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">Tutup</Button>
+      <div class="flex justify-end px-6 py-4 border-line border-t" :class="PHONE_FULL_FOOTER">
+        <Button variant="outline-secondary" class="max-md:w-full max-md:min-h-10" :disabled="loading" @click="$emit('close')">Tutup</Button>
       </div>
     </Dialog.Panel>
   </Dialog>
@@ -75,6 +76,12 @@ import { ref, watch } from 'vue'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import { Dialog } from '@/components/Base/Headless'
+import {
+  PHONE_CLOSE_BUTTON,
+  PHONE_FULL_FOOTER,
+  PHONE_FULL_HEADER,
+  PHONE_FULL_PANEL,
+} from '@/components/SystemDesign/Dialog/phoneFullScreen'
 
 export type DownloadableDocument = 'data-customer' | 'sales-review' | 'credit-application' | 'lcr' | 'bulk'
 export type DocumentAction = 'preview' | 'download'
