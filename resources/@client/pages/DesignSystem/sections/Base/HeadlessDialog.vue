@@ -56,7 +56,7 @@ const emitRows = [{ name: "close", description: "Pengguna meminta dialog ditutup
         <Dialog.Title class="justify-between px-5 py-4">
           <h2 class="text-section-title">Judul dialog</h2>
           <button type="button" title="Tutup" @click="openSize = null">
-            <Lucide icon="X" class="h-5 w-5 text-slate-400" />
+            <Lucide icon="X" class="h-5 w-5 text-ink-tertiary" />
           </button>
         </Dialog.Title>
         <Dialog.Description class="px-5 py-4">

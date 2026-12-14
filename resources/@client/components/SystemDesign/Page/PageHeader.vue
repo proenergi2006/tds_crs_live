@@ -2,11 +2,11 @@
   <div class="relative rounded-lg overflow-hidden"
     :class="[
       variant === 'plain' || variant === 'index' ? 'p-0' : 'px-6 py-6',
-      variant === 'gradient' ? 'bg-gradient-to-r from-primary/85 via-primary to-slate-700 text-white shadow-lg' : variant === 'flat' ? 'box' : '',
+      variant === 'gradient' ? 'bg-gradient-to-r from-primary/85 via-primary to-primary-hover text-ink-on-solid shadow-lg' : variant === 'flat' ? 'box' : '',
     ]">
     <template v-if="variant === 'gradient'">
-      <div class="-top-8 -right-8 absolute bg-white/10 blur-2xl rounded-full w-32 h-32"></div>
-      <div class="-bottom-8 left-10 absolute bg-white/10 blur-2xl rounded-full w-24 h-24"></div>
+      <div class="-top-8 -right-8 absolute bg-ink-on-solid/10 blur-2xl rounded-full w-32 h-32"></div>
+      <div class="-bottom-8 left-10 absolute bg-ink-on-solid/10 blur-2xl rounded-full w-24 h-24"></div>
     </template>
 
     <div class="z-10 relative flex justify-between gap-4"
@@ -16,7 +16,7 @@
       ]">
       <div>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 class="text-screen-title" :class="variant === 'gradient' ? '!text-white' : '!text-slate-800'">
+          <h2 class="text-screen-title" :class="variant === 'gradient' ? '!text-ink-on-solid' : '!text-ink'">
             {{ title }}
           </h2>
 
@@ -24,7 +24,7 @@
         </div>
 
         <p v-if="description" class="mt-1 text-body-lg"
-          :class="variant === 'gradient' ? '!text-white/80' : '!text-slate-500'">
+          :class="variant === 'gradient' ? '!text-ink-on-solid/80' : '!text-ink-tertiary'">
           {{ description }}
         </p>
       </div>

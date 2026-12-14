@@ -81,7 +81,7 @@
           <Table.Th class="w-48">Asal</Table.Th>
           <Table.Th class="w-56">Tujuan</Table.Th>
           <Table.Th class="w-48">Referensi</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-40 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-40 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -128,7 +128,7 @@
               <div class="text-caption">{{ deliveryOrderCount(row) }} Delivery Order</div>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface text-center">
               <Button v-if="row.kind === 'candidate'" type="button" variant="primary" size="sm"
                 class="inline-flex items-center gap-2 whitespace-nowrap" @click="openCreatePage(row)">
                 <Lucide icon="FilePlus2" class="w-4 h-4" />

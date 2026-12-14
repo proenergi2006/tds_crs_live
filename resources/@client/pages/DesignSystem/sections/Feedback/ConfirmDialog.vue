@@ -29,7 +29,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Penawaran akan dikirim ke customer.",
     confirmText: "Ya, kirim",
     icon: "Send",
-    iconClass: "bg-primary/10 text-primary",
+    iconClass: "bg-primary-subtle text-primary-text",
     variant: "primary",
   },
   danger: {
@@ -38,7 +38,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Penawaran akan ditandai ditolak.",
     confirmText: "Ya, tolak",
     icon: "XCircle",
-    iconClass: "bg-danger/10 text-danger",
+    iconClass: "bg-danger-subtle text-danger-text",
     variant: "danger",
   },
   success: {
@@ -47,7 +47,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Penawaran akan disetujui dan dapat dilanjutkan.",
     confirmText: "Ya, setujui",
     icon: "CheckCircle",
-    iconClass: "bg-success/10 text-success",
+    iconClass: "bg-success-subtle text-success-text",
     variant: "success",
   },
   warning: {
@@ -56,7 +56,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Pengajuan sebelumnya akan digantikan.",
     confirmText: "Ya, ajukan ulang",
     icon: "AlertTriangle",
-    iconClass: "bg-warning/10 text-warning",
+    iconClass: "bg-warning-subtle text-warning-text",
     variant: "warning",
   },
   loading: {
@@ -65,7 +65,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Tombol konfirmasi menampilkan spinner dan dinonaktifkan.",
     confirmText: "Memproses",
     icon: "Loader2",
-    iconClass: "bg-primary/10 text-primary",
+    iconClass: "bg-primary-subtle text-primary-text",
     variant: "primary",
     loading: true,
   },
@@ -75,7 +75,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Dialog ini hanya bisa ditutup lewat tombol konfirmasi.",
     confirmText: "Mengerti",
     icon: "Info",
-    iconClass: "bg-primary/10 text-primary",
+    iconClass: "bg-primary-subtle text-primary-text",
     variant: "primary",
     showCancel: false,
   },
@@ -85,7 +85,7 @@ const demos: Record<DemoKey, DemoConfig> = {
     description: "Tombol konfirmasi tidak aktif sampai syarat terpenuhi.",
     confirmText: "Lanjutkan",
     icon: "Lock",
-    iconClass: "bg-warning/10 text-warning",
+    iconClass: "bg-warning-subtle text-warning-text",
     variant: "warning",
     confirmDisabled: true,
   },
@@ -126,7 +126,7 @@ const propRows = [
   {
     name: "iconClass",
     type: "string",
-    default: '"bg-primary/10 text-primary"',
+    default: '"bg-primary-subtle text-primary-text"',
     description: "Kelas warna lingkaran ikon",
   },
   {

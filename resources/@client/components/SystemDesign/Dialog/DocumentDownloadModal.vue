@@ -1,29 +1,29 @@
 <template>
   <Dialog :open="open" size="xl" @close="$emit('close')">
     <Dialog.Panel>
-      <div class="flex justify-between items-start gap-3 px-6 py-4 border-slate-200 border-b">
+      <div class="flex justify-between items-start gap-3 px-6 py-4 border-line border-b">
         <div class="flex items-start gap-3 min-w-0">
-          <div class="flex justify-center items-center bg-primary/10 rounded-full w-10 h-10 text-primary shrink-0">
+          <div class="flex justify-center items-center bg-primary-subtle rounded-full w-10 h-10 text-primary-text shrink-0">
             <Lucide icon="Printer" class="w-5 h-5" />
           </div>
           <div class="min-w-0">
             <h3 class="text-section-title">Download / Cetak Dokumen Customer</h3>
-            <p v-if="customerName" class="text-caption text-slate-500 truncate">{{ customerName }}</p>
+            <p v-if="customerName" class="text-caption text-ink-tertiary truncate">{{ customerName }}</p>
           </div>
         </div>
-        <button type="button" class="text-slate-400 hover:text-slate-600" :disabled="loading" @click="$emit('close')">
+        <button type="button" class="text-ink-tertiary hover:text-ink-secondary" :disabled="loading" @click="$emit('close')">
           <Lucide icon="X" class="w-5 h-5" />
         </button>
       </div>
 
       <div class="space-y-4 p-6">
-        <div class="flex sm:flex-row flex-col sm:items-center gap-4 bg-primary/5 p-4 border border-primary/20 rounded-lg">
-          <div class="flex justify-center items-center bg-primary/10 rounded-full w-10 h-10 text-primary shrink-0">
+        <div class="flex sm:flex-row flex-col sm:items-center gap-4 bg-primary-subtle p-4 border border-primary-border rounded-lg">
+          <div class="flex justify-center items-center bg-primary-subtle rounded-full w-10 h-10 text-primary-text shrink-0">
             <Lucide icon="Layers" class="w-5 h-5" />
           </div>
           <div class="flex-1 min-w-0">
-            <div class="text-body-strong text-slate-800">Cetak Semua Dokumen</div>
-            <p class="text-caption text-slate-500">
+            <div class="text-body-strong text-ink">Cetak Semua Dokumen</div>
+            <p class="text-caption text-ink-tertiary">
               Unduh seluruh dokumen ({{ documentCards.length }} file) dalam satu paket PDF gabungan
             </p>
           </div>
@@ -34,16 +34,16 @@
           </Button>
         </div>
 
-        <div class="text-overline text-slate-500">Pilih Dokumen Individual</div>
+        <div class="text-overline text-ink-tertiary">Pilih Dokumen Individual</div>
 
         <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
           <div v-for="card in documentCards" :key="card.key"
-            class="flex flex-col gap-3 p-4 border border-slate-200 rounded-lg">
+            class="flex flex-col gap-3 p-4 border border-line rounded-lg">
             <div class="flex items-start gap-3">
-              <Lucide icon="FileText" class="mt-0.5 w-5 h-5 text-slate-400 shrink-0" />
+              <Lucide icon="FileText" class="mt-0.5 w-5 h-5 text-ink-tertiary shrink-0" />
               <div class="min-w-0">
-                <div class="text-body-strong text-slate-800">{{ card.label }}</div>
-                <p class="text-caption text-slate-500">{{ card.description }}</p>
+                <div class="text-body-strong text-ink">{{ card.label }}</div>
+                <p class="text-caption text-ink-tertiary">{{ card.description }}</p>
               </div>
             </div>
             <div class="flex gap-2 mt-auto">
@@ -62,7 +62,7 @@
         </div>
       </div>
 
-      <div class="flex justify-end px-6 py-4 border-slate-200 border-t">
+      <div class="flex justify-end px-6 py-4 border-line border-t">
         <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">Tutup</Button>
       </div>
     </Dialog.Panel>

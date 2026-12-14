@@ -187,23 +187,23 @@ watch(
           type="button"
           aria-label="Pilih jam"
           :disabled="disabled"
-          class="flex h-full w-10 items-center justify-center text-slate-400 transition hover:text-slate-600 focus-visible:text-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-full w-10 items-center justify-center text-ink-tertiary transition hover:text-ink-secondary focus-visible:text-primary-text focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Lucide icon="Clock" class="h-4 w-4" />
         </Popover.Button>
 
-        <Popover.Panel placement="bottom-end" class="w-40 border border-slate-200">
+        <Popover.Panel placement="bottom-end" class="w-40 border border-line">
           <div :ref="el => scrollColumnsToSelected(el as Element | null)" class="flex gap-2">
             <div class="flex-1">
-              <p class="px-2 pb-1 text-caption text-slate-500">Jam</p>
+              <p class="px-2 pb-1 text-caption text-ink-tertiary">Jam</p>
               <div data-time-column class="relative max-h-52 overflow-y-auto">
                 <button
                   v-for="hour in HOUR_OPTIONS"
                   :key="hour"
                   type="button"
                   :aria-pressed="hour === selectedHour"
-                  class="num-sm block w-full rounded-md px-2 py-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  :class="hour === selectedHour ? 'bg-primary text-white' : 'hover:bg-slate-100'"
+                  class="num-sm block w-full rounded-md px-2 py-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  :class="hour === selectedHour ? 'bg-primary text-ink-on-solid' : 'hover:bg-muted'"
                   @click="selectHour(hour)"
                 >
                   {{ hour }}
@@ -212,15 +212,15 @@ watch(
             </div>
 
             <div class="flex-1">
-              <p class="px-2 pb-1 text-caption text-slate-500">Menit</p>
+              <p class="px-2 pb-1 text-caption text-ink-tertiary">Menit</p>
               <div data-time-column class="relative max-h-52 overflow-y-auto">
                 <button
                   v-for="minute in MINUTE_OPTIONS"
                   :key="minute"
                   type="button"
                   :aria-pressed="minute === selectedMinute"
-                  class="num-sm block w-full rounded-md px-2 py-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  :class="minute === selectedMinute ? 'bg-primary text-white' : 'hover:bg-slate-100'"
+                  class="num-sm block w-full rounded-md px-2 py-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  :class="minute === selectedMinute ? 'bg-primary text-ink-on-solid' : 'hover:bg-muted'"
                   @click="selectMinute(minute, close)"
                 >
                   {{ minute }}

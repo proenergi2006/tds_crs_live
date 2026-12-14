@@ -4,7 +4,7 @@
       ? ''
       : [
         'relative mt-5 intro-y',
-        'before:box before:absolute before:inset-x-3 before:mt-3 before:h-full before:bg-slate-50 before:content-[\'\']',
+        'before:box before:absolute before:inset-x-3 before:mt-3 before:h-full before:bg-subtle before:content-[\'\']',
       ]">
       <div :class="embedded ? '' : 'mb-6 rounded-lg box p-4'">
         <div class="flex flex-col"
@@ -28,18 +28,18 @@
 
             <Popover v-if="showFilters && $slots.filters" class="inline-block" v-slot="{ close }">
               <Popover.Button as="button" type="button" title="Filter" aria-label="Filter"
-                class="text-body inline-flex h-[38px] items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 transition hover:bg-slate-50 focus:ring-4 focus:ring-primary focus:ring-opacity-20 focus-visible:outline-none">
+                class="text-body inline-flex h-[38px] items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 transition hover:bg-subtle focus:ring-4 focus:ring-focus/20 focus-visible:outline-none">
                 <Lucide icon="SlidersHorizontal" class="h-4 w-4" />
                 <span v-if="activeFilterCount > 0"
-                  class="num-micro inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 !text-white">
+                  class="num-micro inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 !text-ink-on-solid">
                   {{ activeFilterCount }}
                 </span>
                 <Lucide icon="ChevronDown" class="h-4 w-4" />
               </Popover.Button>
 
               <Popover.Panel placement="bottom-start"
-                class="z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-                <p class="px-2 pt-1 pb-2 text-form-label text-slate-500">Filter</p>
+                class="z-50 mt-2 w-72 rounded-xl border border-line bg-raised p-2 shadow-lg">
+                <p class="px-2 pt-1 pb-2 text-form-label text-ink-tertiary">Filter</p>
                 <slot name="filters" :close="close" />
               </Popover.Panel>
             </Popover>

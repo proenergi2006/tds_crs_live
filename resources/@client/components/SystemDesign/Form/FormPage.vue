@@ -19,13 +19,13 @@
 
       <div v-if="!useSidebarLayout" :class="[useBoxedSurface ? 'box overflow-hidden p-0' : '', sizeClass]">
         <template v-if="useBoxedSurface">
-          <div v-if="$slots.header" class="border-b border-slate-200 px-6 py-5">
+          <div v-if="$slots.header" class="border-b border-line px-6 py-5">
             <slot name="header" />
           </div>
 
           <div class="px-6 py-5">
             <div v-if="error"
-              class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+              class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
               {{ error }}
             </div>
 
@@ -33,7 +33,7 @@
           </div>
 
           <div v-if="showFooter && useBottomFooter"
-            class="flex flex-col-reverse gap-2 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
+            class="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">
             <slot name="footer">
               <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
                 :disabled="loading || disableCancel" @click="handleCancel">
@@ -57,14 +57,14 @@
           </div>
 
           <div v-if="error"
-            class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+            class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
             {{ error }}
           </div>
 
           <slot />
 
           <div v-if="showFooter && useBottomFooter"
-            class="mt-6 flex flex-col-reverse gap-2 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:justify-end">
+            class="mt-6 flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end">
             <slot name="footer">
               <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
                 :disabled="loading || disableCancel" @click="handleCancel">
@@ -87,13 +87,13 @@
         <template #default>
           <template v-if="useBoxedSurface">
             <div class="box overflow-hidden p-0">
-              <div v-if="$slots.header" class="border-b border-slate-200 px-6 py-5">
+              <div v-if="$slots.header" class="border-b border-line px-6 py-5">
                 <slot name="header" />
               </div>
 
               <div class="px-6 py-5">
                 <div v-if="error"
-                  class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+                  class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
                   {{ error }}
                 </div>
 
@@ -101,7 +101,7 @@
               </div>
 
               <div v-if="showFooter && useBottomFooter"
-                class="flex flex-col-reverse gap-2 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
+                class="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">
                 <slot name="footer">
                   <Button type="button" variant="outline-secondary"
                     class="inline-flex items-center justify-center gap-2" :disabled="loading || disableCancel"
@@ -127,14 +127,14 @@
             </div>
 
             <div v-if="error"
-              class="whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+              class="whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
               {{ error }}
             </div>
 
             <slot />
 
             <div v-if="showFooter && useBottomFooter"
-              class="flex flex-col-reverse gap-2 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:justify-end">
+              class="flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end">
               <slot name="footer">
                 <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
                   :disabled="loading || disableCancel" @click="handleCancel">
@@ -156,7 +156,7 @@
         <template #sidebar>
           <slot name="sidebar" />
 
-          <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm">
+          <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm">
             <slot name="footer">
               <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
                 :disabled="loading || disableSubmit">
@@ -264,12 +264,7 @@ function handleSubmit() {
   emit('submit')
 }
 
-// Cegah Enter di input men-trigger submit form secara implisit. Textarea
-// (perlu newline) dan tombol (Enter = klik) dibiarkan jalan normal aja.
-// contenteditable (Quill dkk) juga wajib dikecualikan: preventDefault()
-// di sini nyetop keydown sebelum browser sempat munculin event `beforeinput`
-// yang dipakai editor semacam itu buat deteksi "insert paragraph" -- kalau
-// gak dikecualikan, Enter di dalam editor jadi mati total.
+// contenteditable sengaja lolos, preventDefault di sini matiin beforeinput dan Enter di Quill jadi mati
 function handleKeydown(event: KeyboardEvent) {
   if (!props.disableEnterSubmit) return
   if (event.key !== 'Enter') return

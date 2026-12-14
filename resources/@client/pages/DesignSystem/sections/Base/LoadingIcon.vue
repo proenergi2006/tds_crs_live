@@ -30,7 +30,7 @@ const propRows = [
   {
     name: "color",
     type: "string",
-    default: '"#2d3748"',
+    default: '"currentColor"',
     description: "Warna isi atau garis; putih bila mode gelap aktif",
   },
 ];
@@ -47,7 +47,7 @@ const propRows = [
       <div
         v-for="icon in icons"
         :key="icon"
-        class="flex flex-col items-center gap-2 rounded-md border border-slate-200 px-2 py-3 dark:border-darkmode-400"
+        class="flex flex-col items-center gap-2 rounded-md border border-line px-2 py-3"
       >
         <LoadingIcon :icon="icon" class="h-8 w-8" />
         <span class="font-mono text-caption">{{ icon }}</span>

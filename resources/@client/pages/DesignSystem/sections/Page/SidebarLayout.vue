@@ -53,7 +53,7 @@ const slotRows = [
     <div class="space-y-5">
       <div v-for="width in widths" :key="width">
         <h3 class="mb-2 text-form-label">{{ width }}</h3>
-        <div class="max-h-80 overflow-y-auto rounded-lg border border-dashed border-slate-300 p-3">
+        <div class="max-h-80 overflow-y-auto rounded-lg border border-dashed border-line-strong p-3">
           <SidebarLayout :width="width" :sticky="sticky" :sidebar-first-on-mobile="sidebarFirstOnMobile">
             <CardSection title="Isi utama">
               <p v-for="n in 8" :key="n" class="py-2 text-body">Baris isi {{ n }}</p>

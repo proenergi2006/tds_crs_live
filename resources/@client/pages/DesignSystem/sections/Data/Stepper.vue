@@ -76,7 +76,7 @@ const slotRows = [
         <h3 class="mb-2 text-form-label">Horizontal dengan slot popover (arahkan kursor ke penanda ber-note)</h3>
         <Stepper :steps="steps" direction="horizontal" show-status-badge>
           <template #popover="{ step }">
-            <div class="max-w-xs rounded-md bg-white p-2 text-body shadow-sm">{{ step.note }}</div>
+            <div class="max-w-xs rounded-md bg-surface p-2 text-body shadow-sm">{{ step.note }}</div>
           </template>
         </Stepper>
       </div>

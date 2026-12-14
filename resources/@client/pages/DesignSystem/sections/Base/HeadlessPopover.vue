@@ -29,7 +29,7 @@ const slotRows = [
       </Popover.Button>
       <Popover.Panel
         placement="bottom-start"
-        class="z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-darkmode-400 dark:bg-darkmode-600"
+        class="z-50 mt-2 w-72 rounded-xl border border-line bg-raised p-3 shadow-lg"
       >
         <p class="mb-2 text-form-label">Filter</p>
         <p class="mb-3 text-body">Isi panel muncul di bawah tombol.</p>

@@ -36,9 +36,9 @@ const props = withDefaults(
 const TONE_CLASS: Record<SegmentedProgressTone, string> = {
   primary: 'bg-primary',
   'primary-soft': 'bg-primary/40',
-  warning: 'bg-amber-500',
-  danger: 'bg-rose-500',
-  muted: 'bg-slate-200',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+  muted: 'bg-muted',
 }
 
 const filled = computed(() => props.segments.reduce((sum, segment) => sum + Math.max(segment.value, 0), 0))

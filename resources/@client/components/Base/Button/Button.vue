@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
 type Variant =
   | "primary"
@@ -50,13 +48,7 @@ import _ from "lodash";
 import { twMerge } from "@/utils/tw-merge";
 import { computed, type ButtonHTMLAttributes, useAttrs } from "vue";
 
-const {
-  as = "button",
-  size,
-  variant,
-  elevated,
-  rounded,
-} = defineProps<ButtonProps>();
+const { as = "button", size, variant, elevated, rounded } = defineProps<ButtonProps>();
 
 const attrs = useAttrs();
 
@@ -72,150 +64,51 @@ const generalStyles = [
 const small = ["text-xs py-1.5 px-2"];
 const large = ["text-lg py-1.5 px-4"];
 
-const primary = [
-  "bg-primary border-primary text-white dark:border-primary",
-];
-const secondary = [
-  "bg-secondary/70 border-secondary/70 text-slate-500",
-  "dark:border-darkmode-400 dark:bg-darkmode-400 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-slate-100 [&:hover:not(:disabled)]:border-slate-100",
-  "[&:hover:not(:disabled)]:dark:border-darkmode-300/80 [&:hover:not(:disabled)]:dark:bg-darkmode-300/80",
-];
-const success = [
-  "bg-success border-success text-white",
-  "dark:border-success",
-];
-const warning = [
-  "bg-warning border-warning text-white",
-  "dark:border-warning",
-];
-const pending = [
-  "bg-pending border-pending text-white",
-  "dark:border-pending",
-];
-const danger = [
-  "bg-danger border-danger text-white",
-  "dark:border-danger",
-];
-const dark = [
-  "bg-dark border-dark text-white",
-  "dark:bg-darkmode-800 dark:border-transparent dark:text-slate-300",
-  "[&:hover:not(:disabled)]:dark:dark:bg-darkmode-800/70",
-];
-const white = [
-  "bg-white border-white text-slate-800",
-  "dark:bg-darkmode-100/20 dark:border-darkmode-100/30 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-slate-100",
-  "[&:hover:not(:disabled)]:dark:bg-darkmode-100/10",
-];
-const info = [
-  "bg-info border-info text-white",
-  "dark:border-info",
-];
+const primary = "bg-primary border-primary text-ink-on-solid";
+const secondary =
+  "bg-muted border-muted text-ink-tertiary [&:hover:not(:disabled)]:bg-muted [&:hover:not(:disabled)]:border-line";
+const success = "bg-success border-success text-ink-on-solid";
+const warning = "bg-warning border-warning text-ink-on-warning";
+const pending = "bg-pending border-pending text-ink-on-solid";
+const danger = "bg-danger border-danger text-ink-on-solid";
+const dark = "bg-inverse border-inverse text-ink-inverse";
+const white = "bg-surface border-surface text-ink [&:hover:not(:disabled)]:bg-muted";
+const info = "bg-info border-info text-ink-on-solid";
 
-const outlinePrimary = [
-  "border-primary text-primary",
-  "dark:border-primary",
-  "[&:hover:not(:disabled)]:bg-primary/10",
-];
-const outlineSecondary = [
-  "border-secondary text-slate-500",
-  "dark:border-darkmode-100/40 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-secondary/20",
-  "[&:hover:not(:disabled)]:dark:bg-darkmode-100/10",
-];
-const outlineSuccess = [
-  "border-success text-success",
-  "dark:border-success",
-  "[&:hover:not(:disabled)]:bg-success/10",
-];
-const outlineWarning = [
-  "border-warning text-warning",
-  "dark:border-warning",
-  "[&:hover:not(:disabled)]:bg-warning/10",
-];
-const outlinePending = [
-  "border-pending text-pending",
-  "dark:border-pending",
-  "[&:hover:not(:disabled)]:bg-pending/10",
-];
-const outlineDanger = [
-  "border-danger text-danger",
-  "dark:border-danger",
-  "[&:hover:not(:disabled)]:bg-danger/10",
-];
-const outlineDark = [
-  "border-dark text-dark",
-  "dark:border-darkmode-800 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-darkmode-800/30",
-  "[&:hover:not(:disabled)]:dark:bg-opacity-30",
-];
-const outlineWhite = [
-  "border-white text-white",
-  "[&:hover:not(:disabled)]:bg-white/10",
-];
-const outlineInfo = [
-  "border-info text-info",
-  "dark:border-info",
-  "[&:hover:not(:disabled)]:bg-info/10",
-];
+const outlinePrimary = "border-primary text-primary-text [&:hover:not(:disabled)]:bg-primary-subtle";
+const outlineSecondary = "border-line text-ink-tertiary [&:hover:not(:disabled)]:bg-muted";
+const outlineSuccess = "border-success text-success-text [&:hover:not(:disabled)]:bg-success-subtle";
+const outlineWarning = "border-warning text-warning-text [&:hover:not(:disabled)]:bg-warning-subtle";
+const outlinePending = "border-pending text-pending-text [&:hover:not(:disabled)]:bg-pending-subtle";
+const outlineDanger = "border-danger text-danger-text [&:hover:not(:disabled)]:bg-danger-subtle";
+const outlineInfo = "border-info text-info-text [&:hover:not(:disabled)]:bg-info-subtle";
+const outlineDark = "border-inverse text-ink [&:hover:not(:disabled)]:bg-muted";
+const outlineWhite = "border-ink-on-solid text-ink-on-solid [&:hover:not(:disabled)]:bg-ink-on-solid/10";
 
-const softPrimary = [
-  "bg-primary/10 border-primary/20 text-primary",
-  "dark:bg-primary/10 dark:border-primary/30",
-  "[&:hover:not(:disabled)]:bg-primary/25",
-];
-const softSecondary = [
-  "bg-slate-100 border-slate-300 text-slate-500",
-  "dark:bg-darkmode-100/20 dark:border-darkmode-100/30 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-slate-200",
-  "[&:hover:not(:disabled)]:dark:bg-darkmode-100/10",
-];
-const softSuccess = [
-  "bg-success/10 border-success/20 text-success",
-  "dark:bg-success/10 dark:border-success/30",
-  "[&:hover:not(:disabled)]:bg-success/25",
-];
-const softWarning = [
-  "bg-warning/10 border-warning/20 text-warning",
-  "dark:bg-warning/10 dark:border-warning/30",
-  "[&:hover:not(:disabled)]:bg-warning/25",
-];
-const softPending = [
-  "bg-pending/10 border-pending/20 text-pending",
-  "dark:bg-pending/10 dark:border-pending/30",
-  "[&:hover:not(:disabled)]:bg-pending/25",
-];
-const softDanger = [
-  "bg-danger/10 border-danger/20 text-danger",
-  "dark:bg-danger/10 dark:border-danger/30",
-  "[&:hover:not(:disabled)]:bg-danger/25",
-];
-const softDark = [
-  "bg-slate-100 border-slate-300 text-slate-700",
-  "dark:bg-darkmode-800/30 dark:border-darkmode-800/60 dark:text-slate-300",
-  "[&:hover:not(:disabled)]:bg-slate-200",
-  "[&:hover:not(:disabled)]:dark:bg-darkmode-800/50",
-];
-const softWhite = [
-  "bg-white/10 border-white/20 text-white",
-  "[&:hover:not(:disabled)]:bg-white/25",
-];
-const softInfo = [
-  "bg-info/10 border-info/20 text-info",
-  "dark:bg-info/10 dark:border-info/30",
-  "[&:hover:not(:disabled)]:bg-info/25",
-];
+const softPrimary =
+  "bg-primary-subtle border-primary-border text-primary-text [&:hover:not(:disabled)]:bg-primary-border";
+const softSuccess =
+  "bg-success-subtle border-success-border text-success-text [&:hover:not(:disabled)]:bg-success-border";
+const softWarning =
+  "bg-warning-subtle border-warning-border text-warning-text [&:hover:not(:disabled)]:bg-warning-border";
+const softPending =
+  "bg-pending-subtle border-pending-border text-pending-text [&:hover:not(:disabled)]:bg-pending-border";
+const softDanger = "bg-danger-subtle border-danger-border text-danger-text [&:hover:not(:disabled)]:bg-danger-border";
+const softInfo = "bg-info-subtle border-info-border text-info-text [&:hover:not(:disabled)]:bg-info-border";
+const softSecondary = "bg-muted border-line-strong text-ink-tertiary [&:hover:not(:disabled)]:bg-muted";
+const softDark = "bg-muted border-line-strong text-ink-secondary [&:hover:not(:disabled)]:bg-muted";
+const softWhite =
+  "bg-ink-on-solid/10 border-ink-on-solid/20 text-ink-on-solid [&:hover:not(:disabled)]:bg-ink-on-solid/25";
 
 const focusRing: Record<string, string> = {
   primary: "focus:ring-primary",
-  secondary: "focus:ring-slate-400",
+  secondary: "focus:ring-line-input",
   success: "focus:ring-success",
   warning: "focus:ring-warning",
   pending: "focus:ring-pending",
   danger: "focus:ring-danger",
-  dark: "focus:ring-dark",
-  white: "focus:ring-white",
+  dark: "focus:ring-inverse",
+  white: "focus:ring-ink-on-solid",
   info: "focus:ring-info",
 };
 
@@ -255,7 +148,7 @@ const computedClass = computed(() =>
     rounded && "rounded-full",
     elevated && "shadow-md",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 </script>
 

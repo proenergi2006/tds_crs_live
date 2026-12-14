@@ -173,22 +173,21 @@ function handleClose() {
   <Dialog :open="open" size="xl" @close="handleClose">
     <Dialog.Panel class="flex flex-col p-0 w-[95%] lg:w-[860px] h-[85vh] max-h-[620px] overflow-hidden">
       <button type="button"
-        class="top-0 right-0 z-10 absolute hover:bg-slate-100 dark:hover:bg-darkmode-400 mt-4 mr-4 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
+        class="top-0 right-0 z-10 absolute hover:bg-muted mt-4 mr-4 p-1 rounded-lg text-ink-tertiary hover:text-ink-secondary transition"
         @click="handleClose">
         <Lucide icon="X" class="w-5 h-5" />
       </button>
 
       <div class="flex flex-col flex-1 min-h-0 md:flex-row">
-        <!-- Sidebar -->
-        <div class="flex flex-col pt-5 pb-3 border-slate-200 dark:border-darkmode-400 border-b shrink-0 md:w-56 md:py-5 md:border-b-0 md:border-r">
-          <div class="px-5 font-medium text-slate-400 text-xs uppercase tracking-wide">
+        <div class="flex flex-col pt-5 pb-3 border-line border-b shrink-0 md:w-56 md:py-5 md:border-b-0 md:border-r">
+          <div class="px-5 font-medium text-ink-tertiary text-xs uppercase tracking-wide">
             Settings
           </div>
           <nav class="flex gap-1 mt-3 px-3 md:flex-col md:gap-0.5">
             <button v-for="section in sections" :key="section.key" type="button"
               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left transition" :class="activeSection === section.key
-                ? 'bg-primary/10 font-medium text-primary'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-darkmode-400'"
+                ? 'bg-primary-subtle font-medium text-primary-text'
+                : 'text-ink-secondary hover:bg-muted'"
               @click="activeSection = section.key">
               <Lucide :icon="section.icon" class="w-4 h-4 shrink-0" />
               {{ section.label }}
@@ -196,20 +195,18 @@ function handleClose() {
           </nav>
         </div>
 
-        <!-- Content -->
         <div class="flex-1 px-5 py-5 min-h-0 min-w-0 overflow-y-auto md:px-8 md:py-6">
-          <!-- Profil -->
           <div v-if="activeSection === 'profil'">
-            <h3 class="font-medium text-slate-700 dark:text-slate-200 text-base">Profil</h3>
+            <h3 class="font-medium text-ink-secondary text-base">Profil</h3>
 
             <div class="flex items-center gap-4 mt-5">
               <div
-                class="flex justify-center items-center bg-primary/10 rounded-full w-14 h-14 font-medium text-primary text-lg shrink-0">
+                class="flex justify-center items-center bg-primary-subtle rounded-full w-14 h-14 font-medium text-primary-text text-lg shrink-0">
                 {{ initial }}
               </div>
               <div class="min-w-0">
-                <div class="font-medium text-slate-700 dark:text-slate-200 text-sm truncate">{{ userName }}</div>
-                <div class="text-slate-400 text-xs truncate">{{ userEmail }}</div>
+                <div class="font-medium text-ink-secondary text-sm truncate">{{ userName }}</div>
+                <div class="text-ink-tertiary text-xs truncate">{{ userEmail }}</div>
               </div>
             </div>
 
@@ -217,15 +214,15 @@ function handleClose() {
               <div>
                 <FormLabel htmlFor="settings-profil-nama">Nama Lengkap</FormLabel>
                 <FormInput id="settings-profil-nama" type="text" v-model="profileForm.name"
-                  :class="getProfileFieldError('name') ? 'border-rose-500' : ''" />
-                <small v-if="getProfileFieldError('name')" class="!text-rose-600 text-caption">{{
+                  :class="getProfileFieldError('name') ? 'border-danger' : ''" />
+                <small v-if="getProfileFieldError('name')" class="!text-danger-text text-caption">{{
                   getProfileFieldError('name') }}</small>
               </div>
               <div>
                 <FormLabel htmlFor="settings-profil-telepon">No Telepon</FormLabel>
                 <FormInput id="settings-profil-telepon" type="text" v-model="profileForm.no_telepon"
-                  :class="getProfileFieldError('no_telepon') ? 'border-rose-500' : ''" />
-                <small v-if="getProfileFieldError('no_telepon')" class="!text-rose-600 text-caption">{{
+                  :class="getProfileFieldError('no_telepon') ? 'border-danger' : ''" />
+                <small v-if="getProfileFieldError('no_telepon')" class="!text-danger-text text-caption">{{
                   getProfileFieldError('no_telepon') }}</small>
               </div>
               <div>
@@ -242,32 +239,31 @@ function handleClose() {
             </Button>
           </div>
 
-          <!-- Akun & Keamanan -->
           <div v-else-if="activeSection === 'akun'">
-            <h3 class="font-medium text-slate-700 dark:text-slate-200 text-base">Akun & Keamanan</h3>
+            <h3 class="font-medium text-ink-secondary text-base">Akun & Keamanan</h3>
 
             <div class="space-y-4 mt-5">
               <div>
                 <FormLabel htmlFor="settings-akun-old-password">Password Lama</FormLabel>
                 <FormInput id="settings-akun-old-password" type="password" placeholder="Masukkan password lama"
                   v-model="passwordForm.current_password"
-                  :class="getPasswordFieldError('current_password') ? 'border-rose-500' : ''" />
-                <small v-if="getPasswordFieldError('current_password')" class="!text-rose-600 text-caption">{{
+                  :class="getPasswordFieldError('current_password') ? 'border-danger' : ''" />
+                <small v-if="getPasswordFieldError('current_password')" class="!text-danger-text text-caption">{{
                   getPasswordFieldError('current_password') }}</small>
               </div>
               <div>
                 <FormLabel htmlFor="settings-akun-new-password">Password Baru</FormLabel>
                 <FormInput id="settings-akun-new-password" type="password" placeholder="Masukkan password baru"
-                  v-model="passwordForm.password" :class="getPasswordFieldError('password') ? 'border-rose-500' : ''" />
-                <small v-if="getPasswordFieldError('password')" class="!text-rose-600 text-caption">{{
+                  v-model="passwordForm.password" :class="getPasswordFieldError('password') ? 'border-danger' : ''" />
+                <small v-if="getPasswordFieldError('password')" class="!text-danger-text text-caption">{{
                   getPasswordFieldError('password') }}</small>
               </div>
               <div>
                 <FormLabel htmlFor="settings-akun-confirm-password">Konfirmasi Password Baru</FormLabel>
                 <FormInput id="settings-akun-confirm-password" type="password" placeholder="Ulangi password baru"
                   v-model="passwordForm.password_confirmation"
-                  :class="getPasswordFieldError('password_confirmation') ? 'border-rose-500' : ''" />
-                <small v-if="getPasswordFieldError('password_confirmation')" class="!text-rose-600 text-caption">{{
+                  :class="getPasswordFieldError('password_confirmation') ? 'border-danger' : ''" />
+                <small v-if="getPasswordFieldError('password_confirmation')" class="!text-danger-text text-caption">{{
                   getPasswordFieldError('password_confirmation') }}</small>
               </div>
             </div>

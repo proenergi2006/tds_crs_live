@@ -40,7 +40,7 @@ const emitRows = [{ name: "change", description: "Indeks tab aktif berubah (Tab.
       <div>
         <h3 class="mb-2 text-form-label">Terkontrol (pills)</h3>
         <Tab.Group :selected-index="selectedIndex" @change="selectedIndex = $event">
-          <Tab.List variant="pills" class="w-fit gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+          <Tab.List variant="pills" class="w-fit gap-1 rounded-lg border border-line bg-surface p-1 shadow-sm">
             <Tab v-for="tab in tabs" :key="tab.label">
               <Tab.Button class="px-4">{{ tab.label }}</Tab.Button>
             </Tab>

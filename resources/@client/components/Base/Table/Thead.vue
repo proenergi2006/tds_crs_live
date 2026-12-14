@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
 export interface TheadProps extends /* @vue-ignore */ HTMLAttributes {
   variant?: "default" | "light" | "dark";
@@ -13,27 +11,21 @@ import _ from "lodash";
 import { twMerge } from "@/utils/tw-merge";
 import { computed, type HTMLAttributes, useAttrs, provide } from "vue";
 
-export type ProvideThead = {
-  variant?: "default" | "light" | "dark";
-};
+export type ProvideThead = { variant?: "default" | "light" | "dark" };
 
-const props = withDefaults(defineProps<TheadProps>(), {
-  variant: "default",
-});
+const props = withDefaults(defineProps<TheadProps>(), { variant: "default" });
 
 const attrs = useAttrs();
 
 const computedClass = computed(() =>
   twMerge([
-    props.variant === "light" && "bg-slate-200/60 dark:bg-slate-200",
-    props.variant === "dark" && "bg-dark text-white dark:bg-black/30",
+    props.variant === "light" && "bg-muted",
+    props.variant === "dark" && "bg-inverse text-ink-inverse",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 
-provide<ProvideThead>("thead", {
-  variant: props.variant,
-});
+provide<ProvideThead>("thead", { variant: props.variant });
 </script>
 
 <template>

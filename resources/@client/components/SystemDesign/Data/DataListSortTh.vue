@@ -1,11 +1,11 @@
 <template>
   <Table.Th class="p-0" :aria-sort="ariaSort">
     <button type="button"
-      class="block w-full px-5 py-3 [text-align:inherit] [text-transform:inherit] transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
-      :class="isActive ? 'text-slate-900' : ''" @click="$emit('sort', sortKey)">
+      class="block w-full px-5 py-3 [text-align:inherit] [text-transform:inherit] transition hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
+      :class="isActive ? 'text-ink' : ''" @click="$emit('sort', sortKey)">
       <span>{{ label }}</span>
       <Lucide :icon="icon" class="ml-1 inline-block h-3.5 w-3.5 align-[-2px]"
-        :class="isActive ? 'text-slate-700' : 'text-slate-400'" aria-hidden="true" />
+        :class="isActive ? 'text-ink-secondary' : 'text-ink-tertiary'" aria-hidden="true" />
     </button>
   </Table.Th>
 </template>

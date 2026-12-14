@@ -54,7 +54,7 @@ const pickerOptions = computed(() => ({
     </FormLabel>
 
     <div class="relative">
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center text-slate-400">
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center text-ink-tertiary">
         <Lucide icon="CalendarDays" class="h-4 w-4" />
       </div>
 

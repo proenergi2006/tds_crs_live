@@ -1,10 +1,10 @@
 <template>
-  <section class="bg-white border border-[#DCE5E0] rounded-lg overflow-hidden shadow-[0_1px_2px_0_rgba(16,42,32,0.05),0_4px_12px_-2px_rgba(16,42,32,0.04)]">
-    <div v-if="hasHeader" class="bg-white border-b border-[#E4ECE8] px-4 py-2.5 flex items-center justify-between gap-3"
+  <section class="bg-surface border border-line rounded-lg overflow-hidden shadow-sm">
+    <div v-if="hasHeader" class="bg-surface border-b border-line px-4 py-2.5 flex items-center justify-between gap-3"
       :class="collapsible ? 'cursor-pointer select-none' : ''" @click="collapsible && (isOpen = !isOpen)">
       <div class="min-w-0">
         <div v-if="title" class="flex items-baseline gap-2">
-          <h2 class="text-overline !text-[#475851]">{{ title }}</h2>
+          <h2 class="text-overline !text-ink-secondary">{{ title }}</h2>
           <InfoTip v-if="description" :content="description" class="!ml-0 self-center" />
         </div>
         <div v-if="$slots.meta" class="mt-0.5 flex items-baseline">
@@ -18,7 +18,7 @@
         </div>
 
         <Lucide v-if="collapsible" icon="ChevronDown"
-          class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200"
+          class="h-4 w-4 shrink-0 text-ink-tertiary transition-transform duration-200"
           :class="isOpen ? 'rotate-180' : ''" />
       </div>
     </div>
@@ -30,7 +30,7 @@
             <slot />
           </div>
 
-          <div v-if="$slots.footer" class="border-t border-slate-200 bg-slate-50/60 px-4 py-2.5">
+          <div v-if="$slots.footer" class="border-t border-line bg-subtle/60 px-4 py-2.5">
             <slot name="footer" />
           </div>
         </div>

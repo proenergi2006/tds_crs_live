@@ -104,7 +104,7 @@
           <Table.Th class="w-44 2xl:w-[200px]">Muatan</Table.Th>
           <Table.Th class="w-40 2xl:w-[190px]">Angkutan</Table.Th>
           <Table.Th class="w-40">Status</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-[200px] text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-[200px] text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -187,7 +187,7 @@
               </div>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface">
               <div class="flex justify-end items-center gap-1.5">
                 <RowActions v-if="primaryAction(row)" :primary="primaryAction(row)" compact />
                 <Button v-if="row.abilities.print_delivery_order" type="button" variant="soft-secondary"

@@ -14,10 +14,10 @@
       <input ref="inputRef" type="file" class="hidden" :accept="accept" :disabled="disabled" @change="onFileChange" />
 
       <div v-if="tileSelected || tileExisting"
-        class="flex min-h-[8.75rem] items-center rounded-lg border-2 border-slate-200 p-4"
+        class="flex min-h-[8.75rem] items-center rounded-lg border-2 border-line p-4"
         :class="[displayError ? 'input-error' : '', disabled ? 'opacity-70' : '']" @dragover.prevent @drop.prevent>
         <div class="flex w-full items-center gap-3">
-          <div class="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10 text-primary">
+          <div class="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary-subtle text-primary-text">
             <img v-if="previewUrl" :src="previewUrl" alt="" class="h-full w-full object-cover" />
             <Lucide v-else icon="FileText" class="h-6 w-6" />
           </div>
@@ -27,11 +27,11 @@
               {{ tileSelected.name }}
             </p>
             <button v-else-if="tileExisting && openFile && tileExisting.url" type="button"
-              class="block max-w-full truncate text-left text-body !text-primary underline" @click="openExisting(tileExisting)">
+              class="block max-w-full truncate text-left text-body !text-primary-text underline" @click="openExisting(tileExisting)">
               {{ tileExisting.name }}
             </button>
             <a v-else-if="tileExisting && tileExisting.url" :href="tileExisting.url" target="_blank"
-              class="block truncate text-body !text-primary underline">
+              class="block truncate text-body !text-primary-text underline">
               {{ tileExisting.name }}
             </a>
             <p v-else-if="tileExisting" class="truncate text-body-strong">
@@ -67,21 +67,21 @@
       <div v-else role="button" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled"
         class="flex min-h-[8.75rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-6 text-center transition"
         :class="[
-          isDragging ? 'border-primary bg-primary/5' : displayError ? 'input-error' : 'border-slate-200 hover:border-slate-300',
+          isDragging ? 'border-primary bg-primary-subtle' : displayError ? 'input-error' : 'border-line-input hover:border-ink-tertiary',
           disabled ? 'cursor-not-allowed opacity-70' : '',
         ]" @click="openPicker" @keydown.enter.prevent="openPicker" @keydown.space.prevent="openPicker"
         @dragover.prevent="onDragOver" @dragleave.prevent="onDragLeave" @drop.prevent="onDrop">
-        <Lucide icon="FolderOpen" class="w-10 h-10 text-primary fill-primary/15" />
+        <Lucide icon="FolderOpen" class="w-10 h-10 text-primary-text fill-primary-text/15" />
         <p class="text-body">
-          Seret berkas ke sini atau <span class="text-body-strong !text-primary">pilih berkas</span>
+          Seret berkas ke sini atau <span class="text-body-strong !text-primary-text">pilih berkas</span>
         </p>
         <p class="text-caption">{{ acceptedText }} - Maks {{ maxSizeMb }}MB</p>
       </div>
     </div>
 
-    <div v-else class="rounded-lg border border-slate-200 bg-white p-3 transition"
+    <div v-else class="rounded-lg border border-line bg-surface p-3 transition"
       :class="[
-        displayError ? 'input-error' : 'hover:border-slate-300',
+        displayError ? 'input-error' : 'hover:border-line-strong',
         disabled ? 'opacity-70' : '',
       ]">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -103,18 +103,18 @@
 
       <div v-if="hasFiles" :class="['mt-3', previewClass]">
         <div v-for="file in visibleExistingFiles" :key="file.id ?? file.name"
-          class="flex min-h-[64px] items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white text-slate-500">
+          class="flex min-h-[64px] items-center gap-3 rounded-lg border border-line bg-subtle px-3 py-2">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface text-ink-tertiary">
             <Lucide icon="FileText" class="h-5 w-5" />
           </div>
 
           <div class="min-w-0 flex-1">
             <button v-if="openFile && file.url" type="button"
-              class="block truncate text-body !text-primary underline text-left" @click="openExisting(file)">
+              class="block truncate text-body !text-primary-text underline text-left" @click="openExisting(file)">
               {{ file.name }}
             </button>
             <a v-else-if="file.url" :href="file.url" target="_blank"
-              class="block truncate text-body !text-primary underline">
+              class="block truncate text-body !text-primary-text underline">
               {{ file.name }}
             </a>
             <p v-else class="truncate text-body-strong">
@@ -126,15 +126,15 @@
           </div>
 
           <button type="button"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface hover:text-danger-text"
             :disabled="disabled" @click="removeExisting(file)">
             <Lucide icon="X" class="h-4 w-4" />
           </button>
         </div>
 
         <div v-for="(file, index) in selectedFiles" :key="`${file.name}-${file.lastModified}-${index}`"
-          class="flex min-h-[64px] items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white text-slate-500">
+          class="flex min-h-[64px] items-center gap-3 rounded-lg border border-line bg-subtle px-3 py-2">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface text-ink-tertiary">
             <Lucide icon="File" class="h-5 w-5" />
           </div>
 
@@ -148,7 +148,7 @@
           </div>
 
           <button type="button"
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-rose-600"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface hover:text-danger-text"
             :disabled="disabled" @click="removeSelected(index)">
             <Lucide icon="X" class="h-4 w-4" />
           </button>
@@ -156,7 +156,7 @@
       </div>
 
       <p v-else
-        class="text-body mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3">
+        class="text-body mt-3 rounded-lg border border-dashed border-line bg-subtle px-3 py-3">
         {{ emptyText }}
       </p>
     </div>

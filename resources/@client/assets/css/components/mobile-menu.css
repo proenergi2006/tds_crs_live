@@ -2,14 +2,14 @@
     .menu__divider {
         width: 100%;
         height: 1px;
-        background-color: theme("colors.white" / 8%);
+        background-color: theme("colors.ink.on-solid" / 8%);
         position: relative;
     }
     .menu {
         height: 50px;
         display: flex;
         align-items: center;
-        color: white;
+        color: theme("colors.ink.on-solid");
         .menu__title {
             display: flex;
             align-items: center;
@@ -31,7 +31,6 @@
     }
     ul {
         & > li {
-            /* First level */
             & > .menu {
                 padding-left: theme("spacing.6");
                 padding-right: theme("spacing.6");
@@ -44,7 +43,6 @@
                     display: none;
                 }
                 & > li {
-                    /* Second level */
                     & > .menu {
                         padding-left: theme("spacing.4");
                         padding-right: theme("spacing.4");
@@ -57,30 +55,10 @@
                             display: none;
                         }
                         & > li {
-                            /* Third level */
                             & > .menu {
                                 padding-left: theme("spacing.4");
                                 padding-right: theme("spacing.4");
                             }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-.dark {
-    .mobile-menu {
-        ul {
-            & > li {
-                /* First level */
-                & > ul {
-                    background-color: theme("colors.darkmode.700");
-                    & > li {
-                        /* Second level */
-                        & > ul {
-                            background-color: theme("colors.darkmode.600");
                         }
                     }
                 }

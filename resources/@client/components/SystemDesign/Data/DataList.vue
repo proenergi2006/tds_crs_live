@@ -1,8 +1,8 @@
 <template>
-  <div class="bg-white shadow-sm border border-slate-200 rounded-xl overflow-visible">
+  <div class="bg-surface shadow-sm border border-line rounded-xl overflow-visible">
     <div v-if="showToolbar"
-      class="bg-white rounded-t-xl"
-      :class="$slots.tabs ? tabsRowClass : 'p-4 border-slate-200 border-b'">
+      class="bg-surface rounded-t-xl"
+      :class="$slots.tabs ? tabsRowClass : 'p-4 border-line border-b'">
       <DataListToolbar :search="search" :search-placeholder="searchPlaceholder" :search-label="searchLabel"
         :compact-search="compactSearch" :active-filter-count="activeFilterCount" :show-filters="$slots.filters ? true : false" embedded
         @update:search="$emit('update:search', $event)">
@@ -21,26 +21,26 @@
       </DataListToolbar>
     </div>
 
-    <div v-else-if="$slots.tabs" class="bg-white rounded-t-xl" :class="tabsRowClass">
+    <div v-else-if="$slots.tabs" class="bg-surface rounded-t-xl" :class="tabsRowClass">
       <div class="z-10 relative min-w-0">
         <slot name="tabs" />
       </div>
     </div>
 
-    <div v-if="!showToolbar && $slots.toolbar" class="bg-white p-4 border-slate-200 border-b"
+    <div v-if="!showToolbar && $slots.toolbar" class="bg-surface p-4 border-line border-b"
       :class="$slots.tabs ? '' : 'rounded-t-xl'">
       <slot name="toolbar" />
     </div>
 
     <div class="relative overflow-x-auto" :class="showFooter && total > 0 ? '' : 'rounded-b-xl'">
-      <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary/15 h-0.5 overflow-hidden"
+      <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary-subtle h-0.5 overflow-hidden"
         role="progressbar" :aria-label="loadingText">
         <div class="bg-primary w-2/5 h-full data-list-progress" />
       </div>
 
       <Table bordered :aria-busy="loading" :style="{ minWidth }"
         class="w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
-        <Table.Thead class="bg-slate-50 text-form-label [&_th]:font-semibold">
+        <Table.Thead class="bg-subtle text-form-label [&_th]:font-semibold">
           <Table.Tr v-if="$slots['head-group']">
             <slot name="head-group" />
           </Table.Tr>
@@ -89,7 +89,7 @@
     </div>
 
     <div v-if="showFooter && total > 0"
-      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-slate-50 px-4 py-3 border-slate-200 border-t rounded-b-xl text-body">
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-subtle px-4 py-3 border-line border-t rounded-b-xl text-body">
       <div>
         <slot name="footer-summary" :start="startRecord" :end="endRecord" :total="total">
           <template v-if="!paginated">
@@ -133,13 +133,13 @@
           </span>
 
           <button type="button" :disabled="currentPage <= 1"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
             @click="$emit('page-change', currentPage - 1)">
             <Lucide icon="ChevronLeft" class="h-4 w-4" />
           </button>
 
           <div class="num-sm min-w-[48px] text-center">
-            <span class="!text-slate-800">
+            <span class="!text-ink">
               {{ currentPage }}
             </span>
             /
@@ -147,7 +147,7 @@
           </div>
 
           <button type="button" :disabled="currentPage >= totalPages"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
             @click="$emit('page-change', currentPage + 1)">
             <Lucide icon="ChevronRight" class="h-4 w-4" />
           </button>
@@ -223,7 +223,7 @@ defineEmits<{
 }>();
 
 const tabsRowClass =
-  "relative px-4 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-slate-200 after:content-['']";
+  "relative px-4 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-line after:content-['']";
 
 const perPageSelectId = useId();
 const paginationLabelId = useId();

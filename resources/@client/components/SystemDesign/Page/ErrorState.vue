@@ -39,10 +39,10 @@ function goToDashboard(): void {
 <template>
   <div class="page-content-wrapper">
     <div class="flex min-h-[420px] flex-col items-center justify-center gap-2 text-center">
-      <div class="flex h-14 w-14 items-center justify-center rounded-full bg-rose-50">
-        <Lucide :icon="ERROR_STATE_CONTENT[variant].icon" class="h-7 w-7 text-rose-500" />
+      <div class="flex h-14 w-14 items-center justify-center rounded-full bg-danger-subtle">
+        <Lucide :icon="ERROR_STATE_CONTENT[variant].icon" class="h-7 w-7 text-danger-text" />
       </div>
-      <p class="num-display text-slate-700">{{ variant }}</p>
+      <p class="num-display text-ink-secondary">{{ variant }}</p>
       <h3 class="text-section-title">{{ ERROR_STATE_CONTENT[variant].title }}</h3>
       <p class="text-body max-w-md">{{ ERROR_STATE_CONTENT[variant].description }}</p>
 

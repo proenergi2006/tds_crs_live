@@ -37,8 +37,8 @@ defineEmits<{
   <Dialog :open="open" position="center" @close="$emit('close')" :initialFocus="confirmButtonRef">
     <Dialog.Panel>
       <div class="p-6 text-center">
-        <div class="flex justify-center items-center bg-red-100 mx-auto rounded-full w-16 h-16">
-          <Lucide icon="Trash2" class="w-8 h-8 text-red-600" />
+        <div class="flex justify-center items-center bg-danger-subtle mx-auto rounded-full w-16 h-16">
+          <Lucide icon="Trash2" class="w-8 h-8 text-danger-text" />
         </div>
 
         <h3 class="mt-5 text-section-title">
@@ -53,7 +53,7 @@ defineEmits<{
         </slot>
       </div>
 
-      <div class="flex justify-center gap-3 px-6 py-4 border-slate-200 border-t">
+      <div class="flex justify-center gap-3 px-6 py-4 border-line border-t">
         <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
           {{ cancelText }}
         </Button>

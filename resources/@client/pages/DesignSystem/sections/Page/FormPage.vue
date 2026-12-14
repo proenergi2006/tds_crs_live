@@ -143,7 +143,7 @@ const emitRows = [
         <span class="text-caption">Aksi terakhir: {{ lastAction }}</span>
       </div>
 
-      <div class="overflow-x-auto rounded-md border border-slate-200 bg-slate-50">
+      <div class="overflow-x-auto rounded-md border border-line bg-subtle">
         <FormPage
           title="Tambah produk"
           description="Contoh halaman form dengan header, sidebar, dan footer."

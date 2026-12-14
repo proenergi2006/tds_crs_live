@@ -44,7 +44,7 @@ const emitRows = [{ name: "close", description: "Pengguna meminta panel ditutup"
     <Slideover :open="openSize !== null" :size="openSize ?? 'md'" @close="openSize = null">
       <Slideover.Panel>
         <a href="#" class="absolute left-0 right-auto top-0 -ml-12 mt-4" @click.prevent="openSize = null">
-          <Lucide icon="X" class="h-8 w-8 text-slate-400" />
+          <Lucide icon="X" class="h-8 w-8 text-ink-tertiary" />
         </a>
         <Slideover.Title class="p-5">
           <h2 class="text-section-title">Judul panel</h2>

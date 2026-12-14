@@ -20,7 +20,6 @@ withDefaults(
     loading?: boolean;
     confirmDisabled?: boolean;
     showCancel?: boolean;
-    // diteruskan ke Dialog dasar — klik luar/ESC gak nutup dialog kalau true
     staticBackdrop?: boolean;
   }>(),
   {
@@ -29,7 +28,7 @@ withDefaults(
     confirmText: 'Ya, lanjutkan',
     cancelText: 'Batal',
     icon: 'AlertCircle',
-    iconClass: 'bg-primary/10 text-primary',
+    iconClass: 'bg-primary-subtle text-primary-text',
     variant: 'primary',
     loading: false,
     confirmDisabled: false,
@@ -65,8 +64,7 @@ defineEmits<{
         </div>
       </div>
 
-      <div class="flex justify-center gap-3 border-t border-slate-200 px-6 py-4">
-        <!-- showCancel=false dipakai dialog yang cuma boleh ditutup lewat tombol konfirmasi -->
+      <div class="flex justify-center gap-3 border-t border-line px-6 py-4">
         <template v-if="showCancel">
           <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
             {{ cancelText }}

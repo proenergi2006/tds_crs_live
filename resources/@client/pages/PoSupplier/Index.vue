@@ -79,7 +79,7 @@
           <Table.Th class="w-48 text-right">Total</Table.Th>
           <Table.Th class="w-60 text-center">Status</Table.Th>
           <Table.Th class="w-40">Realisasi</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -121,7 +121,7 @@
               <template v-else>—</template>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-36 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-36 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-suppliers.show', params: { id: row.id } } }"
                 :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })" />

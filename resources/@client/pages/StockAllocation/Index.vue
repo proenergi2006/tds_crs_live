@@ -73,7 +73,7 @@
           <DataListSortTh v-if="tab === 'cancelled'" sort-key="cancelled_at" label="Dibatalkan" :active-key="sortKey"
             :direction="direction" class="w-[170px] whitespace-nowrap" @sort="changeSort" />
 
-          <Table.Th class="right-0 z-10 sticky bg-slate-50 w-20 text-center table-frozen-edge">Aksi</Table.Th>
+          <Table.Th class="right-0 z-10 sticky bg-subtle w-20 text-center table-frozen-edge">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -144,7 +144,7 @@
               <div class="text-caption">{{ row.cancelled_count }}× dibatalkan</div>
             </Table.Td>
 
-            <Table.Td class="right-0 z-10 sticky bg-white text-center align-top table-frozen-edge">
+            <Table.Td class="right-0 z-10 sticky bg-surface text-center align-top table-frozen-edge">
               <Button type="button" variant="soft-dark" class="!shadow-none !p-0 !w-8 !h-8" title="Detail"
                 @click="goToDetail(row)">
                 <Lucide icon="Eye" class="w-4 h-4" />

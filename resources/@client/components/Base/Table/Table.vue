@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
 export interface TableProps extends /* @vue-ignore */ TableHTMLAttributes {
   dark?: boolean;
@@ -17,39 +15,17 @@ import _ from "lodash";
 import { twMerge } from "@/utils/tw-merge";
 import { computed, type TableHTMLAttributes, useAttrs, provide } from "vue";
 
-export type ProvideTable = {
-  dark: boolean;
-  bordered: boolean;
-  hover: boolean;
-  striped: boolean;
-  sm: boolean;
-};
+export type ProvideTable = { dark: boolean; bordered: boolean; hover: boolean; striped: boolean; sm: boolean };
 
-const {
-  dark = false,
-  bordered = false,
-  hover = false,
-  striped = false,
-  sm = false,
-} = defineProps<TableProps>();
+const { dark = false, bordered = false, hover = false, striped = false, sm = false } = defineProps<TableProps>();
 
 const attrs = useAttrs();
 
 const computedClass = computed(() =>
-  twMerge([
-    "w-full text-left",
-    dark && "bg-dark text-white dark:bg-black/30",
-    typeof attrs.class === "string" && attrs.class,
-  ])
+  twMerge(["w-full text-left", dark && "bg-inverse text-ink-inverse", typeof attrs.class === "string" && attrs.class]),
 );
 
-provide<ProvideTable>("table", {
-  dark: dark,
-  bordered: bordered,
-  hover: hover,
-  striped: striped,
-  sm: sm,
-});
+provide<ProvideTable>("table", { dark: dark, bordered: bordered, hover: hover, striped: striped, sm: sm });
 </script>
 
 <template>

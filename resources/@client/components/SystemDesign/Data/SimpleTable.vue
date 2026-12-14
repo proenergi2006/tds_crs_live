@@ -1,17 +1,17 @@
 <template>
-  <div class="border border-slate-200 rounded-md overflow-x-auto">
+  <div class="border border-line rounded-md overflow-x-auto">
     <table
-      class="[&_td]:px-3 [&_th]:px-3 [&_td]:py-2.5 [&_th]:py-2 divide-y divide-slate-200 w-full [&_th]:font-semibold [&_th]:text-form-label"
+      class="[&_td]:px-3 [&_th]:px-3 [&_td]:py-2.5 [&_th]:py-2 divide-y divide-line w-full [&_th]:font-semibold [&_th]:text-form-label"
       :style="tableStyle">
-      <thead class="bg-slate-50">
+      <thead class="bg-subtle">
         <slot name="head" />
       </thead>
 
-      <tbody class="bg-white divide-y divide-slate-200" :class="hover ? HOVER_CLASS : ''">
+      <tbody class="bg-surface divide-y divide-line" :class="hover ? HOVER_CLASS : ''">
         <slot />
       </tbody>
 
-      <tfoot v-if="$slots.foot" class="bg-slate-50 border-slate-200 border-t">
+      <tfoot v-if="$slots.foot" class="bg-subtle border-line border-t">
         <slot name="foot" />
       </tfoot>
     </table>

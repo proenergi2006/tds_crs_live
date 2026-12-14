@@ -6,8 +6,9 @@ import ShowcaseSection from "../../components/ShowcaseSection.vue";
 
 type ExistingImage = { id?: string | number; name: string; url: string; size?: number; caption?: string | null };
 
+const placeholderFill = getComputedStyle(document.documentElement).getPropertyValue("--c-muted").trim();
 const placeholderUrl = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96"><rect width="160" height="96" fill="#e2e8f0"/></svg>',
+  `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96"><rect width="160" height="96" fill="rgb(${placeholderFill})"/></svg>`,
 )}`;
 
 const plainImages = ref<File | File[] | null>(null);

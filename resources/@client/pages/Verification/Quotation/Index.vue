@@ -44,7 +44,7 @@
           <Table.Th class="w-64">Tanggal</Table.Th>
           <Table.Th class="w-48 text-center">Status</Table.Th>
           <Table.Th class="w-44 text-center">Verifikator</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -87,7 +87,7 @@
               <span v-else class="text-slate-400">-</span>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-36 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-36 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: QUOTATION_VERIFICATION_INDEX.detailRouteName, params: { id: pen.id } } }" />
             </Table.Td>

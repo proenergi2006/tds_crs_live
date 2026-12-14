@@ -67,7 +67,7 @@
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <DataListSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-48 text-center" @sort="changeSort" />
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -151,7 +151,7 @@
                 </Badge>
               </div>
             </Table.Td>
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-28 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-28 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }" />
             </Table.Td>

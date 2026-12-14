@@ -1,99 +1,100 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
 import ColorSwatch from "../../components/ColorSwatch.vue";
+import ContrastList from "../../components/ContrastList.vue";
 import ShowcaseSection from "../../components/ShowcaseSection.vue";
+import { buildTokenViews, collectScopeNames, readColorScope, summarizePairs } from "../../tokenColors";
+import type { TokenScope } from "../../tokenColors";
+import { CONTRAST_MIN, colorGroups } from "../../tokens.meta";
+import type { ColorMode } from "../../tokens.meta";
 
-const semanticTokens = [
-  { name: "primary", swatchClass: "bg-primary", note: "Berubah saat mode gelap aktif" },
-  { name: "secondary", swatchClass: "bg-secondary" },
-  { name: "success", swatchClass: "bg-success" },
-  { name: "info", swatchClass: "bg-info" },
-  { name: "warning", swatchClass: "bg-warning" },
-  { name: "pending", swatchClass: "bg-pending" },
-  { name: "danger", swatchClass: "bg-danger" },
-  { name: "light", swatchClass: "bg-light" },
-  { name: "dark", swatchClass: "bg-dark" },
+const scopes = ref<Record<ColorMode, TokenScope> | null>(null);
+
+const groupViews = computed(() => {
+  const current = scopes.value;
+  if (!current) return [];
+
+  return colorGroups.map((group) => ({ group, views: buildTokenViews(group.tokens, current) }));
+});
+
+const summary = computed(() =>
+  summarizePairs(groupViews.value.filter(({ group }) => group.modeDependent).flatMap(({ views }) => views)),
+);
+
+const modeColumns: { mode: ColorMode; label: string }[] = [
+  { mode: "terang", label: "Terang" },
+  { mode: "gelap", label: "Gelap" },
 ];
 
-const opacityTokens = [
-  { name: "primary/10", swatchClass: "bg-primary/10" },
-  { name: "success/10", swatchClass: "bg-success/10" },
-  { name: "warning/10", swatchClass: "bg-warning/10" },
-  { name: "danger/10", swatchClass: "bg-danger/10" },
-  { name: "primary/50", swatchClass: "bg-primary/50" },
-  { name: "danger/50", swatchClass: "bg-danger/50" },
-];
-
-const darkmodeTokens = [
-  { name: "darkmode-50", swatchClass: "bg-darkmode-50" },
-  { name: "darkmode-100", swatchClass: "bg-darkmode-100" },
-  { name: "darkmode-200", swatchClass: "bg-darkmode-200" },
-  { name: "darkmode-300", swatchClass: "bg-darkmode-300" },
-  { name: "darkmode-400", swatchClass: "bg-darkmode-400" },
-  { name: "darkmode-500", swatchClass: "bg-darkmode-500" },
-  { name: "darkmode-600", swatchClass: "bg-darkmode-600" },
-  { name: "darkmode-700", swatchClass: "bg-darkmode-700" },
-  { name: "darkmode-800", swatchClass: "bg-darkmode-800" },
-  { name: "darkmode-900", swatchClass: "bg-darkmode-900" },
-];
-
-const slateTokens = [
-  { name: "slate-50", swatchClass: "bg-slate-50", note: "Override proyek" },
-  { name: "slate-100", swatchClass: "bg-slate-100", note: "Override proyek" },
-  { name: "slate-200", swatchClass: "bg-slate-200", note: "Override proyek" },
-  { name: "slate-300", swatchClass: "bg-slate-300", note: "Override proyek" },
-  { name: "slate-400", swatchClass: "bg-slate-400" },
-  { name: "slate-500", swatchClass: "bg-slate-500" },
-  { name: "slate-600", swatchClass: "bg-slate-600" },
-  { name: "slate-700", swatchClass: "bg-slate-700" },
-  { name: "slate-800", swatchClass: "bg-slate-800" },
-  { name: "slate-900", swatchClass: "bg-slate-900" },
-];
-
-const neutralTokens = [
-  { name: "white", swatchClass: "bg-white" },
-  { name: "light", swatchClass: "bg-light" },
-  { name: "transparent", swatchClass: "bg-transparent" },
-];
+onMounted(() => {
+  const names = collectScopeNames(colorGroups);
+  scopes.value = { terang: readColorScope("terang", names), gelap: readColorScope("gelap", names) };
+});
 </script>
 
 <template>
-  <ShowcaseSection id="colors" title="Warna" source="tailwind.config.js">
+  <ShowcaseSection id="colors" title="Warna" source="assets/css/tokens.css">
     <div class="space-y-6">
-      <div>
-        <h3 class="mb-2 text-form-label">Token semantik</h3>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <ColorSwatch v-for="token in semanticTokens" :key="token.name" v-bind="token" />
+      <div class="space-y-2">
+        <p class="text-body">
+          Nilai dibaca dari CSS yang sedang dimuat, terang dan gelap berdampingan tanpa mengganti mode halaman. Rasio
+          kontras dihitung di browser dengan rumus WCAG dari nilai yang terbaca.
+        </p>
+        <p class="text-caption">
+          Ambang: teks {{ CONTRAST_MIN.text }}:1, kontrol dan fokus {{ CONTRAST_MIN.ui }}:1. Pembanding:
+          scripts/check-token-contrast.cjs.
+        </p>
+        <div v-if="scopes" class="flex flex-wrap gap-x-6 gap-y-1">
+          <p v-for="column in modeColumns" :key="column.mode" class="text-caption">
+            Mode {{ column.label.toLowerCase() }}: {{ summary[column.mode].total }} pasangan,
+            {{ summary[column.mode].ok }} lolos, {{ summary[column.mode].exception }} pengecualian,
+            <span :class="summary[column.mode].fail ? 'text-danger-text' : ''">
+              {{ summary[column.mode].fail }} gagal
+            </span>
+          </p>
         </div>
       </div>
 
-      <div>
-        <h3 class="mb-2 text-form-label">Dengan opasitas</h3>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <ColorSwatch v-for="token in opacityTokens" :key="token.name" v-bind="token" />
-        </div>
-      </div>
+      <section v-for="{ group, views } in groupViews" :key="group.id">
+        <h3 class="text-card-title">{{ group.title }}</h3>
+        <p class="mb-2 text-caption">{{ group.description }}</p>
 
-      <div>
-        <h3 class="mb-2 text-form-label">Slate (netral)</h3>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <ColorSwatch v-for="token in slateTokens" :key="token.name" v-bind="token" />
+        <div v-if="!group.modeDependent" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div v-for="view in views" :key="view.token.name" class="min-w-0">
+            <ColorSwatch :rgb="view.terang.rgb" :hex="view.terang.hex" />
+            <p class="font-mono text-body-strong">{{ view.token.name }}</p>
+            <p class="truncate font-mono text-caption">{{ view.token.cssVar }}</p>
+            <p class="text-caption">{{ view.token.usage }}</p>
+          </div>
         </div>
-      </div>
 
-      <div>
-        <h3 class="mb-2 text-form-label">Darkmode</h3>
-        <p class="mb-2 text-caption">Nilai hanya terdefinisi saat mode gelap aktif; di mode terang swatch kosong.</p>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <ColorSwatch v-for="token in darkmodeTokens" :key="token.name" v-bind="token" />
-        </div>
-      </div>
+        <div v-else class="overflow-hidden rounded-lg border border-line">
+          <div
+            class="hidden border-b border-line-strong bg-subtle px-3 py-2 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
+          >
+            <p class="text-overline">Token</p>
+            <p v-for="column in modeColumns" :key="column.mode" class="text-overline">{{ column.label }}</p>
+          </div>
 
-      <div>
-        <h3 class="mb-2 text-form-label">Putih, terang, transparan</h3>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <ColorSwatch v-for="token in neutralTokens" :key="token.name" v-bind="token" />
+          <div
+            v-for="view in views"
+            :key="view.token.name"
+            class="grid gap-3 border-b border-line px-3 py-3 last:border-b-0 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
+          >
+            <div class="min-w-0">
+              <p class="font-mono text-body-strong">{{ view.token.name }}</p>
+              <p class="truncate font-mono text-caption">{{ view.token.cssVar }}</p>
+              <p class="mt-1 text-caption">{{ view.token.usage }}</p>
+            </div>
+
+            <div v-for="column in modeColumns" :key="column.mode" class="min-w-0">
+              <p class="mb-1 text-overline md:hidden">{{ column.label }}</p>
+              <ColorSwatch :rgb="view[column.mode].rgb" :hex="view[column.mode].hex" :alpha="view[column.mode].alpha" />
+              <ContrastList :results="view[column.mode].pairs" />
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   </ShowcaseSection>
 </template>

@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
@@ -34,27 +32,23 @@ interface FormInputEmit {
   (e: "update:modelValue", value: string): void;
 }
 
-const props = withDefaults(defineProps<FormInputProps>(), {
-  prefix: "",
-  suffix: "",
-});
+const props = withDefaults(defineProps<FormInputProps>(), { prefix: "", suffix: "" });
 const attrs = useAttrs();
 const formInline = inject<ProvideFormInline>("formInline", false);
 const inputGroup = inject<ProvideInputGroup>("inputGroup", false);
 
 const computedClass = computed(() =>
   twMerge([
-    "disabled:bg-slate-100 disabled:cursor-not-allowed dark:disabled:bg-darkmode-800/50 dark:disabled:border-transparent",
-    "[&[readonly]]:bg-slate-100 [&[readonly]]:cursor-not-allowed [&[readonly]]:dark:bg-darkmode-800/50 [&[readonly]]:dark:border-transparent",
-    "transition duration-200 ease-in-out w-full text-sm border-slate-200 shadow-sm rounded-md py-3 px-3 placeholder:text-slate-400 focus:ring-4 focus:ring-primary focus:ring-opacity-20 focus:border-primary focus:border-opacity-40 dark:bg-darkmode-800 dark:border-transparent dark:focus:ring-slate-700 dark:focus:ring-opacity-50 dark:placeholder:text-slate-500",
+    "disabled:bg-muted disabled:text-ink-disabled disabled:cursor-not-allowed",
+    "[&[readonly]]:bg-muted [&[readonly]]:cursor-not-allowed",
+    "transition duration-200 ease-in-out w-full text-sm bg-surface text-ink border-line-input shadow-sm rounded-md py-3 px-3 placeholder:text-ink-tertiary focus:ring-4 focus:ring-focus focus:ring-opacity-20 focus:border-focus focus:border-opacity-40",
     props.formInputSize == "sm" && "text-xs py-1.5 px-2",
     props.formInputSize == "lg" && "text-lg py-1.5 px-4",
     props.rounded && "rounded-full",
     formInline && "flex-1",
-    inputGroup &&
-      "rounded-none [&:not(:first-child)]:border-l-transparent first:rounded-l last:rounded-r z-10",
+    inputGroup && "rounded-none [&:not(:first-child)]:border-l-transparent first:rounded-l last:rounded-r z-10",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 
 const emit = defineEmits<FormInputEmit>();
@@ -68,8 +62,6 @@ const localValue = computed({
   },
 });
 
-// Prefix/suffix di dalam field. Wrapper hanya dirender bila salah satunya diisi,
-// jadi input biasa tidak berubah. Class dari pemanggil tetap menempel di <input>.
 const AFFIX_GAP_PX = 8;
 
 const hasAffix = computed(() => !!(props.prefix || props.suffix));
@@ -80,23 +72,14 @@ const paddingRight = ref<string | undefined>(undefined);
 let affixObserver: ResizeObserver | null = null;
 
 const affixStyle = computed(() =>
-  hasAffix.value
-    ? { paddingLeft: paddingLeft.value, paddingRight: paddingRight.value }
-    : undefined
+  hasAffix.value ? { paddingLeft: paddingLeft.value, paddingRight: paddingRight.value } : undefined,
 );
 
 function measureAffixes() {
-  paddingLeft.value =
-    props.prefix && prefixEl.value
-      ? `${prefixEl.value.offsetWidth + AFFIX_GAP_PX}px`
-      : undefined;
-  paddingRight.value =
-    props.suffix && suffixEl.value
-      ? `${suffixEl.value.offsetWidth + AFFIX_GAP_PX}px`
-      : undefined;
+  paddingLeft.value = props.prefix && prefixEl.value ? `${prefixEl.value.offsetWidth + AFFIX_GAP_PX}px` : undefined;
+  paddingRight.value = props.suffix && suffixEl.value ? `${suffixEl.value.offsetWidth + AFFIX_GAP_PX}px` : undefined;
 }
 
-// ResizeObserver, bukan sekali ukur: lebar simbol berubah saat font web selesai dimuat
 function observeAffixes() {
   affixObserver?.disconnect();
   if (!hasAffix.value) return;
@@ -110,7 +93,7 @@ onMounted(observeAffixes);
 onBeforeUnmount(() => affixObserver?.disconnect());
 watch(
   () => [props.prefix, props.suffix],
-  () => nextTick(observeAffixes)
+  () => nextTick(observeAffixes),
 );
 </script>
 
@@ -119,7 +102,7 @@ watch(
     <div
       v-if="prefix"
       ref="prefixEl"
-      class="absolute inset-y-0 left-0 z-10 flex items-center whitespace-nowrap pl-3 text-sm text-slate-500 pointer-events-none"
+      class="absolute inset-y-0 left-0 z-10 flex items-center whitespace-nowrap pl-3 text-sm text-ink-tertiary pointer-events-none"
     >
       {{ prefix }}
     </div>
@@ -135,17 +118,11 @@ watch(
     <div
       v-if="suffix"
       ref="suffixEl"
-      class="absolute inset-y-0 right-0 z-10 flex items-center whitespace-nowrap pr-3 text-sm text-slate-500 pointer-events-none"
+      class="absolute inset-y-0 right-0 z-10 flex items-center whitespace-nowrap pr-3 text-sm text-ink-tertiary pointer-events-none"
     >
       {{ suffix }}
     </div>
   </div>
 
-  <input
-    v-else
-    :class="computedClass"
-    :type="props.type"
-    v-bind="_.omit(attrs, 'class')"
-    v-model="localValue"
-  />
+  <input v-else :class="computedClass" :type="props.type" v-bind="_.omit(attrs, 'class')" v-model="localValue" />
 </template>

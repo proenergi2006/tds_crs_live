@@ -51,6 +51,8 @@ import TimeFieldSection from "./sections/Form/TimeField.vue";
 import Colors from "./sections/Foundations/Colors.vue";
 import CssUtilities from "./sections/Foundations/CssUtilities.vue";
 import LucideIcons from "./sections/Foundations/LucideIcons.vue";
+import MonoFont from "./sections/Foundations/MonoFont.vue";
+import Shapes from "./sections/Foundations/Shapes.vue";
 import Typography from "./sections/Foundations/Typography.vue";
 import ActionCardSection from "./sections/Page/ActionCard.vue";
 import CardSectionSection from "./sections/Page/CardSection.vue";
@@ -85,13 +87,21 @@ export const catalogGroups = [
 export type CatalogGroup = (typeof catalogGroups)[number];
 
 export const catalogSections: CatalogSection[] = [
-  { id: "colors", label: "Warna", group: "Fondasi", source: "tailwind.config.js", component: Colors },
+  { id: "colors", label: "Warna", group: "Fondasi", source: "assets/css/tokens.css", component: Colors },
+  { id: "shapes", label: "Bentuk", group: "Fondasi", source: "assets/css/tokens.css", component: Shapes },
   {
     id: "typography",
     label: "Tipografi",
     group: "Fondasi",
     source: "assets/css/components/base/_typography.css",
     component: Typography,
+  },
+  {
+    id: "mono-font",
+    label: "Font mono: JetBrains Mono vs Courier Prime",
+    group: "Fondasi",
+    source: "tailwind.config.js",
+    component: MonoFont,
   },
   {
     id: "css-utilities",

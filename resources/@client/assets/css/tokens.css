@@ -1,0 +1,175 @@
+/*
+ * Token desain: satu-satunya sumber nilai warna dan bentuk, dalam triplet RGB agar utilitas Tailwind mendukung /alpha.
+ * Komponen memakai nama peran (bg-surface, text-ink, border-line), bukan ramp dan bukan dark:.
+ * Mode gelap = nilai .dark. Catatan pemakaian per token: pages/DesignSystem/tokens.meta.ts.
+ */
+
+:root {
+  --gray-0: 255 255 255;
+  --gray-25: 249 251 250;
+  --gray-50: 246 249 247;
+  --gray-100: 237 243 239;
+  --gray-200: 221 230 224;
+  --gray-300: 198 211 203;
+  --gray-400: 138 152 143;
+  --gray-500: 102 114 106;
+  --gray-600: 83 94 87;
+  --gray-700: 61 70 64;
+  --gray-800: 40 48 43;
+  --gray-850: 30 37 33;
+  --gray-900: 21 27 23;
+  --gray-950: 12 17 14;
+
+  --brand-50: 236 253 245;
+  --brand-100: 209 250 229;
+  --brand-200: 167 243 208;
+  --brand-300: 110 231 183;
+  --brand-400: 52 211 153;
+  --brand-500: 16 185 129;
+  --brand-600: 5 150 105;
+  --brand-700: 4 120 87;
+  --brand-800: 6 95 70;
+  --brand-900: 6 78 59;
+  --brand-950: 2 44 34;
+
+  --c-canvas: var(--gray-50);
+  --c-surface: var(--gray-0);
+  --c-raised: var(--gray-0);
+  --c-subtle: var(--gray-50);
+  --c-muted: var(--gray-100);
+  --c-inverse: var(--gray-900);
+  --c-overlay: 12 17 14;
+  --overlay-alpha: 0.48;
+
+  --c-line: var(--gray-200);
+  --c-line-strong: var(--gray-300);
+  --c-line-input: var(--gray-400);
+
+  --c-ink: var(--gray-900);
+  --c-ink-secondary: var(--gray-600);
+  --c-ink-tertiary: var(--gray-500);
+  --c-ink-disabled: var(--gray-400);
+  --c-ink-inverse: var(--gray-0);
+  --c-ink-on-solid: var(--gray-0);
+  --c-ink-on-warning: var(--gray-950);
+
+  --color-primary: 6 78 59;
+  --c-primary-hover: 2 44 34;
+  --c-primary-subtle: 236 253 245;
+  --c-primary-border: 167 243 208;
+  --c-primary-text: 4 120 87;
+  --c-focus: 5 150 105;
+
+  --color-success: 21 128 61;
+  --c-success-text: 21 128 61;
+  --c-success-subtle: 240 253 244;
+  --c-success-border: 187 247 208;
+  --color-info: 3 105 161;
+  --c-info-text: 3 105 161;
+  --c-info-subtle: 240 249 255;
+  --c-info-border: 186 230 253;
+  --color-warning: 245 158 11;
+  --c-warning-text: 180 83 9;
+  --c-warning-subtle: 255 251 235;
+  --c-warning-border: 253 230 138;
+  --color-danger: 220 38 38;
+  --c-danger-text: 185 28 28;
+  --c-danger-subtle: 254 242 242;
+  --c-danger-border: 254 202 202;
+  --color-pending: 124 58 237;
+  --c-pending-text: 109 40 217;
+  --c-pending-subtle: 245 243 255;
+  --c-pending-border: 221 214 254;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px rgb(16 42 32 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(16 42 32 / 0.05), 0 4px 12px -2px rgb(16 42 32 / 0.05);
+  --shadow-md: 0 4px 8px -2px rgb(16 42 32 / 0.08), 0 12px 24px -6px rgb(16 42 32 / 0.1);
+  --shadow-lg: 0 8px 16px -4px rgb(16 42 32 / 0.1), 0 24px 48px -12px rgb(16 42 32 / 0.16);
+  --shadow-focus: 0 0 0 3px rgb(34 144 110 / 0.4);
+
+  --control-sm: 2rem;
+  --control-md: 2.25rem;
+  --control-lg: 2.75rem;
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
+  --icon-xl: 2rem;
+  --row-md: 2.25rem;
+  --row-lg: 2.75rem;
+
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+.dark {
+  --c-canvas: var(--gray-950);
+  --c-surface: var(--gray-900);
+  --c-raised: var(--gray-850);
+  --c-subtle: var(--gray-850);
+  --c-muted: var(--gray-800);
+  --c-inverse: var(--gray-50);
+  --c-overlay: 0 0 0;
+  --overlay-alpha: 0.64;
+
+  --c-line: var(--gray-800);
+  --c-line-strong: var(--gray-700);
+  --c-line-input: var(--gray-500);
+
+  --c-ink: var(--gray-50);
+  --c-ink-secondary: var(--gray-300);
+  --c-ink-tertiary: var(--gray-400);
+  --c-ink-disabled: var(--gray-600);
+  --c-ink-inverse: var(--gray-950);
+  --c-ink-on-solid: var(--gray-0);
+  --c-ink-on-warning: var(--gray-950);
+
+  --color-primary: 6 95 70;
+  --c-primary-hover: 4 120 87;
+  --c-primary-subtle: 2 44 34;
+  --c-primary-border: 6 95 70;
+  --c-primary-text: 110 231 183;
+  --c-focus: 52 211 153;
+
+  --c-success-text: 74 222 128;
+  --c-success-subtle: 21 45 26;
+  --c-success-border: 41 89 53;
+  --c-info-text: 56 189 248;
+  --c-info-subtle: 15 41 58;
+  --c-info-border: 27 82 116;
+  --c-warning-text: 251 191 36;
+  --c-warning-subtle: 51 35 10;
+  --c-warning-border: 102 70 16;
+  --c-danger-text: 248 113 113;
+  --c-danger-subtle: 58 29 26;
+  --c-danger-border: 115 58 53;
+  --c-pending-text: 167 139 250;
+  --c-pending-subtle: 39 34 58;
+  --c-pending-border: 79 68 117;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 12px 24px -6px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 8px 16px -4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.5);
+  --shadow-focus: 0 0 0 3px rgb(75 177 141 / 0.55);
+
+  --color-darkmode-50: 102 114 106;
+  --color-darkmode-100: 88 99 92;
+  --color-darkmode-200: 78 89 82;
+  --color-darkmode-300: 66 75 69;
+  --color-darkmode-400: 58 67 61;
+  --color-darkmode-500: 48 56 51;
+  --color-darkmode-600: 46 54 49;
+  --color-darkmode-700: 40 48 43;
+  --color-darkmode-800: 30 37 33;
+  --color-darkmode-900: 12 17 14;
+}

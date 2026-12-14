@@ -5,14 +5,14 @@
         <dt class="text-form-label">{{ field.label }}</dt>
         <dd
           class="mt-0.5 break-words whitespace-pre-line text-body-strong"
-          :class="field.missing ? '!text-amber-700' : ''"
+          :class="field.missing ? '!text-warning-text' : ''"
         >
           {{ field.value }}
         </dd>
       </div>
     </dl>
 
-    <p v-if="unfilled.length" class="mt-4 pt-2 border-slate-200 border-t border-dashed text-caption">
+    <p v-if="unfilled.length" class="mt-4 pt-2 border-line border-t border-dashed text-caption">
       Tidak diisi: {{ unfilled.join(", ") }}.
     </p>
   </div>

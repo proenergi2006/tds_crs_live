@@ -15,8 +15,12 @@
     </Breadcrumb>
 
     <div class="ml-auto flex items-center gap-3">
-      <div class="flex items-center gap-2 intro-x">
-      </div>
+      <button type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition hover:bg-muted hover:text-ink"
+        :aria-label="darkModeStore.darkModeValue ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+        :title="darkModeStore.darkModeValue ? 'Mode terang' : 'Mode gelap'" @click="toggleDarkMode($event.currentTarget as HTMLElement)">
+        <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-5 w-5" />
+      </button>
 
       <!-- Divider Vertikal -->
       <div class="hidden h-8 w-px bg-slate-200 dark:bg-darkmode-400 sm:block" />
@@ -33,6 +37,8 @@ import Breadcrumb from "@/components/Base/Breadcrumb";
 import AccountMenu from "@/components/SystemDesign/AccountMenu.vue";
 import { type Menu as MenuItem } from "@/stores/menu";
 import { useAuthStore } from '@/stores/auth'
+import { useDarkModeStore } from '@/stores/dark-mode'
+import { useThemeTransition } from '@/composables/useThemeTransition'
 import { useRoute, useRouter } from 'vue-router'
 import { useMenuStore } from '@/stores/menu'
 
@@ -58,6 +64,13 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const menuStore = useMenuStore()
+const darkModeStore = useDarkModeStore()
+
+const themeTransition = useThemeTransition()
+
+function toggleDarkMode(origin: HTMLElement) {
+  themeTransition.toggle(origin)
+}
 
 // brand proenergi dari backend (UserAuthResource.brand), bukan replikasi bucket role manual
 const isAgenRole = computed(() => {

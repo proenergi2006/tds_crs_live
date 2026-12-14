@@ -34,7 +34,7 @@ interface Colors extends DefaultColors {
   };
 }
 
-/** Get a value from Tailwind colors by flatten index, if not available the value will be taken from the CSS variable with (--color-) prefix. */
+/** Get a value from Tailwind colors by flatten index, if the value is a CSS variable it is read from the computed style. */
 const getColor = (colorKey: DotNestedKeys<Colors>, opacity: number = 1) => {
   const flattenColors = flatten<
     typeof colors,
@@ -43,16 +43,14 @@ const getColor = (colorKey: DotNestedKeys<Colors>, opacity: number = 1) => {
     }
   >(colors);
 
-  if (flattenColors[colorKey].search("var") === -1) {
-    return `rgb(${toRGB(flattenColors[colorKey])} / ${opacity})`;
-  } else {
-    const cssVariableName = `--color-${
-      flattenColors[colorKey].split("--color-")[1].split(")")[0]
-    }`;
-    return `rgb(${getComputedStyle(document.body).getPropertyValue(
-      cssVariableName
-    )} / ${opacity})`;
+  const value = flattenColors[colorKey] ?? flattenColors[`${colorKey}.DEFAULT`];
+  const cssVariableName = value.match(/var\((--[\w-]+)\)/)?.[1];
+
+  if (!cssVariableName) {
+    return `rgb(${toRGB(value)} / ${opacity})`;
   }
+
+  return `rgb(${getComputedStyle(document.body).getPropertyValue(cssVariableName)} / ${opacity})`;
 };
 
 // warna ke-N dipasang ke slice dengan RANK ke-N (slice terbesar dapet warna pertama), bukan urutan kategori di data

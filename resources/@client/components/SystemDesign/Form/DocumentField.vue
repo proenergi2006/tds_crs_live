@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border border-slate-200 bg-white p-4" :class="disabled ? 'opacity-70' : ''">
+  <div class="rounded-xl border border-line bg-surface p-4" :class="disabled ? 'opacity-70' : ''">
     <p class="text-body-strong">
       {{ label }}
       <RequiredAsterisk v-if="required" />
@@ -13,8 +13,8 @@
       <div>
         <FormLabel :htmlFor="numberInputId" class="text-caption">{{ numberLabel }}</FormLabel>
         <FormInput :id="numberInputId" v-model="number" :placeholder="numberPlaceholder" :disabled="disabled"
-          autocomplete="off" :class="numberError ? 'border-rose-500' : ''" />
-        <small v-if="numberError" class="text-caption !text-rose-600">{{ numberError }}</small>
+          autocomplete="off" :class="numberError ? 'border-danger' : ''" />
+        <small v-if="numberError" class="text-caption !text-danger-text">{{ numberError }}</small>
       </div>
 
       <div>

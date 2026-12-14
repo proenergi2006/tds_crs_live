@@ -58,12 +58,10 @@ watch(searchQuery, async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-600 dark:bg-darkmode-800 dark:text-slate-300">
-    <header
-      class="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-5 py-2.5 dark:border-darkmode-400 dark:bg-darkmode-600"
-    >
-      <h1 class="text-section-title text-primary dark:text-slate-200">Design System</h1>
-      <span class="rounded-full bg-warning/20 px-2 py-0.5 text-overline text-warning">DEV ONLY</span>
+  <div class="min-h-screen bg-canvas text-ink-secondary">
+    <header class="sticky top-0 z-header flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2.5">
+      <h1 class="text-section-title text-primary-text">Design System</h1>
+      <span class="rounded-full bg-warning-subtle px-2 py-0.5 text-overline text-warning-text">DEV ONLY</span>
 
       <div class="ml-auto flex items-center gap-2">
         <SearchBox v-model="searchQuery" placeholder="Cari komponen atau token…" class="w-72 max-w-full" />
@@ -74,9 +72,9 @@ watch(searchQuery, async () => {
       </div>
     </header>
 
-    <div class="border-b border-slate-200 bg-white px-5 py-2 dark:border-darkmode-400 dark:bg-darkmode-600 lg:hidden">
+    <div class="border-b border-line bg-surface px-5 py-2 lg:hidden">
       <select
-        class="w-full rounded-md border border-slate-200 bg-transparent px-3 py-2 text-body dark:border-darkmode-400"
+        class="w-full rounded-md border border-line-input bg-transparent px-3 py-2 text-body"
         :value="activeId"
         @change="onSelectChange"
       >
@@ -90,19 +88,19 @@ watch(searchQuery, async () => {
 
     <div class="mx-auto grid max-w-[1280px] gap-6 p-5 lg:grid-cols-[240px_1fr]">
       <aside
-        class="sticky top-16 hidden max-h-[calc(100vh-5.5rem)] self-start overflow-auto rounded-lg border border-slate-200 bg-white p-3 dark:border-darkmode-400 dark:bg-darkmode-600 lg:block"
+        class="sticky top-16 hidden max-h-[calc(100vh-5.5rem)] self-start overflow-auto rounded-lg border border-line bg-surface p-3 lg:block"
       >
-        <p v-if="!visibleGroups.length" class="px-2 text-caption text-slate-500">Tidak ada item.</p>
+        <p v-if="!visibleGroups.length" class="px-2 text-caption">Tidak ada item.</p>
 
         <div v-for="entry in visibleGroups" :key="entry.group" class="mb-3 last:mb-0">
-          <h4 class="mb-1 px-2 text-overline text-slate-500">{{ entry.group }}</h4>
+          <h4 class="mb-1 px-2 text-overline">{{ entry.group }}</h4>
           <a
             v-for="section in entry.sections"
             :key="section.id"
             :href="`#${section.id}`"
             :class="[
               'flex items-center justify-between rounded-md px-2 py-1 text-body',
-              activeId === section.id ? 'bg-primary text-white' : 'hover:bg-slate-100 dark:hover:bg-darkmode-500',
+              activeId === section.id ? 'bg-primary text-ink-on-solid' : 'hover:bg-muted',
             ]"
             @click.prevent="goToSection(section.id)"
           >
@@ -115,7 +113,7 @@ watch(searchQuery, async () => {
       <main class="min-w-0">
         <div
           v-if="!hasSections"
-          class="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-body text-slate-500 dark:border-darkmode-400 dark:bg-darkmode-600"
+          class="rounded-lg border border-dashed border-line-strong bg-surface p-8 text-center text-body text-ink-tertiary"
         >
           Belum ada section yang terdaftar di katalog.
         </div>

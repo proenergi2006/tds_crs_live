@@ -177,7 +177,7 @@ const emitRows = [
                 <option v-for="(label, key) in categoryLabels" :key="key" :value="key">{{ label }}</option>
               </FormSelect>
             </div>
-            <div class="border-t border-slate-100 pt-3">
+            <div class="border-t border-line pt-3">
               <Button
                 type="button"
                 variant="outline-secondary"
@@ -207,7 +207,7 @@ const emitRows = [
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, index) in pagedRows" :key="row.id" class="transition hover:bg-slate-50">
+          <Table.Tr v-for="(row, index) in pagedRows" :key="row.id" class="transition hover:bg-subtle">
             <Table.Td class="text-center">{{ (currentPage - 1) * perPage + index + 1 }}.</Table.Td>
             <Table.Td>
               <div class="text-body-strong">{{ row.name }}</div>

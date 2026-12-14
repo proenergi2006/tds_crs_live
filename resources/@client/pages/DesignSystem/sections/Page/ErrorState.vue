@@ -19,7 +19,7 @@ const propRows = [{ name: "variant", type: '"403" | "404"', description: "Jenis 
       <div
         v-for="variant in variants"
         :key="variant"
-        class="rounded-lg border border-slate-200 dark:border-darkmode-400"
+        class="rounded-lg border border-line"
         @click.capture.stop.prevent
       >
         <ErrorState :variant="variant" />

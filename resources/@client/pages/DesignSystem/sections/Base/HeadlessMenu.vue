@@ -41,7 +41,7 @@ const slotRows = [
             Ubah
           </Menu.Item>
           <Menu.Divider />
-          <Menu.Item class="!text-danger">
+          <Menu.Item class="!text-danger-text">
             <Lucide icon="Trash2" class="mr-2 h-4 w-4" />
             Hapus
           </Menu.Item>

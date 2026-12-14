@@ -21,7 +21,7 @@
           <Table.Th>Alamat</Table.Th>
           <Table.Th class="w-80">Kelengkapan</Table.Th>
           <Table.Th class="w-48">Dipakai di</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -30,7 +30,7 @@
               {{ (currentPage - 1) * perPage + idx + 1 }}.
             </Table.Td>
             <Table.Td>
-              <div class="text-body-medium">
+              <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-'
                 }}</span>
               </div>
@@ -46,7 +46,7 @@
             <Table.Td>
               <UsageSummary :quotations="row.quotation_count ?? 0" :po-customers="row.po_customer_count ?? 0" />
             </Table.Td>
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface text-center">
               <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openReview(row.id_customer) }"
                 :actions="buildCustomerRowActions(row, { remove: (record) => confirmDelete(record.id_customer) })" />
             </Table.Td>

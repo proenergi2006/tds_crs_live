@@ -32,7 +32,7 @@ function replayIntro() {
     <div class="space-y-8">
       <div>
         <h3 class="mb-1 font-mono text-card-title">box</h3>
-        <p class="mb-3 text-caption">Kartu putih dengan border slate-200 dan bayangan tipis.</p>
+        <p class="mb-3 text-caption">Kartu dengan latar surface, garis line, radius lg, dan bayangan sm.</p>
         <div class="box p-4 text-body">Isi kartu</div>
       </div>
 
@@ -95,9 +95,7 @@ function replayIntro() {
       <div>
         <h3 class="mb-1 font-mono text-card-title">scrollbar-hidden</h3>
         <p class="mb-3 text-caption">Menyembunyikan scrollbar WebKit; area tetap bisa digulir.</p>
-        <div
-          class="scrollbar-hidden h-24 overflow-y-auto rounded-md border border-slate-200 p-2 dark:border-darkmode-400"
-        >
+        <div class="scrollbar-hidden h-24 overflow-y-auto rounded-md border border-line p-2">
           <p v-for="item in scrollItems" :key="item" class="text-body">{{ item }}</p>
         </div>
       </div>
@@ -107,14 +105,14 @@ function replayIntro() {
         <p class="mb-3 text-caption">
           Bayangan di tepi kiri kolom lekat; dipakai pada kolom Aksi tabel yang bisa digulir.
         </p>
-        <div class="overflow-x-auto rounded-md border border-slate-200 dark:border-darkmode-400">
+        <div class="overflow-x-auto rounded-md border border-line">
           <Table class="min-w-[720px]">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Kode</Table.Th>
                 <Table.Th>Nama</Table.Th>
                 <Table.Th class="min-w-[320px]">Keterangan</Table.Th>
-                <Table.Th class="table-frozen-edge sticky right-0 z-10 w-36 bg-slate-50 text-center">Aksi</Table.Th>
+                <Table.Th class="table-frozen-edge sticky right-0 z-10 w-36 bg-subtle text-center">Aksi</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -122,7 +120,9 @@ function replayIntro() {
                 <Table.Td class="text-body">{{ row.code }}</Table.Td>
                 <Table.Td class="text-body">{{ row.name }}</Table.Td>
                 <Table.Td class="text-body">{{ row.note }}</Table.Td>
-                <Table.Td class="table-frozen-edge sticky right-0 z-10 bg-white text-center text-body">Detail</Table.Td>
+                <Table.Td class="table-frozen-edge sticky right-0 z-10 bg-surface text-center text-body"
+                  >Detail</Table.Td
+                >
               </Table.Tr>
             </Table.Tbody>
           </Table>
@@ -133,9 +133,9 @@ function replayIntro() {
         <h3 class="mb-1 font-mono text-card-title">typing-dots</h3>
         <p class="mb-3 text-caption">Tiga titik berkedip bergantian; setiap titik adalah elemen span.</p>
         <div class="typing-dots flex items-center gap-1">
-          <span class="h-2 w-2 rounded-full bg-slate-500" />
-          <span class="h-2 w-2 rounded-full bg-slate-500" />
-          <span class="h-2 w-2 rounded-full bg-slate-500" />
+          <span class="h-2 w-2 rounded-full bg-ink-tertiary" />
+          <span class="h-2 w-2 rounded-full bg-ink-tertiary" />
+          <span class="h-2 w-2 rounded-full bg-ink-tertiary" />
         </div>
       </div>
 

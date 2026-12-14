@@ -22,7 +22,7 @@ const emit = defineEmits<{
   <label
     class="flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition"
     :class="[
-      modelValue === value ? 'border-primary bg-primary/5' : 'border-slate-200 hover:bg-slate-50',
+      modelValue === value ? 'border-primary bg-primary-subtle' : 'border-line hover:bg-subtle',
       disabled ? 'cursor-not-allowed opacity-60 hover:bg-transparent' : '',
     ]"
   >
@@ -37,16 +37,16 @@ const emit = defineEmits<{
 
     <span
       class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition"
-      :class="modelValue === value ? 'border-primary' : 'border-slate-300'"
+      :class="modelValue === value ? 'border-primary' : 'border-line-strong'"
     >
       <span v-if="modelValue === value" class="h-2 w-2 rounded-full bg-primary" />
     </span>
 
     <span class="text-sm">
-      <span class="block font-medium" :class="modelValue === value ? 'text-slate-900' : 'text-slate-700'">
+      <span class="block font-medium" :class="modelValue === value ? 'text-ink' : 'text-ink-secondary'">
         {{ title }}
       </span>
-      <span v-if="description" class="block mt-0.5 text-caption text-slate-500">{{ description }}</span>
+      <span v-if="description" class="block mt-0.5 text-caption text-ink-tertiary">{{ description }}</span>
     </span>
   </label>
 </template>

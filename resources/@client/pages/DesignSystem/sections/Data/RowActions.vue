@@ -71,14 +71,14 @@ const rowActionRows = [
       <div class="grid gap-4 md:grid-cols-2">
         <div>
           <h3 class="mb-2 text-form-label">Aksi tersembunyi, tanpa compact (ruang tetap)</h3>
-          <div class="flex items-center gap-2 rounded-md border border-slate-200 p-2">
+          <div class="flex items-center gap-2 rounded-md border border-line p-2">
             <RowActions :actions="[hidden]" />
             <span class="text-caption">kolom tetap selebar tombol</span>
           </div>
         </div>
         <div>
           <h3 class="mb-2 text-form-label">Aksi tersembunyi, compact</h3>
-          <div class="flex items-center gap-2 rounded-md border border-slate-200 p-2">
+          <div class="flex items-center gap-2 rounded-md border border-line p-2">
             <RowActions :actions="[hidden]" compact />
             <span class="text-caption">tanpa ruang kosong</span>
           </div>

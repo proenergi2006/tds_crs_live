@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
@@ -11,10 +9,7 @@ import { computed, useAttrs } from "vue";
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
-  twMerge([
-    "text-xs text-slate-500 mt-2",
-    typeof attrs.class === "string" && attrs.class,
-  ])
+  twMerge(["text-xs text-ink-tertiary mt-2", typeof attrs.class === "string" && attrs.class]),
 );
 </script>
 

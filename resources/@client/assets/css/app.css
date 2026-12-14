@@ -1,3 +1,5 @@
+@import "./tokens.css";
+
 /* Section: Components */
 @import "./components/base/_box.css";
 @import "./components/base/_global.css";
@@ -24,4 +26,11 @@
   .page-content-wrapper {
     padding: 16px;
   }
+}
+
+/* Pergantian tema: lapisan lama dan baru ditumpuk tanpa animasi bawaan; gerak lingkaran diatur useThemeTransition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

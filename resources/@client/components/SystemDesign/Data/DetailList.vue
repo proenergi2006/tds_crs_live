@@ -3,7 +3,7 @@
     <dl v-if="visibleRows.length" class="grid gap-x-6" :class="columns === 2 ? 'sm:grid-cols-2' : ''">
       <div v-for="row in visibleRows" :key="row.index" class="grid items-baseline gap-x-3 py-[5px]"
         :style="{ gridTemplateColumns: `${labelWidth} minmax(0, 1fr)` }">
-        <dt class="text-body !text-slate-500">{{ row.item.label }}</dt>
+        <dt class="text-body !text-ink-tertiary">{{ row.item.label }}</dt>
         <dd class="text-body-strong min-w-0 break-words" :class="{ 'font-mono': row.item.mono }">
           <slot :name="`value-${row.item.key ?? row.index}`" :item="row.item" :index="row.index">
             <slot name="item" :item="row.item" :index="row.index">{{ row.item.value ?? '-' }}</slot>
@@ -12,7 +12,7 @@
       </div>
     </dl>
 
-    <div v-if="emptyLabels.length" class="text-caption" :class="visibleRows.length ? 'mt-2 border-t border-dashed border-slate-200 pt-2' : ''">
+    <div v-if="emptyLabels.length" class="text-caption" :class="visibleRows.length ? 'mt-2 border-t border-dashed border-line pt-2' : ''">
       Belum diisi: {{ emptyLabels.join(', ') }}
     </div>
   </div>

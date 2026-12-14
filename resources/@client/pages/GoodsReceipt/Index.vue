@@ -51,7 +51,7 @@
             <Table.Th>Terminal</Table.Th>
             <Table.Th class="w-24">Item</Table.Th>
             <Table.Th class="w-28 text-center">Status</Table.Th>
-            <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+            <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
           </template>
 
           <template #body>
@@ -83,7 +83,7 @@
                 </Badge>
               </Table.Td>
 
-              <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-20 text-center" @click.stop>
+              <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-20 text-center" @click.stop>
                 <RowActions :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'goods-receipts.show', params: { id: row.id } } }" />
               </Table.Td>
             </Table.Tr>

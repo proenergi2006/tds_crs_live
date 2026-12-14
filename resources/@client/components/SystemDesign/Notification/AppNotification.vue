@@ -11,14 +11,6 @@ import {
 } from './notificationStore';
 import Button from '@/components/Base/Button';
 
-/*
- | Tiap notifikasi dirender sebagai snapshot DOM independen: `showToast`
- | meng-clone node template (yang reaktif terhadap payload saat ini) lalu
- | menyerahkannya ke Toastify. Karena tiap toast adalah node terpisah, payload
- | yang berubah untuk notifikasi berikutnya TIDAK menyentuh toast yang sudah
- | tampil — termasuk sticky error. (Sengaja tidak memakai mekanisme reInit
- | bawaan Base Notification yang menimpa isi toast yang sedang aktif.)
- */
 const templateRef = ref<HTMLElement | null>(null);
 
 function bindButtons(node: HTMLElement, instance: ReturnType<typeof Toastify>) {
@@ -65,7 +57,7 @@ onMounted(() => {
 
 <template>
   <div ref="templateRef"
-    class="hidden flex min-w-[340px] max-w-[420px] py-5 pl-5 pr-5 bg-white border rounded-lg shadow-xl border-slate-200/60 dark:bg-darkmode-600 dark:text-slate-300 dark:border-darkmode-600">
+    class="hidden flex min-w-[340px] max-w-[420px] py-5 pl-5 pr-5 bg-raised text-ink border rounded-lg shadow-md border-line">
     <Lucide :icon="notificationPayload.type === 'success'
       ? 'CheckCircle'
       : notificationPayload.type === 'error'
@@ -74,10 +66,10 @@ onMounted(() => {
           ? 'AlertTriangle'
           : 'Info'
       " :class="{
-        'text-success': notificationPayload.type === 'success',
-        'text-danger': notificationPayload.type === 'error',
-        'text-warning': notificationPayload.type === 'warning',
-        'text-primary': notificationPayload.type === 'info',
+        'text-success-text': notificationPayload.type === 'success',
+        'text-danger-text': notificationPayload.type === 'error',
+        'text-warning-text': notificationPayload.type === 'warning',
+        'text-primary-text': notificationPayload.type === 'info',
       }" />
 
     <div class="ml-4 mr-4">
@@ -104,8 +96,8 @@ onMounted(() => {
 
       <div v-if="notificationPayload.action" class="mt-1.5 flex">
         <button type="button" data-dismiss="notification" :data-notification-action="notificationPayload.action.id"
-          class="text-body-strong !text-primary dark:!text-slate-400"
-          :class="notificationPayload.action.variant === 'secondary' ? '!text-slate-500' : ''">
+          class="text-body-strong !text-primary-text"
+          :class="notificationPayload.action.variant === 'secondary' ? '!text-ink-tertiary' : ''">
           {{ notificationPayload.action.label }}
         </button>
       </div>

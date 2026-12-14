@@ -133,9 +133,9 @@ const sizeExamples = [
           <div
             v-for="icon in usedIcons"
             :key="icon"
-            class="flex items-center gap-2 rounded-md border border-slate-200 px-2 py-1.5 dark:border-darkmode-400"
+            class="flex items-center gap-2 rounded-md border border-line px-2 py-1.5"
           >
-            <Lucide :icon="icon" class="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" />
+            <Lucide :icon="icon" class="h-4 w-4 shrink-0 text-ink-secondary" />
             <span class="truncate font-mono text-caption">{{ icon }}</span>
           </div>
         </div>

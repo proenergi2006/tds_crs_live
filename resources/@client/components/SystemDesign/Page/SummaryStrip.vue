@@ -1,35 +1,35 @@
 <template>
   <div
-    class="gap-px grid grid-cols-2 bg-slate-200 shadow-sm border border-slate-200 rounded-xl overflow-hidden md:[grid-template-columns:repeat(var(--strip-cols),minmax(0,1fr))]"
+    class="gap-px grid grid-cols-2 bg-line shadow-sm border border-line rounded-xl overflow-hidden md:[grid-template-columns:repeat(var(--strip-cols),minmax(0,1fr))]"
     :style="{ '--strip-cols': cellCount }" :aria-busy="loading">
     <template v-if="loading">
-      <div v-for="n in loadingCells" :key="n" class="flex flex-col gap-2 bg-white px-4 py-3 min-w-0"
+      <div v-for="n in loadingCells" :key="n" class="flex flex-col gap-2 bg-surface px-4 py-3 min-w-0"
         :class="hasOddCells && n === loadingCells ? 'col-span-2 md:col-span-1' : ''">
-        <div class="bg-slate-100 rounded w-24 h-3 animate-pulse" />
-        <div class="bg-slate-100 rounded w-16 h-6 animate-pulse" />
-        <div class="bg-slate-100 rounded w-20 h-3 animate-pulse" />
+        <div class="bg-muted rounded w-24 h-3 animate-pulse" />
+        <div class="bg-muted rounded w-16 h-6 animate-pulse" />
+        <div class="bg-muted rounded w-20 h-3 animate-pulse" />
       </div>
     </template>
 
     <template v-else>
     <component :is="item.to ? RouterLink : 'div'" v-for="(item, index) in shownItems" :key="item.key"
-      v-bind="item.to ? { to: item.to } : {}" class="flex flex-col bg-white px-4 min-w-0" :class="[
+      v-bind="item.to ? { to: item.to } : {}" class="flex flex-col bg-surface px-4 min-w-0" :class="[
         'py-4 gap-2',
         hasOddCells && index === shownItems.length - 1 ? 'col-span-2 md:col-span-1' : '',
         item.to
-          ? 'hover:bg-slate-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40'
+          ? 'hover:bg-subtle transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40'
           : '',
       ]">
       <div class="flex items-center gap-2 min-w-0">
         <span class="rounded-full w-2 h-2 shrink-0" :class="toneBg(item)" aria-hidden="true" />
         <span class="flex-1 min-w-0 text-overline truncate">{{ item.label }}</span>
-        <Lucide v-if="item.to" icon="ArrowUpRight" class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+        <Lucide v-if="item.to" icon="ArrowUpRight" class="w-4 h-4 text-ink-tertiary shrink-0" aria-hidden="true" />
       </div>
 
       <div class="flex items-baseline gap-2 min-w-0">
         <div class="num-xl whitespace-nowrap">{{ item.value }}</div>
 
-        <div v-if="item.caption" class="min-w-0 text-caption truncate" :class="item.captionTone === 'danger' ? '!text-rose-600' : ''">
+        <div v-if="item.caption" class="min-w-0 text-caption truncate" :class="item.captionTone === 'danger' ? '!text-danger-text' : ''">
           {{ item.caption }}
         </div>
       </div>
@@ -99,12 +99,12 @@ export function ratioSegments(value: number, max: number, tone: SummaryStripTone
 
 <script setup lang="ts">
 const TONE_BG_CLASS: Record<SummaryStripSegmentTone, string> = {
-  neutral: "bg-slate-400",
+  neutral: "bg-ink-tertiary",
   primary: "bg-primary",
-  warning: "bg-amber-500",
-  danger: "bg-rose-500",
-  info: "bg-indigo-400",
-  muted: "bg-slate-200",
+  warning: "bg-warning",
+  danger: "bg-danger",
+  info: "bg-info",
+  muted: "bg-muted",
 };
 
 const props = withDefaults(
@@ -126,9 +126,9 @@ const cellCount = computed(() => (props.loading ? props.loadingCells : shownItem
 const hasOddCells = computed(() => cellCount.value % 2 === 1);
 
 const EMPTY_BAR_STYLE = {
-  backgroundColor: "#f1f5f9",
+  backgroundColor: "rgb(var(--c-muted))",
   backgroundImage:
-    "repeating-linear-gradient(135deg, #cbd5e1 0, #cbd5e1 1.5px, transparent 1.5px, transparent 6px)",
+    "repeating-linear-gradient(135deg, rgb(var(--c-line-strong)) 0, rgb(var(--c-line-strong)) 1.5px, transparent 1.5px, transparent 6px)",
 };
 
 function segmentsTotal(item: SummaryStripItem): number {

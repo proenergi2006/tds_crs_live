@@ -1,10 +1,7 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
-export interface ButtonProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosureButton> {
+export interface ButtonProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosureButton> {
   as?: string | object;
 }
 </script>
@@ -24,18 +21,17 @@ const group = inject<ProvideGroup>("group");
 
 if (group) {
   watch(group, () => {
-    group.value.selectedIndex !== disclosure?.value.index &&
-      disclosure?.value.close();
+    group.value.selectedIndex !== disclosure?.value.index && disclosure?.value.close();
   });
 }
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
-    "outline-none py-4 -my-4 font-medium w-full text-left dark:text-slate-400",
-    disclosure?.value.open && "text-primary dark:text-slate-300",
+    "outline-none py-4 -my-4 font-medium w-full text-left text-ink-secondary",
+    disclosure?.value.open && "text-primary-text",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 </script>
 

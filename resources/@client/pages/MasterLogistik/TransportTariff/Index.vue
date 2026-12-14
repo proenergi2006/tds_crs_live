@@ -74,7 +74,7 @@
             <Table.Th class="w-40 text-right">Margin/m³</Table.Th>
             <Table.Th class="w-40 text-right">Harga Jual/m³</Table.Th>
             <Table.Th class="w-28 text-center">Status</Table.Th>
-            <Table.Th v-if="canManage" class="w-36 text-center right-0 z-10 sticky bg-slate-50 table-frozen-edge">Aksi
+            <Table.Th v-if="canManage" class="w-36 text-center right-0 z-10 sticky bg-subtle table-frozen-edge">Aksi
             </Table.Th>
           </template>
 
@@ -106,7 +106,7 @@
                   </Badge>
                 </Table.Td>
                 <Table.Td v-if="canManage"
-                  class="text-center right-0 z-10 sticky bg-white table-frozen-edge">
+                  class="text-center right-0 z-10 sticky bg-surface table-frozen-edge">
                   <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
                     :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
                 </Table.Td>

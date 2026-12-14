@@ -1,12 +1,12 @@
 <template>
-  <div v-if="parts" :class="[baseClass, sizeClass.box, 'bg-primary text-white']"
+  <div v-if="parts" :class="[baseClass, sizeClass.box, 'bg-primary text-ink-on-solid']"
     :role="size === 'sm' ? 'img' : undefined" :aria-label="size === 'sm' ? parts.fullDate : undefined">
-    <span class="text-overline !text-white/85">{{ parts.month }}</span>
-    <span :class="[sizeClass.day, '!text-white']">{{ parts.day }}</span>
-    <span v-if="size === 'md'" class="text-caption !text-white/85">{{ parts.weekday }}</span>
+    <span class="text-overline !text-ink-on-solid/85">{{ parts.month }}</span>
+    <span :class="[sizeClass.day, '!text-ink-on-solid']">{{ parts.day }}</span>
+    <span v-if="size === 'md'" class="text-caption !text-ink-on-solid/85">{{ parts.weekday }}</span>
   </div>
-  <div v-else :class="[baseClass, sizeClass.box, 'bg-slate-100 text-slate-400']">
-    <span :class="[sizeClass.day, '!text-slate-400']">—</span>
+  <div v-else :class="[baseClass, sizeClass.box, 'bg-muted text-ink-tertiary']">
+    <span :class="[sizeClass.day, '!text-ink-tertiary']">—</span>
     <span v-if="size === 'md'" class="text-caption">{{ placeholder }}</span>
   </div>
 </template>

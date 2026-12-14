@@ -1,10 +1,7 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
-export interface TitleProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessDialogTitle> {
+export interface TitleProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessDialogTitle> {
   as?: string | object;
 }
 </script>
@@ -19,10 +16,7 @@ const { as = "div" } = defineProps<TitleProps>();
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
-  twMerge([
-    "flex items-center px-5 py-3 border-b border-slate-200/60 dark:border-darkmode-400",
-    typeof attrs.class === "string" && attrs.class,
-  ])
+  twMerge(["flex items-center px-5 py-3 border-b border-line", typeof attrs.class === "string" && attrs.class]),
 );
 </script>
 
