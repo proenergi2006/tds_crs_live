@@ -1,5 +1,25 @@
 <template>
-  <div
+  <div v-if="isPhone" data-phone-topbar
+    class="relative z-[51] flex h-12 items-center gap-1 border-b px-3 transition-colors md:hidden"
+    :class="scrolled ? 'border-line' : 'border-transparent'">
+    <button v-if="showBack" type="button"
+      class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-muted"
+      aria-label="Kembali" @click="goBack">
+      <Lucide icon="ChevronLeft" class="h-5 w-5" />
+    </button>
+    <nav aria-label="Breadcrumb" class="min-w-0 flex-1">
+      <ol class="flex items-center gap-1 text-sm text-ink-tertiary">
+        <li v-if="phoneCrumbsTrimmed" class="shrink-0" aria-hidden="true">…<span class="mx-1">/</span></li>
+        <li v-for="(item, index) in phoneCrumbs" :key="`${item.title}-${index}`" class="flex min-w-0 items-center"
+          :class="item.active ? 'text-ink-secondary' : 'shrink-0'">
+          <span v-if="index > 0" class="mx-1 shrink-0" aria-hidden="true">/</span>
+          <span class="truncate" :aria-current="item.active ? 'page' : undefined">{{ item.title }}</span>
+        </li>
+      </ol>
+    </nav>
+  </div>
+
+  <div v-else
     class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-slate-200/70 bg-transparent dark:bg-darkmode-700 md:px-6">
     <button type="button"
       class="mr-3 hidden h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-700 xl:flex"
@@ -43,12 +63,15 @@ import { useAuthStore } from '@/stores/auth'
 import { useDarkModeStore } from '@/stores/dark-mode'
 import { useThemeTransition } from '@/composables/useThemeTransition'
 import { useRoute, useRouter } from 'vue-router'
+import { useViewport } from '@/composables/useViewport'
 import { useMenuStore } from '@/stores/menu'
 
 withDefaults(defineProps<{
   isSidebarCollapsed?: boolean
+  scrolled?: boolean
 }>(), {
   isSidebarCollapsed: false,
+  scrolled: false,
 })
 
 const emit = defineEmits<{
@@ -70,6 +93,7 @@ const menuStore = useMenuStore()
 const darkModeStore = useDarkModeStore()
 
 const themeTransition = useThemeTransition()
+const { isPhone } = useViewport()
 
 function toggleDarkMode(origin: HTMLElement) {
   themeTransition.toggle(origin)
@@ -177,4 +201,21 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     active: index === items.length - 1,
   }))
 })
+
+const phoneCrumbs = computed(() => breadcrumbs.value.slice(-2))
+const phoneCrumbsTrimmed = computed(() => breadcrumbs.value.length > 2)
+const showBack = computed(() => breadcrumbs.value.length > 1)
+
+// Kembali ke halaman sebelumnya di dalam aplikasi; tanpa riwayat, naik ke induk dari rantai breadcrumb.
+function goBack() {
+  const hasHistory = typeof router.options.history.state.back === 'string'
+
+  if (hasHistory) {
+    router.back()
+    return
+  }
+
+  const parent = breadcrumbs.value[breadcrumbs.value.length - 2]
+  router.push(parent ? parent.to : { name: 'dashboard-overview-1' })
+}
 </script>

@@ -1,3 +1,5 @@
-import MobileMenu from "./MobileMenu.vue";
+import MenuOverlay from "./MenuOverlay.vue";
 
-export default MobileMenu;
+export default MenuOverlay;
+export { default as BottomBar } from "./BottomBar.vue";
+export { default as NotificationSheet } from "./NotificationSheet.vue";

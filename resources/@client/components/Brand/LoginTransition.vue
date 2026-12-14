@@ -43,6 +43,7 @@ const loginTransition = useLoginTransitionStore();
 const honeycomb = useHoneycombReveal();
 
 const DESKTOP_MIN_WIDTH = 1280;
+const PHONE_MAX_WIDTH = 768;
 const COVER_MS = 700;
 const LAND_MS = 850;
 const SETTLE_MS = 380;
@@ -187,16 +188,19 @@ const land = async () => {
   const panel = panelRef.value;
   const logo = logoRef.value;
   const combHost = combHostRef.value;
-  if (!target || !targetLogo || !panel || !logo || !combHost) return false;
+  // Ponsel tidak punya logo di topbar: tanpa target, logo mengecil dan memudar di tempat.
+  const hasNoTarget = !target && window.innerWidth < PHONE_MAX_WIDTH;
+  if ((!target || !targetLogo) && !hasNoTarget) return false;
+  if (!panel || !logo || !combHost) return false;
 
-  const targetLogoRect = targetLogo.getBoundingClientRect();
-  if (targetLogoRect.width === 0) return false;
+  const targetLogoRect = targetLogo?.getBoundingClientRect() ?? null;
+  if (targetLogoRect && targetLogoRect.width === 0) return false;
 
   const logoRect = logo.getBoundingClientRect();
-  const scale = targetLogoRect.width / logoRect.width;
-  const offsetX = targetLogoRect.left - logoRect.left;
-  const offsetY = targetLogoRect.top - logoRect.top;
-  const brandText = target.querySelector("[data-login-brand-text]");
+  const scale = targetLogoRect ? targetLogoRect.width / logoRect.width : 0.4;
+  const offsetX = targetLogoRect ? targetLogoRect.left - logoRect.left : 0;
+  const offsetY = targetLogoRect ? targetLogoRect.top - logoRect.top : 0;
+  const brandText = target?.querySelector("[data-login-brand-text]") ?? null;
 
   beginRevealGate();
 
@@ -213,11 +217,11 @@ const land = async () => {
     }
 
     // Logo sidebar asli disembunyikan sampai logo terbang tiba, supaya tidak tampil ganda di balik lubang honeycomb.
-    const holdTargetLogo = targetLogo.animate([{ opacity: 0 }, { opacity: 0 }], { duration: LAND_MS, fill: "forwards" });
-    animations.push(holdTargetLogo);
+    const holdTargetLogo = targetLogo?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: LAND_MS, fill: "forwards" });
+    if (holdTargetLogo) animations.push(holdTargetLogo);
 
     trailingAnimations = [
-      ...Array.from(target.querySelectorAll(SIDEBAR_ITEM_SELECTOR), (item, index) =>
+      ...Array.from(target?.querySelectorAll(SIDEBAR_ITEM_SELECTOR) ?? [], (item, index) =>
         animate(
           item,
           [
@@ -268,10 +272,13 @@ const land = async () => {
 
     const flight = animate(
       logo,
-      [{ transform: "none" }, { transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})` }],
+      [
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})`, opacity: hasNoTarget ? 0 : 1 },
+      ],
       { duration: LAND_MS, easing: LAND_EASING },
     ).then(() => {
-      holdTargetLogo.cancel();
+      holdTargetLogo?.cancel();
       logo.style.visibility = "hidden";
     });
 

@@ -1,10 +1,16 @@
 <template>
   <div :class="[
-    'app-layout p-2 h-screen overflow-hidden',
+    'app-layout mobile-shell p-2 h-screen overflow-hidden',
+    mobileNav.menuOpen && 'mobile-shell--open',
     'before:content-[\'\'] before:bg-gradient-to-b before:from-primary/85 before:to-primary dark:before:from-darkmode-800 dark:before:to-darkmode-800 before:fixed before:inset-0 before:z-[-1]',
   ]">
-    <MobileMenu :key="identitySwitch.sessionVersion" />
-    <div class="flex pt-[4.7rem] md:pt-0 h-full">
+    <MobileMenu v-if="isPhone" :key="identitySwitch.sessionVersion" />
+    <div
+      class="mobile-shell__content relative flex h-full"
+      :class="mobileNav.menuOpen && 'rounded-xl'"
+      :inert="mobileNav.menuOpen"
+      :aria-hidden="mobileNav.menuOpen ? 'true' : undefined"
+    >
       <nav :key="identitySwitch.sessionVersion" data-login-panel="sidebar" data-identity-nav :class="[
         'side-nav hidden w-[80px] md:flex flex-col xl:w-[230px] h-full',
         isSidebarCollapsed ? 'side-nav--collapsed' : '',
@@ -51,15 +57,25 @@
         :class="showsImpersonationMode && 'relative'">
         <div data-login-content class="z-[51]" :class="hasRebuiltShell && 'identity-rebuilt'">
           <TopBar :key="identitySwitch.sessionVersion" :is-sidebar-collapsed="isSidebarCollapsed"
-            @toggle-sidebar-collapse="toggleSidebarCollapse" />
+            :scrolled="contentScrolled" @toggle-sidebar-collapse="toggleSidebarCollapse" />
         </div>
         <div ref="contentScrollRef" data-login-content data-identity-content
-          class="flex-1 overflow-y-auto content-area-scroll">
+          class="flex-1 overflow-y-auto content-area-scroll"
+          :class="isPhone && mobileNav.barVisible && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'">
           <RouterView v-if="!identitySwitch.isContentDetached" />
         </div>
         <ImpersonationFrame v-if="showsImpersonationMode" />
       </div>
+      <div
+        class="mobile-shell__glass absolute inset-0 z-[60] rounded-xl border border-line-strong bg-canvas/50 backdrop-blur-[10px] md:hidden"
+        aria-hidden="true"
+        @click="mobileNav.closeMenu()"
+      ></div>
     </div>
+    <template v-if="isPhone">
+      <BottomBar />
+      <NotificationSheet />
+    </template>
   </div>
 </template>
 
@@ -70,7 +86,10 @@ import "@/assets/css/layouts/app-layout/base-side-nav.css";
 import "@/assets/css/layouts/app-layout/side-nav.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import TopBar from "../TopBar";
-import MobileMenu from "@/components/MobileMenu";
+import MobileMenu, { BottomBar, NotificationSheet } from "@/components/MobileMenu";
+import "@/assets/css/components/mobile-nav.css";
+import { useViewport } from "@/composables/useViewport";
+import { useMobileNavStore } from "@/stores/mobileNav";
 import BrandMark from "@/components/Brand/BrandMark.vue";
 import ImpersonationFrame from "@/components/Impersonation/ImpersonationFrame.vue";
 import { useMenuStore } from "@/stores/menu";
@@ -89,7 +108,9 @@ const badgeStore = useApprovalBadgeStore();
 const loginTransition = useLoginTransitionStore();
 const identitySwitch = useIdentitySwitchStore();
 const skipsSidebarIntro = loginTransition.isActive;
-const windowWidth = ref(window.innerWidth);
+const mobileNav = useMobileNavStore();
+const { isPhone, isDesktop } = useViewport();
+const contentScrolled = ref(false);
 
 const userCollapsedPref = ref(
   localStorage.getItem("rubick-sidebar-collapsed") === "true"
@@ -100,7 +121,7 @@ const isSettled = ref(skipsSidebarIntro);
 const hasRebuiltShell = ref(false);
 
 const isSidebarCollapsed = computed(
-  () => windowWidth.value < 1280 || userCollapsedPref.value
+  () => !isDesktop.value || userCollapsedPref.value
 );
 
 const sections = computed(() => menuStore.sections);
@@ -129,6 +150,7 @@ const contentScrollRef = ref<HTMLElement | null>(null);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const onContentScroll = () => {
+  contentScrolled.value = (contentScrollRef.value?.scrollTop ?? 0) > 4;
   contentScrollRef.value?.classList.add("is-scrolling");
   if (scrollTimer) clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
@@ -162,6 +184,13 @@ watch([isSidebarCollapsed, () => route.fullPath], () => {
   isSettled.value = true;
 });
 
+watch(isPhone, (phone) => {
+  if (!phone) {
+    mobileNav.closeMenu();
+    mobileNav.closeNotifications();
+  }
+});
+
 watch(() => identitySwitch.isSwitching, (isSwitching) => {
   if (isSwitching) isSettled.value = true;
 });
@@ -176,10 +205,6 @@ watch(() => identitySwitch.sessionVersion, () => {
 onMounted(() => {
   badgeStore.fetch();
   badgeStore.startPolling();
-
-  window.addEventListener("resize", () => {
-    windowWidth.value = window.innerWidth;
-  });
 
   contentScrollRef.value?.addEventListener("scroll", onContentScroll);
 });

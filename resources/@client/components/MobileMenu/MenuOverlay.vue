@@ -1,88 +1,49 @@
 <template>
   <div
-    :class="[
-      'mobile-menu group top-0 inset-x-0 fixed bg-primary/90 z-[60] border-b border-ink-on-solid/[0.08] md:hidden',
-      'before:content-[\'\'] before:w-full before:h-screen before:z-10 before:fixed before:inset-x-0 before:bg-overlay before:transition-opacity before:duration-200 before:ease-in-out',
-      'before:invisible before:opacity-0',
-      '[&.mobile-menu--active]:before:visible [&.mobile-menu--active]:before:opacity-100',
-      activeMobileMenu && 'mobile-menu--active',
-    ]"
+    ref="menuRef"
+    class="mobile-menu mobile-shell__menu fixed inset-0 z-0 flex flex-col md:hidden"
+    role="dialog"
+    aria-label="Menu utama"
+    :aria-hidden="!nav.menuOpen"
+    tabindex="-1"
+    :inert="!nav.menuOpen"
   >
-    <div data-login-panel="topbar" class="h-[70px] px-3 sm:px-8 flex items-center">
-      <a href="" class="flex items-center gap-3 mr-auto min-w-0">
-        <div
-          :class="[
-            'flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl',
-            showsTdsMark ? 'bg-white' : 'bg-ink-on-solid/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]',
-          ]"
-          :data-login-logo="showsTdsMark ? '' : undefined"
-        >
-          <img
-            v-if="isAgenRole"
-            data-login-logo
-            alt="Application Logo"
-            class="w-8 h-8 object-contain"
-            :src="agenLogoUrl"
-          />
-          <BrandMark v-else-if="showsTdsMark" class="w-8 h-8" />
-        </div>
-        <div data-login-brand-text class="flex min-w-0 flex-col leading-tight">
-          <span
-            class="font-semibold truncate"
-            :class="
-              isAgenRole
-                ? 'bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500 bg-clip-text text-transparent'
-                : 'text-ink-on-solid'
-            "
+    <div class="flex w-[calc(100vw-113px)] min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
+      <div class="shrink-0 px-6 pb-3 pt-6">
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            :class="[
+              'flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl',
+              showsTdsMark ? 'bg-surface' : 'bg-ink-on-solid/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]',
+            ]"
           >
-            {{ appName }}
-          </span>
-          <span class="mt-0.5 truncate text-overline font-medium tracking-[0.14em] text-ink-on-solid/50">
-            Crushed Stone
-          </span>
+            <img v-if="isAgenRole" alt="Application Logo" class="w-8 h-8 object-contain" :src="agenLogoUrl" />
+            <BrandMark v-else-if="showsTdsMark" class="w-8 h-8" />
+          </div>
+          <div class="flex min-w-0 flex-col leading-tight">
+            <span
+              class="font-semibold truncate"
+              :class="
+                isAgenRole
+                  ? 'bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500 bg-clip-text text-transparent'
+                  : 'text-ink-on-solid'
+              "
+            >
+              {{ appName }}
+            </span>
+            <span class="mt-0.5 truncate text-overline font-medium tracking-[0.14em] text-ink-on-solid/50">
+              Crushed Stone
+            </span>
+          </div>
         </div>
-      </a>
-      <a href="#" @click="(e) => e.preventDefault()">
-        <Lucide
-          icon="BarChart2"
-          class="w-8 h-8 text-ink-on-solid transform -rotate-90"
-          @click="
-            () => {
-              setActiveMobileMenu(!activeMobileMenu);
-            }
-          "
-        />
-      </a>
-    </div>
-    <div
-      class="fixed z-20 h-screen h-[100dvh] top-0 left-0 w-[270px] -ml-[100%] bg-primary transition-all duration-300 ease-in-out flex flex-col group-[.mobile-menu--active]:ml-0"
-    >
+      </div>
       <div
         class="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-color:rgb(var(--c-ink-on-solid)/0.25)_transparent] [scrollbar-width:thin]"
       >
-        <a
-          href="#"
-          @click="(e) => e.preventDefault()"
-          :class="[
-            'fixed top-0 right-0 mt-4 mr-4 transition-opacity duration-200 ease-in-out',
-            'invisible opacity-0',
-            'group-[.mobile-menu--active]:visible group-[.mobile-menu--active]:opacity-100',
-          ]"
-        >
-          <Lucide
-            icon="XCircle"
-            class="w-8 h-8 text-ink-on-solid transform -rotate-90"
-            @click="
-              () => {
-                setActiveMobileMenu(!activeMobileMenu);
-              }
-            "
-          />
-        </a>
         <ul class="py-2">
-          <template v-for="menu in formattedMenu">
+          <template v-for="(menu, index) in formattedMenu">
             <li v-if="menu == 'divider'" class="my-6 menu__divider"></li>
-            <li v-else>
+            <li v-else class="mobile-shell__menu-item" :style="{ '--stagger': Math.min(index, 10) }">
               <a
                 :href="
                   menu.subMenu
@@ -98,7 +59,7 @@
                 @click="
                   (event) => {
                     event.preventDefault();
-                    linkTo(menu, router, setActiveMobileMenu);
+                    linkTo(menu, router, closeMenu);
                     setFormattedMenu([...formattedMenu]);
                   }
                 "
@@ -132,7 +93,7 @@
                       @click="
                         (event) => {
                           event.preventDefault();
-                          linkTo(subMenu, router, setActiveMobileMenu);
+                          linkTo(subMenu, router, closeMenu);
                           setFormattedMenu([...formattedMenu]);
                         }
                       "
@@ -172,7 +133,7 @@
                             @click="
                               (event) => {
                                 event.preventDefault();
-                                linkTo(lastSubMenu, router, setActiveMobileMenu);
+                                linkTo(lastSubMenu, router, closeMenu);
                                 setFormattedMenu([...formattedMenu]);
                               }
                             "
@@ -193,14 +154,26 @@
           </template>
         </ul>
       </div>
-      <div class="shrink-0 border-t border-ink-on-solid/[0.08] px-6 py-4">
-        <div class="min-w-0">
-          <div class="text-sm font-medium text-ink-on-solid leading-tight truncate">
-            {{ userName }}
+      <div class="shrink-0 border-t border-ink-on-solid/[0.08] px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-on-solid/15 text-sm font-semibold text-ink-on-solid"
+            aria-hidden="true"
+          >
+            {{ initials }}
           </div>
-          <div class="text-xs text-ink-on-solid/70 leading-tight mt-0.5 truncate">
-            {{ userEmail }}
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-medium text-ink-on-solid leading-tight truncate">{{ userName }}</div>
+            <div class="text-xs text-ink-on-solid/70 leading-tight mt-0.5 truncate">{{ userEmail }}</div>
           </div>
+          <button
+            type="button"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-on-solid/10 text-ink-on-solid transition hover:bg-ink-on-solid/20"
+            :aria-label="darkModeStore.darkModeValue ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+            @click="themeTransition.toggle($event.currentTarget as HTMLElement)"
+          >
+            <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-5 w-5" />
+          </button>
         </div>
         <div v-if="isImpersonating" class="mt-3 rounded-md bg-amber-400/20 px-3 py-2 text-amber-100">
           <div class="flex items-start gap-2 text-xs">
@@ -220,22 +193,24 @@
             Kembali ke Admin
           </button>
         </div>
-        <button
-          type="button"
-          @click="openSettings"
-          class="mt-3 flex w-full items-center justify-center rounded-md bg-ink-on-solid/10 px-4 py-2 text-sm font-medium text-ink-on-solid transition hover:bg-ink-on-solid/20"
-        >
-          <Lucide icon="Settings" class="w-4 h-4 mr-2" />
-          Settings
-        </button>
-        <button
-          type="button"
-          @click="onLogout"
-          class="mt-2 flex w-full items-center justify-center rounded-md bg-ink-on-solid/10 px-4 py-2 text-sm font-medium text-ink-on-solid transition hover:bg-ink-on-solid/20"
-        >
-          <Lucide icon="ToggleRight" class="w-4 h-4 mr-2" />
-          Logout
-        </button>
+        <div class="mt-3 flex gap-2">
+          <button
+            type="button"
+            @click="openSettings"
+            class="flex flex-1 items-center justify-center rounded-md bg-ink-on-solid/10 px-4 py-2 text-sm font-medium text-ink-on-solid transition hover:bg-ink-on-solid/20"
+          >
+            <Lucide icon="Settings" class="w-4 h-4 mr-2" />
+            Settings
+          </button>
+          <button
+            type="button"
+            @click="onLogout"
+            class="flex flex-1 items-center justify-center rounded-md bg-ink-on-solid/10 px-4 py-2 text-sm font-medium text-ink-on-solid transition hover:bg-ink-on-solid/20"
+          >
+            <Lucide icon="LogOut" class="w-4 h-4 mr-2" />
+            Logout
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -244,15 +219,18 @@
 </template>
 
 <script setup lang="ts">
-import { watch, reactive, computed, onMounted, ref } from "vue";
+import { watch, reactive, computed, onMounted, onBeforeUnmount, ref, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Lucide from "@/components/Base/Lucide";
 import BrandMark from "@/components/Brand/BrandMark.vue";
 import AccountSettingsModal from "@/components/SystemDesign/Dialog/AccountSettingsModal.vue";
 import { useAccount } from "@/composables/useAccount";
 import { useImpersonation } from "@/composables/useImpersonation";
+import { useThemeTransition } from "@/composables/useThemeTransition";
 import { useMenuStore } from "@/stores/menu";
 import { useAuthStore } from "@/stores/auth";
+import { useDarkModeStore } from "@/stores/dark-mode";
+import { useMobileNavStore } from "@/stores/mobileNav";
 import "@/assets/css/components/mobile-menu.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
 import { type FormattedMenu, nestedMenu, linkTo, enter, leave } from "./mobile-menu";
@@ -265,6 +243,9 @@ const setFormattedMenu = (computedFormattedMenu: Array<FormattedMenu | "divider"
 };
 const menuStore = useMenuStore();
 const authStore = useAuthStore();
+const darkModeStore = useDarkModeStore();
+const nav = useMobileNavStore();
+const themeTransition = useThemeTransition();
 const menu = computed(() => nestedMenu(menuStore.menu, route));
 
 const { userName, userEmail, onLogout } = useAccount();
@@ -273,17 +254,43 @@ const { isImpersonating, adminName, remainingLabel, leaveLoading, leaveImpersona
 const isAgenRole = computed(() => authStore.user?.brand === "proenergi");
 const showsTdsMark = computed(() => Boolean(authStore.user) && !isAgenRole.value);
 const appName = computed(() => (isAgenRole.value ? "Agen TDS" : "Tri Daya Selaras"));
+const initials = computed(() =>
+  String(userName.value ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join(""),
+);
 
-const activeMobileMenu = ref(false);
-const setActiveMobileMenu = (active: boolean) => {
-  activeMobileMenu.value = active;
-};
+const menuRef = ref<HTMLElement | null>(null);
+const closeMenu = () => nav.closeMenu();
 
 const showSettingsModal = ref(false);
 const openSettings = () => {
-  setActiveMobileMenu(false);
+  closeMenu();
   showSettingsModal.value = true;
 };
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape") closeMenu();
+};
+
+watch(
+  () => nav.menuOpen,
+  async (open) => {
+    if (open) {
+      window.addEventListener("keydown", onKeydown);
+      await nextTick();
+      menuRef.value?.focus({ preventScroll: true });
+    } else {
+      window.removeEventListener("keydown", onKeydown);
+      document.querySelector<HTMLElement>("[data-mobile-menu-button]")?.focus({ preventScroll: true });
+    }
+  },
+);
+
+watch(() => route.fullPath, closeMenu);
 
 watch(menu, () => {
   setFormattedMenu(menu.value);
@@ -292,4 +299,6 @@ watch(menu, () => {
 onMounted(() => {
   setFormattedMenu(menu.value);
 });
+
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>

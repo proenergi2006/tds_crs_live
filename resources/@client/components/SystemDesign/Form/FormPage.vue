@@ -185,6 +185,9 @@ import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import { Icon } from '@/components/Base/Lucide/Lucide.vue'
 import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
+import { useHideBottomBar } from '@/stores/mobileNav'
+
+useHideBottomBar()
 
 type PageSize = 'md' | 'lg' | 'xl' | 'full'
 type PageSurface = 'boxed' | 'plain'

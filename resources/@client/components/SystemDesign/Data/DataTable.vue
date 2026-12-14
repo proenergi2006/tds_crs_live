@@ -14,7 +14,16 @@
           <slot name="filters" :close="close" />
         </template>
 
-        <template v-if="$slots.actions || $slots.action" #actions>
+        <template v-if="$slots.actions || $slots.action || showSwitch" #actions>
+          <div v-if="showSwitch" class="inline-flex rounded-md border border-line bg-surface p-0.5" role="group"
+            aria-label="Format tampilan">
+            <button v-for="option in VIEW_OPTIONS" :key="option.value" type="button"
+              :aria-pressed="resolvedView === option.value" :aria-label="option.label" :title="option.label"
+              class="inline-flex h-8 w-8 items-center justify-center rounded text-ink-tertiary transition hover:text-ink-secondary aria-pressed:bg-primary aria-pressed:!text-ink-on-solid"
+              @click="selectView(option.value)">
+              <Lucide :icon="option.icon" class="h-4 w-4" />
+            </button>
+          </div>
           <slot name="actions" />
           <slot name="action" />
         </template>
@@ -32,13 +41,39 @@
       <slot name="toolbar" />
     </div>
 
-    <div class="relative overflow-x-auto" :class="showFooter && total > 0 ? '' : 'rounded-b-xl'">
+    <div class="relative" :class="[showFooter && total > 0 ? '' : 'rounded-b-xl', isGrid ? '' : 'overflow-x-auto']">
       <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary-subtle h-0.5 overflow-hidden"
         role="progressbar" :aria-label="loadingText">
         <div class="bg-primary w-2/5 h-full data-table-progress" />
       </div>
 
-      <Table bordered :aria-busy="loading" :style="{ minWidth }"
+      <div v-if="isGrid" :aria-busy="loading">
+        <div v-if="loading && empty" class="py-14 text-center">
+          <slot name="loading">
+            <div class="flex flex-col items-center gap-3">
+              <LoadingIcon icon="three-dots" class="w-8 h-8" />
+              <span class="text-body">{{ loadingText }}</span>
+            </div>
+          </slot>
+        </div>
+
+        <div v-else-if="empty" class="py-14 text-center">
+          <slot name="empty">
+            <div class="flex flex-col items-center gap-3">
+              <Lucide icon="Inbox" class="w-7 h-7" />
+              <div class="text-body-strong">{{ emptyTitle }}</div>
+              <div class="text-body">{{ emptyDescription }}</div>
+            </div>
+          </slot>
+        </div>
+
+        <div v-else class="grid grid-cols-1 gap-3 p-3 transition-opacity duration-150 md:grid-cols-2 xl:grid-cols-3"
+          :class="refreshing ? 'pointer-events-none opacity-50' : ''">
+          <slot name="cards" />
+        </div>
+      </div>
+
+      <Table v-else bordered :aria-busy="loading" :style="{ minWidth }"
         class="w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
         <Table.Thead class="bg-subtle text-form-label [&_th]:font-semibold">
           <Table.Tr v-if="$slots['head-group']">
@@ -158,13 +193,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, ref, useId, useSlots } from 'vue';
+import { useRoute } from 'vue-router';
 
 import Table from '@/components/Base/Table';
 import { FormSelect } from '@/components/Base/Form';
 import Lucide from '@/components/Base/Lucide';
 import LoadingIcon from '@/components/Base/LoadingIcon';
 import DataTableToolbar from '@/components/SystemDesign/Page/DataTableToolbar.vue';
+import { useViewport } from '@/composables/useViewport';
+
+export type DataTableView = 'list' | 'grid';
+
+const VIEW_OPTIONS: { value: DataTableView; label: string; icon: 'List' | 'LayoutGrid' }[] = [
+  { value: 'list', label: 'Tampilan daftar', icon: 'List' },
+  { value: 'grid', label: 'Tampilan kartu', icon: 'LayoutGrid' },
+];
 
 const props = withDefaults(
   defineProps<{
@@ -191,6 +235,8 @@ const props = withDefaults(
     paginationLabel?: string;
     activeFilterCount?: number;
     minWidth?: string;
+    view?: DataTableView;
+    showViewSwitch?: boolean;
   }>(),
   {
     loading: true,
@@ -213,10 +259,13 @@ const props = withDefaults(
     paginationLabel: 'Halaman',
     activeFilterCount: 0,
     minWidth: '720px',
+    view: undefined,
+    showViewSwitch: false,
   },
 );
 
-defineEmits<{
+const emit = defineEmits<{
+  (e: 'update:view', value: DataTableView): void;
   (e: 'update:search', value: string): void;
   (e: 'update:perPage', value: number): void;
   (e: 'page-change', page: number): void;
@@ -224,6 +273,39 @@ defineEmits<{
 
 const tabsRowClass =
   "relative px-4 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-line after:content-['']";
+
+const slots = useSlots();
+const route = useRoute();
+const { isPhone } = useViewport();
+
+const hasCards = computed(() => !!slots.cards);
+const showSwitch = computed(() => props.showViewSwitch && hasCards.value);
+const storageKey = `data-table:view:${String(route?.name ?? 'default')}`;
+
+const readStoredView = (): DataTableView | null => {
+  if (!props.showViewSwitch) return null;
+
+  const stored = localStorage.getItem(storageKey);
+
+  return stored === 'list' || stored === 'grid' ? stored : null;
+};
+
+const chosenView = ref<DataTableView | null>(readStoredView());
+
+// Format mengikuti perangkat (grid ponsel, list lainnya) sampai pengguna memilih lewat sakelar opt-in.
+const resolvedView = computed<DataTableView>(() => {
+  if (!hasCards.value) return 'list';
+
+  return props.view ?? chosenView.value ?? (isPhone.value ? 'grid' : 'list');
+});
+
+const isGrid = computed(() => resolvedView.value === 'grid');
+
+const selectView = (value: DataTableView) => {
+  chosenView.value = value;
+  localStorage.setItem(storageKey, value);
+  emit('update:view', value);
+};
 
 const perPageSelectId = useId();
 const paginationLabelId = useId();

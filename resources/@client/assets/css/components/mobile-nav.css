@@ -1,0 +1,102 @@
+/* Shell ponsel: lapisan konten bergeser, menu hijau di belakangnya. Hanya berlaku di bawah 768px. */
+
+@media (max-width: 767px) {
+  .mobile-shell__content {
+    transform-origin: left center;
+    transition: transform 240ms ease-in;
+  }
+
+  .mobile-shell--open .mobile-shell__content {
+    transform: translateX(calc(100vw - 113px)) scale(0.86);
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mobile-shell__menu {
+    visibility: hidden;
+    transition: visibility 0s linear 240ms;
+  }
+
+  .mobile-shell--open .mobile-shell__menu {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .mobile-shell__glass {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease-in;
+  }
+
+  .mobile-shell--open .mobile-shell__glass {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mobile-shell__menu-item {
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 120ms ease-in, transform 120ms ease-in;
+  }
+
+  .mobile-shell--open .mobile-shell__menu-item {
+    opacity: 1;
+    transform: none;
+    transition: opacity 280ms ease-out, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: calc(60ms + var(--stagger, 0) * 28ms);
+  }
+}
+
+.bottom-bar__pill {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.bottom-bar__pill--hidden {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+.bottom-bar-enter-active,
+.bottom-bar-leave-active {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.bottom-bar-enter-from,
+.bottom-bar-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.notification-sheet-enter-active .notification-sheet__panel,
+.notification-sheet-leave-active .notification-sheet__panel,
+.notification-sheet-enter-active .notification-sheet__scrim,
+.notification-sheet-leave-active .notification-sheet__scrim {
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 280ms ease;
+}
+
+.notification-sheet-enter-from .notification-sheet__panel,
+.notification-sheet-leave-to .notification-sheet__panel {
+  transform: translateY(100%);
+}
+
+.notification-sheet-enter-from .notification-sheet__scrim,
+.notification-sheet-leave-to .notification-sheet__scrim {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-shell__content,
+  .mobile-shell__menu,
+  .mobile-shell__glass,
+  .mobile-shell__menu-item,
+  .bottom-bar__pill,
+  .bottom-bar-enter-active,
+  .bottom-bar-leave-active,
+  .notification-sheet-enter-active .notification-sheet__panel,
+  .notification-sheet-leave-active .notification-sheet__panel,
+  .notification-sheet-enter-active .notification-sheet__scrim,
+  .notification-sheet-leave-active .notification-sheet__scrim {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+}
