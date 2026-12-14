@@ -14,11 +14,11 @@
           <slot name="filters" :close="close" />
         </template>
 
-        <template v-if="$slots.actions || $slots.action || showSwitch" #actions>
-          <div v-if="showSwitch" class="inline-flex rounded-md border border-line bg-surface p-0.5" role="group"
+        <template v-if="$slots.actions || $slots.action || showSwitch()" #actions>
+          <div v-if="showSwitch()" class="inline-flex rounded-md border border-line bg-surface p-0.5" role="group"
             aria-label="Format tampilan">
             <button v-for="option in VIEW_OPTIONS" :key="option.value" type="button"
-              :aria-pressed="resolvedView === option.value" :aria-label="option.label" :title="option.label"
+              :aria-pressed="resolvedView() === option.value" :aria-label="option.label" :title="option.label"
               class="inline-flex h-8 w-8 items-center justify-center rounded text-ink-tertiary transition hover:text-ink-secondary aria-pressed:bg-primary aria-pressed:!text-ink-on-solid"
               @click="selectView(option.value)">
               <Lucide :icon="option.icon" class="h-4 w-4" />
@@ -41,40 +41,50 @@
       <slot name="toolbar" />
     </div>
 
-    <div class="relative" :class="[showFooter && total > 0 ? '' : 'rounded-b-xl', isGrid ? '' : 'overflow-x-auto']">
+    <div class="relative" :class="[showFooter && total > 0 ? '' : 'rounded-b-xl', isGrid() ? '' : 'overflow-x-auto']">
       <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary-subtle h-0.5 overflow-hidden"
         role="progressbar" :aria-label="loadingText">
         <div class="bg-primary w-2/5 h-full data-table-progress" />
       </div>
 
-      <div v-if="isGrid" :aria-busy="loading">
-        <div v-if="loading && empty" class="py-14 text-center">
+      <div v-if="isGrid()" :aria-busy="loading">
+        <div v-if="loading && empty" :class="gridClass" role="status" :aria-label="loadingText">
           <slot name="loading">
-            <div class="flex flex-col items-center gap-3">
-              <LoadingIcon icon="three-dots" class="w-8 h-8" />
-              <span class="text-body">{{ loadingText }}</span>
+            <div v-for="n in skeletonCount" :key="n"
+              class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-xs motion-safe:animate-pulse"
+              aria-hidden="true">
+              <div class="h-4 w-2/3 rounded-sm bg-muted" />
+              <div class="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div class="h-8 rounded-sm bg-subtle" />
+                <div class="h-8 rounded-sm bg-subtle" />
+                <div class="h-8 rounded-sm bg-subtle" />
+                <div class="h-8 rounded-sm bg-subtle" />
+              </div>
+              <div class="h-10 rounded-md bg-subtle" />
             </div>
+            <span class="sr-only">{{ loadingText }}</span>
           </slot>
         </div>
 
-        <div v-else-if="empty" class="py-14 text-center">
+        <div v-else-if="empty" class="px-4 py-14 text-center">
           <slot name="empty">
             <div class="flex flex-col items-center gap-3">
-              <Lucide icon="Inbox" class="w-7 h-7" />
+              <div class="flex h-14 w-14 items-center justify-center rounded-full bg-subtle text-ink-tertiary">
+                <Lucide icon="Inbox" class="h-7 w-7" />
+              </div>
               <div class="text-body-strong">{{ emptyTitle }}</div>
               <div class="text-body">{{ emptyDescription }}</div>
             </div>
           </slot>
         </div>
 
-        <div v-else class="grid grid-cols-1 gap-3 p-3 transition-opacity duration-150 md:grid-cols-2 xl:grid-cols-3"
-          :class="refreshing ? 'pointer-events-none opacity-50' : ''">
+        <div v-else :class="[gridClass, refreshing ? 'pointer-events-none opacity-50' : '']">
           <slot name="cards" />
         </div>
       </div>
 
       <Table v-else bordered :aria-busy="loading" :style="{ minWidth }"
-        class="w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
+        class="data-table-list w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
         <Table.Thead class="bg-subtle text-form-label [&_th]:font-semibold">
           <Table.Tr v-if="$slots['head-group']">
             <slot name="head-group" />
@@ -125,7 +135,7 @@
 
     <div v-if="showFooter && total > 0"
       class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-subtle px-4 py-3 border-line border-t rounded-b-xl text-body">
-      <div>
+      <div class="max-sm:text-center">
         <slot name="footer-summary" :start="startRecord" :end="endRecord" :total="total">
           <template v-if="!paginated">
             Total
@@ -152,23 +162,23 @@
         </slot>
       </div>
 
-      <div v-if="paginated" class="flex flex-wrap items-center gap-3">
+      <div v-if="paginated" class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
         <div class="flex items-center gap-2">
           <label :for="perPageSelectId" class="text-caption">{{ perPageCaption }}</label>
           <FormSelect :id="perPageSelectId" :model-value="perPage" :aria-label="perPageLabel"
-            class="h-[38px] w-16 py-0 !box"
+            class="h-[38px] w-16 py-0 !box max-md:!h-11"
             @update:model-value="$emit('update:perPage', Number($event))">
             <option v-for="option in perPageOptions" :key="option" :value="option">{{ option }}</option>
           </FormSelect>
         </div>
 
-        <div class="flex items-center gap-2" role="group" :aria-labelledby="paginationLabelId">
+        <div class="flex items-center gap-2 max-md:gap-3" role="group" :aria-labelledby="paginationLabelId">
           <span :id="paginationLabelId" class="sr-only">
             {{ paginationLabel }}
           </span>
 
-          <button type="button" :disabled="currentPage <= 1"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
+          <button type="button" aria-label="Halaman sebelumnya" :disabled="currentPage <= 1"
+            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-11"
             @click="$emit('page-change', currentPage - 1)">
             <Lucide icon="ChevronLeft" class="h-4 w-4" />
           </button>
@@ -181,8 +191,8 @@
             <span>{{ totalPages }}</span>
           </div>
 
-          <button type="button" :disabled="currentPage >= totalPages"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
+          <button type="button" aria-label="Halaman berikutnya" :disabled="currentPage >= totalPages"
+            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-11"
             @click="$emit('page-change', currentPage + 1)">
             <Lucide icon="ChevronRight" class="h-4 w-4" />
           </button>
@@ -278,8 +288,8 @@ const slots = useSlots();
 const route = useRoute();
 const { isPhone } = useViewport();
 
-const hasCards = computed(() => !!slots.cards);
-const showSwitch = computed(() => props.showViewSwitch && hasCards.value);
+const hasCards = () => !!slots.cards;
+const showSwitch = () => props.showViewSwitch && hasCards();
 const storageKey = `data-table:view:${String(route?.name ?? 'default')}`;
 
 const readStoredView = (): DataTableView | null => {
@@ -292,14 +302,16 @@ const readStoredView = (): DataTableView | null => {
 
 const chosenView = ref<DataTableView | null>(readStoredView());
 
-// Format mengikuti perangkat (grid ponsel, list lainnya) sampai pengguna memilih lewat sakelar opt-in.
-const resolvedView = computed<DataTableView>(() => {
-  if (!hasCards.value) return 'list';
+const resolvedView = (): DataTableView => {
+  if (!hasCards()) return 'list';
 
   return props.view ?? chosenView.value ?? (isPhone.value ? 'grid' : 'list');
-});
+};
 
-const isGrid = computed(() => resolvedView.value === 'grid');
+const isGrid = () => resolvedView() === 'grid';
+
+const gridClass = 'grid grid-cols-1 gap-3 p-3 transition-opacity duration-150 md:grid-cols-2 md:gap-4 md:p-4 xl:grid-cols-3';
+const skeletonCount = computed(() => Math.min(Math.max(props.perPage, 1), 6));
 
 const selectView = (value: DataTableView) => {
   chosenView.value = value;
@@ -341,6 +353,31 @@ const endRecord = computed(() => {
 
 .data-table-progress {
   animation: data-table-progress 1s ease-in-out infinite;
+}
+
+.data-table-list :deep(.col-nomor) {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-sticky);
+  background-color: rgb(var(--c-surface));
+}
+
+.data-table-list :deep(.col-action) {
+  position: sticky;
+  right: 0;
+  z-index: var(--z-sticky);
+  background-color: rgb(var(--c-surface));
+}
+
+.data-table-list :deep(thead .col-nomor),
+.data-table-list :deep(thead .col-action) {
+  background-color: rgb(var(--c-subtle));
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .data-table-list :deep(.col-secondary) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

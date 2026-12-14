@@ -1,7 +1,6 @@
 <template>
   <div v-if="isPhone" data-phone-topbar
-    class="relative z-[51] flex h-12 items-center gap-1 border-b px-3 transition-colors md:hidden"
-    :class="scrolled ? 'border-line' : 'border-transparent'">
+    class="relative z-[51] flex h-14 items-center gap-1 border-b border-slate-200/70 bg-transparent px-3 dark:bg-darkmode-700 md:hidden">
     <button v-if="showBack" type="button"
       class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-muted"
       aria-label="Kembali" @click="goBack">
@@ -17,6 +16,19 @@
         </li>
       </ol>
     </nav>
+
+    <div class="ml-auto flex shrink-0 items-center gap-1">
+      <NotificationBell />
+
+      <button type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition hover:bg-muted hover:text-ink"
+        :aria-label="darkModeStore.darkModeValue ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+        @click="toggleDarkMode($event.currentTarget as HTMLElement)">
+        <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-5 w-5" />
+      </button>
+
+      <AccountMenu :show-user-info="false" />
+    </div>
   </div>
 
   <div v-else
@@ -68,10 +80,8 @@ import { useMenuStore } from '@/stores/menu'
 
 withDefaults(defineProps<{
   isSidebarCollapsed?: boolean
-  scrolled?: boolean
 }>(), {
   isSidebarCollapsed: false,
-  scrolled: false,
 })
 
 const emit = defineEmits<{

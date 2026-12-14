@@ -32,7 +32,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         <section
           role="dialog"
           aria-label="Notifikasi"
-          class="notification-sheet__panel absolute inset-x-0 bottom-0 flex max-h-[75dvh] flex-col rounded-t-2xl border border-b-0 border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg"
+          class="notification-sheet__panel absolute inset-x-0 bottom-0 flex max-h-[75dvh] flex-col rounded-t-2xl border border-b-0 border-line-strong bg-surface pb-[calc(5.5rem+env(safe-area-inset-bottom))] shadow-lg"
         >
           <div class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden="true"></div>
           <NotificationList list-class="flex-1 min-h-0" />

@@ -21,7 +21,8 @@ const itemClass = (active: boolean) =>
     <nav
       v-if="nav.barVisible"
       aria-label="Navigasi utama"
-      class="bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-overlay flex items-center gap-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+      :class="nav.notificationsOpen ? 'z-[55]' : 'z-overlay'"
+      class="bottom-bar pointer-events-none fixed inset-x-0 bottom-0 flex items-center gap-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
     >
       <div
         class="bottom-bar__pill pointer-events-auto flex h-14 flex-1 items-center gap-1 rounded-full border border-line-strong bg-primary p-1.5 shadow-md"

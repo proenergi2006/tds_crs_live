@@ -43,7 +43,7 @@ const loginTransition = useLoginTransitionStore();
 const honeycomb = useHoneycombReveal();
 
 const DESKTOP_MIN_WIDTH = 1280;
-const PHONE_MAX_WIDTH = 768;
+const NO_TARGET_MAX_WIDTH = 768;
 const COVER_MS = 700;
 const LAND_MS = 850;
 const SETTLE_MS = 380;
@@ -189,7 +189,7 @@ const land = async () => {
   const logo = logoRef.value;
   const combHost = combHostRef.value;
   // Ponsel tidak punya logo di topbar: tanpa target, logo mengecil dan memudar di tempat.
-  const hasNoTarget = !target && window.innerWidth < PHONE_MAX_WIDTH;
+  const hasNoTarget = !target && window.innerWidth < NO_TARGET_MAX_WIDTH;
   if ((!target || !targetLogo) && !hasNoTarget) return false;
   if (!panel || !logo || !combHost) return false;
 

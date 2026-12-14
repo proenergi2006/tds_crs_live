@@ -1,10 +1,10 @@
 <template>
   <div
-    class="gap-px grid grid-cols-2 bg-line shadow-sm border border-line rounded-xl overflow-hidden md:[grid-template-columns:repeat(var(--strip-cols),minmax(0,1fr))]"
-    :style="{ '--strip-cols': cellCount }" :aria-busy="loading">
+    class="gap-px grid grid-cols-1 bg-line shadow-sm border border-line rounded-xl overflow-hidden md:[grid-template-columns:repeat(var(--tablet-cols),minmax(0,1fr))] lg:[grid-template-columns:repeat(var(--strip-cols),minmax(0,1fr))]"
+    :style="{ '--strip-cols': cellCount, '--tablet-cols': tabletCols }" :aria-busy="loading">
     <template v-if="loading">
       <div v-for="n in loadingCells" :key="n" class="flex flex-col gap-2 bg-surface px-4 py-3 min-w-0"
-        :class="hasOddCells && n === loadingCells ? 'col-span-2 md:col-span-1' : ''">
+        :class="n === loadingCells ? lastCellSpanClass : ''" :style="n === loadingCells ? lastCellSpanStyle : undefined">
         <div class="bg-muted rounded w-24 h-3 animate-pulse" />
         <div class="bg-muted rounded w-16 h-6 animate-pulse" />
         <div class="bg-muted rounded w-20 h-3 animate-pulse" />
@@ -15,11 +15,11 @@
     <component :is="item.to ? RouterLink : 'div'" v-for="(item, index) in shownItems" :key="item.key"
       v-bind="item.to ? { to: item.to } : {}" class="flex flex-col bg-surface px-4 min-w-0" :class="[
         'py-4 gap-2',
-        hasOddCells && index === shownItems.length - 1 ? 'col-span-2 md:col-span-1' : '',
+        index === shownItems.length - 1 ? lastCellSpanClass : '',
         item.to
           ? 'hover:bg-subtle transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40'
           : '',
-      ]">
+      ]" :style="index === shownItems.length - 1 ? lastCellSpanStyle : undefined">
       <div class="flex items-center gap-2 min-w-0">
         <span class="rounded-full w-2 h-2 shrink-0" :class="toneBg(item)" aria-hidden="true" />
         <span class="flex-1 min-w-0 text-overline truncate">{{ item.label }}</span>
@@ -27,7 +27,7 @@
       </div>
 
       <div class="flex items-baseline gap-2 min-w-0">
-        <div class="num-xl whitespace-nowrap">{{ item.value }}</div>
+        <div class="whitespace-nowrap" :class="isPhone ? 'num-lg' : 'num-xl'">{{ item.value }}</div>
 
         <div v-if="item.caption" class="min-w-0 text-caption truncate" :class="item.captionTone === 'danger' ? '!text-danger-text' : ''">
           {{ item.caption }}
@@ -63,6 +63,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import Lucide from "@/components/Base/Lucide";
+import { useViewport } from "@/composables/useViewport";
 
 export type SummaryStripTone = "neutral" | "primary" | "warning" | "danger" | "info";
 
@@ -123,7 +124,24 @@ const shownItems = computed(() => props.items.filter((item) => item.visible !== 
 
 const cellCount = computed(() => (props.loading ? props.loadingCells : shownItems.value.length));
 
-const hasOddCells = computed(() => cellCount.value % 2 === 1);
+const { isPhone } = useViewport();
+
+const MAX_TABLET_COLS = 3;
+
+const tabletCols = computed(() => {
+  const count = cellCount.value;
+  if (count <= MAX_TABLET_COLS) return Math.max(count, 1);
+  return count === 4 ? 2 : MAX_TABLET_COLS;
+});
+
+const tabletLastCellSpan = computed(() => {
+  const remainder = cellCount.value % tabletCols.value;
+  return remainder === 0 ? 1 : tabletCols.value - remainder + 1;
+});
+
+const lastCellSpanClass = "md:[grid-column:span_var(--tablet-last-span)] lg:[grid-column:span_1]";
+
+const lastCellSpanStyle = computed(() => ({ "--tablet-last-span": tabletLastCellSpan.value }));
 
 const EMPTY_BAR_STYLE = {
   backgroundColor: "rgb(var(--c-muted))",

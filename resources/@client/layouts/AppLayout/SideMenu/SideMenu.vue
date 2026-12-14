@@ -1,12 +1,12 @@
 <template>
   <div :class="[
-    'app-layout mobile-shell p-2 h-screen overflow-hidden',
+    'app-layout mobile-shell p-2 h-screen max-md:h-[100dvh] overflow-hidden',
     mobileNav.menuOpen && 'mobile-shell--open',
     'before:content-[\'\'] before:bg-gradient-to-b before:from-primary/85 before:to-primary dark:before:from-darkmode-800 dark:before:to-darkmode-800 before:fixed before:inset-0 before:z-[-1]',
   ]">
     <MobileMenu v-if="isPhone" :key="identitySwitch.sessionVersion" />
     <div
-      class="mobile-shell__content relative flex h-full"
+      class="mobile-shell__content relative z-[1] flex h-full"
       :class="mobileNav.menuOpen && 'rounded-xl'"
       :inert="mobileNav.menuOpen"
       :aria-hidden="mobileNav.menuOpen ? 'true' : undefined"
@@ -57,7 +57,7 @@
         :class="showsImpersonationMode && 'relative'">
         <div data-login-content class="z-[51]" :class="hasRebuiltShell && 'identity-rebuilt'">
           <TopBar :key="identitySwitch.sessionVersion" :is-sidebar-collapsed="isSidebarCollapsed"
-            :scrolled="contentScrolled" @toggle-sidebar-collapse="toggleSidebarCollapse" />
+            @toggle-sidebar-collapse="toggleSidebarCollapse" />
         </div>
         <div ref="contentScrollRef" data-login-content data-identity-content
           class="flex-1 overflow-y-auto content-area-scroll"
@@ -110,7 +110,6 @@ const identitySwitch = useIdentitySwitchStore();
 const skipsSidebarIntro = loginTransition.isActive;
 const mobileNav = useMobileNavStore();
 const { isPhone, isDesktop } = useViewport();
-const contentScrolled = ref(false);
 
 const userCollapsedPref = ref(
   localStorage.getItem("rubick-sidebar-collapsed") === "true"
@@ -150,7 +149,6 @@ const contentScrollRef = ref<HTMLElement | null>(null);
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const onContentScroll = () => {
-  contentScrolled.value = (contentScrollRef.value?.scrollTop ?? 0) > 4;
   contentScrollRef.value?.classList.add("is-scrolling");
   if (scrollTimer) clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
