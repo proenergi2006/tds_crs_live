@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 
@@ -36,10 +36,6 @@ async function fetchVerification(): Promise<void> {
   }
 }
 onMounted(fetchVerification)
-
-// halaman ini di luar Layout.vue jadi ThemeSwitcher gak pernah mount -- tanpa class ini warna jatuh ke default
-onMounted(() => { document.documentElement.classList.add('theme-1') })
-onUnmounted(() => { document.documentElement.classList.remove('theme-1') })
 </script>
 
 <template>

@@ -214,7 +214,7 @@ onMounted(async () => {
 
       <template v-else-if="isAgenRole">
         <div
-          class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-theme-1 via-sky-600 to-cyan-700 px-8 py-8 text-white shadow-xl">
+          class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary/85 via-sky-600 to-cyan-700 px-8 py-8 text-white shadow-xl">
           <div class="absolute -top-12 -right-10 h-40 w-40 rounded-full bg-white/10 blur-3xl"></div>
           <div class="absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-white/10 blur-3xl"></div>
 
@@ -371,7 +371,7 @@ onMounted(async () => {
 
         <div class="box rounded-2xl p-6 shadow-sm">
           <div class="flex items-center gap-3">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-theme-1/10 text-theme-1">
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Lucide icon="Megaphone" class="h-6 w-6" />
             </div>
             <div>

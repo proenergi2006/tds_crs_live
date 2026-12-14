@@ -23,6 +23,12 @@ const { as = "div" } = defineProps<PanelProps>();
 
 const dialog = inject<ProvideDialog>("dialog");
 
+const wrapperClass = computed(() =>
+  dialog?.position.value === "center"
+    ? "fixed inset-0 flex items-center justify-center p-4"
+    : "fixed inset-0 mt-16"
+);
+
 const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
@@ -31,6 +37,7 @@ const computedClass = computed(() =>
     dialog?.size == "sm" && "sm:w-[300px]",
     dialog?.size == "lg" && "sm:w-[600px]",
     dialog?.size == "xl" && "sm:w-[600px] lg:w-[900px]",
+    dialog?.position.value === "center" && "max-h-full overflow-y-auto",
     dialog?.zoom.value && "scale-105",
     typeof attrs.class === "string" && attrs.class,
   ])
@@ -46,7 +53,7 @@ const computedClass = computed(() =>
     leave="ease-in-out duration-[400ms]"
     leaveFrom="opacity-100"
     leaveTo="opacity-0"
-    class="fixed inset-0 bg-gradient-to-b from-theme-1/50 via-theme-2/50 to-black/50 backdrop-blur-sm"
+    class="fixed inset-0 bg-gradient-to-b from-primary/50 via-primary/50 to-black/50 backdrop-blur-sm"
     aria-hidden="true"
   />
   <TransitionChild
@@ -57,7 +64,7 @@ const computedClass = computed(() =>
     leave="transition-opacity ease-in-out duration-200"
     leaveFrom="opacity-100"
     leaveTo="opacity-0"
-    class="fixed inset-0 mt-16"
+    :class="wrapperClass"
   >
     <HeadlessDialogPanel as="template">
       <component

@@ -64,6 +64,7 @@ import "./assets/css/app.css";
 import "sweetalert2/dist/sweetalert2.min.css";
 import Vue3SignaturePad from "vue3-signature-pad";
 import { installAuthInterceptor } from "./utils/httpAuthInterceptor";
+import { useDarkModeClass } from "./composables/useDarkModeClass";
 
 // ganti sesuai URL Laravel Anda
 axios.defaults.baseURL =
@@ -81,6 +82,7 @@ app.config.globalProperties.$axios = axios;
 
 const pinia = createPinia();
 app.use(pinia);
+useDarkModeClass();
 //app.use(createPinia());
 app.use(router);
 

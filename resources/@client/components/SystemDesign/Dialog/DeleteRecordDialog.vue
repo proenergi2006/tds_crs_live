@@ -34,7 +34,7 @@ defineEmits<{
 </script>
 
 <template>
-  <Dialog :open="open" @close="$emit('close')" :initialFocus="confirmButtonRef">
+  <Dialog :open="open" position="center" @close="$emit('close')" :initialFocus="confirmButtonRef">
     <Dialog.Panel>
       <div class="p-6 text-center">
         <div class="flex justify-center items-center bg-red-100 mx-auto rounded-full w-16 h-16">

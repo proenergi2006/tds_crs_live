@@ -15,7 +15,7 @@
           <div class="inline-flex gap-1 bg-white p-1 border border-slate-200 rounded-lg w-fit">
             <button v-for="tab in TABS" :key="tab.value" type="button"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition"
-              :class="activeTab === tab.value ? 'bg-theme-1 text-white' : 'text-slate-600 hover:bg-slate-100'"
+              :class="activeTab === tab.value ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'"
               @click="activeTab = tab.value">
               {{ tab.label }}
               <Lucide v-if="tabNeedsAction[tab.value]" icon="AlertTriangle" class="w-3.5 h-3.5 text-amber-400"

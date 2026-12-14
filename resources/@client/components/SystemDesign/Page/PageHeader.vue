@@ -2,7 +2,7 @@
   <div class="relative rounded-lg overflow-hidden"
     :class="[
       variant === 'plain' || variant === 'index' ? 'p-0' : 'px-6 py-6',
-      variant === 'gradient' ? 'bg-gradient-to-r from-theme-1 via-theme-2 to-slate-700 text-white shadow-lg' : variant === 'flat' ? 'box' : '',
+      variant === 'gradient' ? 'bg-gradient-to-r from-primary/85 via-primary to-slate-700 text-white shadow-lg' : variant === 'flat' ? 'box' : '',
     ]">
     <template v-if="variant === 'gradient'">
       <div class="-top-8 -right-8 absolute bg-white/10 blur-2xl rounded-full w-32 h-32"></div>

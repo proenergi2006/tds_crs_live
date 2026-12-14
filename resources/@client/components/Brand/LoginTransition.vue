@@ -3,7 +3,7 @@
     <div v-show="isVisible" ref="rootRef" class="fixed inset-0 z-[100000]" aria-live="polite">
       <div
         ref="panelRef"
-        class="absolute inset-0 bg-gradient-to-b from-theme-1 to-theme-2 dark:from-darkmode-800 dark:to-darkmode-800"
+        class="absolute inset-0 bg-gradient-to-b from-primary/85 to-primary dark:from-darkmode-800 dark:to-darkmode-800"
       ></div>
 
       <template v-if="brand">

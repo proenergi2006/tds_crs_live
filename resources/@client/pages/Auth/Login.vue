@@ -4,8 +4,6 @@
     'before:hidden before:lg:block before:content-[\'\'] before:w-[57%] before:-mt-[28%] before:-mb-[16%] before:-ml-[13%] before:absolute before:inset-y-0 before:left-0 before:transform before:rotate-[-4.5deg] before:bg-primary/20 before:rounded-[100%] before:z-20 before:dark:bg-darkmode-400',
     'after:hidden after:lg:block after:content-[\'\'] after:w-[57%] after:-mt-[20%] after:-mb-[13%] after:-ml-[13%] after:absolute after:inset-y-0 after:left-0 before:transform after:rotate-[-4.5deg] after:bg-primary after:rounded-[100%] after:z-20 after:dark:bg-darkmode-700',
   ]">
-    <ThemeSwitcher />
-
     <div class="absolute inset-0 bg-center bg-cover bg-no-repeat"
       :style="{ backgroundImage: `url(${bgLogin})` }"></div>
 
@@ -127,7 +125,6 @@ import axios from 'axios'
 import { FormInput, FormCheck } from '@/components/Base/Form'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
-import ThemeSwitcher from '@/components/ThemeSwitcher'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginTransitionStore } from '@/stores/loginTransition'

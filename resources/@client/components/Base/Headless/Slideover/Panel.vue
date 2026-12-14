@@ -46,7 +46,7 @@ const computedClass = computed(() =>
     leave="ease-in-out duration-[400ms]"
     leaveFrom="opacity-100"
     leaveTo="opacity-0"
-    class="fixed inset-0 bg-gradient-to-b from-theme-1/50 via-theme-2/50 to-black/50 backdrop-blur-sm"
+    class="fixed inset-0 bg-gradient-to-b from-primary/50 via-primary/50 to-black/50 backdrop-blur-sm"
     aria-hidden="true"
   />
   <TransitionChild

@@ -451,7 +451,7 @@ function cancel() {
 
     <template #sidebar>
       <section
-        class="relative bg-gradient-to-br from-theme-1 via-emerald-800 to-green-600 shadow-sm p-6 rounded-lg overflow-hidden text-white"
+        class="relative bg-gradient-to-br from-primary/85 via-emerald-800 to-green-600 shadow-sm p-6 rounded-lg overflow-hidden text-white"
       >
         <div class="-top-14 -right-10 absolute bg-white/10 rounded-full w-40 h-40 pointer-events-none" />
         <div class="-right-6 -bottom-16 absolute bg-white/5 rounded-full w-32 h-32 pointer-events-none" />

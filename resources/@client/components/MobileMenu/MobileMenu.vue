@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'mobile-menu group top-0 inset-x-0 fixed bg-theme-1/90 z-[60] border-b border-white/[0.08] dark:bg-darkmode-800/90 md:hidden',
+      'mobile-menu group top-0 inset-x-0 fixed bg-primary/90 z-[60] border-b border-white/[0.08] dark:bg-darkmode-800/90 md:hidden',
       'before:content-[\'\'] before:w-full before:h-screen before:z-10 before:fixed before:inset-x-0 before:bg-black/90 before:transition-opacity before:duration-200 before:ease-in-out',
       'before:invisible before:opacity-0',
       '[&.mobile-menu--active]:before:visible [&.mobile-menu--active]:before:opacity-100',
@@ -277,7 +277,6 @@ import AccountSettingsModal from "@/components/SystemDesign/Dialog/AccountSettin
 import { useAccount } from "@/composables/useAccount";
 import { useImpersonation } from "@/composables/useImpersonation";
 import { useMenuStore } from "@/stores/menu";
-import { useThemeStore } from "@/stores/theme";
 import { useAuthStore } from "@/stores/auth";
 import "@/assets/css/components/mobile-menu.css";
 import agenLogoUrl from "@/assets/images/logo-proenergi.png";
@@ -297,11 +296,10 @@ const setFormattedMenu = (
 ) => {
   Object.assign(formattedMenu, computedFormattedMenu);
 };
-const themeStore = useThemeStore();
 const menuStore = useMenuStore();
 const authStore = useAuthStore();
 const menu = computed(() =>
-  nestedMenu(menuStore.menu(themeStore.theme.layout), route)
+  nestedMenu(menuStore.menu, route)
 );
 
 const { userName, userEmail, onLogout } = useAccount();

@@ -1,8 +1,5 @@
 import { defineStore } from "pinia";
 import { type Icon } from "@/components/Base/Lucide/Lucide.vue";
-import { type Themes } from "@/stores/theme";
-import topMenu from "@/main/top-menu";
-import simpleMenu from "@/main/simple-menu";
 import navigation from "@/main/navigation";
 import { useAuthStore } from "@/stores/auth";
 import { hasEveryPermissionGroup } from "@/utils/delivery-schedule-access";
@@ -191,11 +188,8 @@ export const useMenuStore = defineStore("menu", {
 
       return resolveVisibleSections(auth.can, auth.hasRole);
     },
-    menu: (state) => (layout: Themes["layout"]): Array<Menu | "divider"> => {
+    menu: (): Array<Menu | "divider"> => {
       const auth = useAuthStore();
-
-      if (layout === "top-menu") return topMenu;
-      if (layout === "simple-menu") return simpleMenu;
 
       return sectionsToLegacyMenu(resolveVisibleSections(auth.can, auth.hasRole));
     },

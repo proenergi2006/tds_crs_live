@@ -13,6 +13,7 @@ declare module "vue-router" {
     anyPermission?: string[];
     permissionGroups?: string[][];
     guestOnly?: boolean;
+    devOnly?: boolean;
   }
 }
 
@@ -95,7 +96,7 @@ const routes = [
 
   {
     path: "/",
-    component: () => import("@/themes/Layout.vue"),
+    component: () => import("@/layouts/AppLayout/AppLayout.vue"),
     children: [
       {
         path: "",
@@ -542,13 +543,6 @@ const routes = [
       { path: "testing-page", name: "testing-page", component: () => import("@/pages/Testing/Index.vue") },
 
       {
-        path: "design-system",
-        name: "design-system",
-        component: () => import("@/pages/DesignSystem/Index.vue"),
-        meta: { title: "Design System" },
-      },
-
-      {
         path: "/403",
         name: "forbidden",
         component: () => import("@/pages/Error/Forbidden.vue"),
@@ -567,6 +561,15 @@ const routes = [
   ...legacyDeliveryPlanRedirects,
   ...legacyEnglishPathRedirects,
 ];
+
+if (import.meta.env.DEV) {
+  routes.push({
+    path: "/design-system",
+    name: "design-system",
+    component: () => import("@/pages/DesignSystem/Index.vue"),
+    meta: { title: "Design System", devOnly: true },
+  });
+}
 
 const router = createRouter({ history: createWebHistory(), routes });
 
@@ -599,6 +602,11 @@ router.beforeEach(async (to, from, next) => {
 
   if (shouldShowRouteLoading) {
     startRouteLoading();
+  }
+
+  if (to.meta.devOnly) {
+    stopRouteLoading(150);
+    return next();
   }
 
   const token = localStorage.getItem("access_token");

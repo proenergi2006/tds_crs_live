@@ -26,7 +26,7 @@ function tabClass(isActive: boolean): string {
   return twMerge(
     "inline-flex h-[30px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 normal-case transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30",
     isActive
-      ? "bg-theme-1 text-caption font-semibold !text-white"
+      ? "bg-primary text-caption font-semibold !text-white"
       : "text-caption text-slate-500 hover:bg-white/70 hover:text-slate-700",
   );
 }

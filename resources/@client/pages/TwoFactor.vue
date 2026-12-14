@@ -2,7 +2,6 @@
   <div
     class="p-3 sm:px-8 relative h-screen bg-primary xl:bg-white dark:bg-darkmode-800"
   >
-    <ThemeSwitcher />
     <div class="container z-10 sm:px-10 mx-auto flex items-center justify-center h-full">
       <div class="bg-white p-8 rounded shadow-md w-full sm:w-3/4 lg:w-1/2">
         <h2 class="text-3xl mb-6 text-center">Two-Factor Authentication</h2>
@@ -43,7 +42,6 @@ import axios from 'axios'
 import Swal from 'sweetalert2'
 
 // komponen UI
-import ThemeSwitcher from '@/components/ThemeSwitcher'
 import Button from '@/components/Base/Button'
 
 // ambil router & route

@@ -45,7 +45,7 @@ defineEmits<{
 </script>
 
 <template>
-  <Dialog :open="open" :staticBackdrop="staticBackdrop" @close="$emit('close')" :initialFocus="confirmButtonRef">
+  <Dialog :open="open" position="center" :staticBackdrop="staticBackdrop" @close="$emit('close')" :initialFocus="confirmButtonRef">
     <Dialog.Panel>
       <div class="p-6 text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full" :class="iconClass">

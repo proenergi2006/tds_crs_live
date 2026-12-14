@@ -150,7 +150,7 @@ onMounted(async () => {
     <template v-else-if="summary">
       <div class="gap-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <div
-          class="relative flex flex-col justify-center bg-gradient-to-br from-theme-1 via-theme-2 to-emerald-900 shadow-sm p-5 rounded-2xl overflow-hidden">
+          class="relative flex flex-col justify-center bg-gradient-to-br from-primary/85 via-primary to-emerald-900 shadow-sm p-5 rounded-2xl overflow-hidden">
           <svg class="-right-6 -bottom-6 absolute w-36 h-36 pointer-events-none" viewBox="0 0 160 160" fill="none"
             aria-hidden="true">
             <rect x="64" y="24" width="44" height="44" rx="6" transform="rotate(20 68 30)" stroke="white"

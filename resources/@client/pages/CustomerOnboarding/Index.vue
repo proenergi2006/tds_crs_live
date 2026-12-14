@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import Lucide from '@/components/Base/Lucide'
@@ -352,10 +352,6 @@ async function seedDummyData() {
     seeding.value = false
   }
 }
-
-// halaman ini di luar Layout.vue/auth jadi ThemeSwitcher gak pernah mount -- token warna theme-1 gak ke-apply tanpa class ini
-onMounted(() => { document.documentElement.classList.add('theme-1') })
-onUnmounted(() => { document.documentElement.classList.remove('theme-1') })
 
 /* Nav */
 function next() {
