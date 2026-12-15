@@ -9,6 +9,19 @@
 }
 .tippy-box {
     border-radius: theme("borderRadius.md");
+    background-color: theme("colors.inverse");
+    color: theme("colors.ink.inverse");
+    & > .tippy-svg-arrow {
+        fill: theme("colors.inverse");
+    }
+    &[data-theme~="light"] {
+        background-color: theme("colors.raised");
+        color: theme("colors.ink.DEFAULT");
+        box-shadow: theme("boxShadow.md");
+        & > .tippy-svg-arrow {
+            fill: theme("colors.raised");
+        }
+    }
     .tippy-content {
         padding: theme("spacing.[1.5]") theme("spacing.3");
     }
@@ -40,18 +53,6 @@
             right: 0;
             margin-left: auto;
             margin-right: auto;
-        }
-    }
-}
-
-.dark {
-    .tippy-box {
-        box-shadow: 0 0 20px 4px #00000026, 0 4px 80px -8px #24282f40,
-            0 4px 4px -2px #5b5e6926;
-        color: theme("colors.slate.300");
-        background-color: theme("colors.darkmode.300");
-        & > .tippy-svg-arrow {
-            fill: theme("colors.darkmode.300");
         }
     }
 }

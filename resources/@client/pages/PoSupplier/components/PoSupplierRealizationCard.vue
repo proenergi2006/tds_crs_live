@@ -33,8 +33,13 @@
           <template v-else>selesai</template>
         </td>
         <td class="text-center">
-          <Button v-if="item.can_close" type="button" size="sm" variant="outline-secondary"
-            @click="emit('close-item', item)">
+          <Button
+            v-if="item.can_close"
+            type="button"
+            size="sm"
+            variant="outline-secondary"
+            @click="emit('close-item', item)"
+          >
             Tutup sisa
           </Button>
         </td>
@@ -45,79 +50,68 @@
       </tr>
     </SimpleTable>
 
-    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-slate-200 border-t border-dashed text-caption">
+    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-line border-t border-dashed text-caption">
       <span class="inline-flex items-center gap-1.5"><i class="bg-success rounded-sm w-2.5 h-2"></i>Diterima</span>
-      <span v-if="hasClosedVolume" class="inline-flex items-center gap-1.5"><i class="bg-slate-400 rounded-sm w-2.5 h-2"></i>Ditutup</span>
-      <span class="inline-flex items-center gap-1.5"><i class="bg-slate-100 border border-slate-200 rounded-sm w-2.5 h-2"></i>Sisa</span>
+      <span v-if="hasClosedVolume" class="inline-flex items-center gap-1.5"
+        ><i class="bg-ink-tertiary rounded-sm w-2.5 h-2"></i>Ditutup</span
+      >
+      <span class="inline-flex items-center gap-1.5"
+        ><i class="bg-muted border border-line rounded-sm w-2.5 h-2"></i>Sisa</span
+      >
     </div>
   </CardSection>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
-import Button from '@/components/Base/Button'
-import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'
-import StackedBar from '@/components/SystemDesign/Data/StackedBar.vue'
-import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import { formatDateTime, formatNumber, VOLUME_UNIT } from '@/utils/format'
-import type { PoSupplierItem, PoSupplierRealization, ProgressBarSegment } from '@/types'
-import { realizationBadgeVariant } from '../status'
+import Button from "@/components/Base/Button";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
+import StackedBar from "@/components/SystemDesign/Data/StackedBar.vue";
+import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import { formatDateTime, formatNumber, VOLUME_UNIT } from "@/utils/format";
+import type { PoSupplierItem, PoSupplierRealization, ProgressBarSegment } from "@/types";
+import { realizationBadgeVariant } from "../status";
 
-const props = defineProps<{
-  items: PoSupplierItem[]
-  realization: PoSupplierRealization
-}>()
+const props = defineProps<{ items: PoSupplierItem[]; realization: PoSupplierRealization }>();
 
-const emit = defineEmits<{
-  (e: 'close-item', item: PoSupplierItem): void
-}>()
+const emit = defineEmits<{ (e: "close-item", item: PoSupplierItem): void }>();
 
-const hasClosedVolume = computed<boolean>(() =>
-  props.items.some(item => item.realization.closed > 0),
-)
+const hasClosedVolume = computed<boolean>(() => props.items.some((item) => item.realization.closed > 0));
 
-const summary = computed<string>(() =>
-  `${formatNumber(props.realization.received)} / ${formatNumber(props.realization.ordered)} ${VOLUME_UNIT}`,
-)
+const summary = computed<string>(
+  () => `${formatNumber(props.realization.received)} / ${formatNumber(props.realization.ordered)} ${VOLUME_UNIT}`,
+);
 
 function segments(item: PoSupplierItem): ProgressBarSegment[] {
   const result: ProgressBarSegment[] = [
     {
-      id: 'received',
+      id: "received",
       value: item.realization.received,
-      class: 'bg-success',
+      class: "bg-success",
       title: `Diterima ${volumeLabel(item.realization.received)}`,
     },
-  ]
+  ];
 
   if (item.realization.closed > 0) {
-    result.push({
-      id: 'closed',
-      value: item.realization.closed,
-      class: 'bg-slate-400',
-      title: closedTooltip(item),
-    })
+    result.push({ id: "closed", value: item.realization.closed, class: "bg-ink-tertiary", title: closedTooltip(item) });
   }
 
-  return result
+  return result;
 }
 
 function closedTooltip(item: PoSupplierItem): string {
-  return [
-    'Ditutup',
-    item.closer?.name,
-    item.closed_at ? formatDateTime(item.closed_at) : null,
-    item.close_reason,
-  ].filter(Boolean).join(' · ')
+  return ["Ditutup", item.closer?.name, item.closed_at ? formatDateTime(item.closed_at) : null, item.close_reason]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function productLabel(item: PoSupplierItem): string {
-  return [item.product?.name, item.product?.size].filter(Boolean).join(' ') || '-'
+  return [item.product?.name, item.product?.size].filter(Boolean).join(" ") || "-";
 }
 
 function volumeLabel(value: number): string {
-  return `${formatNumber(value)} ${VOLUME_UNIT}`
+  return `${formatNumber(value)} ${VOLUME_UNIT}`;
 }
 </script>

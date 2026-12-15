@@ -4,8 +4,8 @@
       <PageHeader variant="index" title="Sales Confirmation"
         description="Daftar Sales Confirmation dan status verifikasinya." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1320px"
-        :empty="salesConfirmations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1320px"
+        :empty="salesConfirmations.length === 0" numbered :colspan="8" :show-footer="true" :show-toolbar="true"
         :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
         :active-filter-count="activeFilterCount" search-placeholder="Cari nomor PO customer atau customer..."
         loading-text="Memuat data Sales Confirmation..." :empty-description="emptyDescription" @page-change="goToPage">
@@ -33,7 +33,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th class="w-72">No. PO customer</Table.Th>
           <Table.Th>Customer</Table.Th>
           <Table.Th class="w-36">Marketing</Table.Th>
@@ -45,9 +44,7 @@
 
         <template #body>
           <Table.Tr v-for="(row, idx) in salesConfirmations" :key="row.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td class="whitespace-nowrap">
               <div class="text-body-strong font-mono">{{ row.customer_po_number || "-" }}</div>
@@ -75,9 +72,9 @@
             </Table.Td>
 
             <Table.Td class="text-center">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label" :class="rowBadgeClass(row)">
+              <Badge :variant="rowBadgeVariant(row)" size="sm" class="whitespace-nowrap">
                 {{ rowBadgeLabel(row) }}
-              </span>
+              </Badge>
             </Table.Td>
 
             <Table.Td class="text-center">
@@ -85,7 +82,22 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in salesConfirmations" :key="row.id" :title="row.customer_po_number || '-'"
+            :subtitle="row.customer?.company_name || '-'" :fields="cardFields(row)">
+            <template #status>
+              <Badge :variant="rowBadgeVariant(row)" size="sm" class="whitespace-nowrap">
+                {{ rowBadgeLabel(row) }}
+              </Badge>
+            </template>
+
+            <template #actions>
+              <RowActions :primary="rowPrimaryAction(row)" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <UnblockModal :open="unblockModal.open.value" :po-customer-id="unblockModal.poCustomerId.value"
         @close="closeUnblockModal" @saved="handleUnblockSaved" />
@@ -101,7 +113,9 @@ import axios from 'axios'
 import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions, { type RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -110,7 +124,9 @@ import { formatCurrency, formatDate, formatNumber } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'
 import type { ApiPaginatedResponse, SalesConfirmationIndexRow, SalesConfirmationStatus } from '@/types'
 
-import { SALES_CONFIRMATION_STATUS_OPTIONS, salesConfirmationBadgeClass } from './status'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
+import { SALES_CONFIRMATION_STATUS_OPTIONS, salesConfirmationBadgeVariant } from './status'
 import UnblockModal from "./components/UnblockModal.vue";
 
 const auth = useAuthStore()
@@ -159,6 +175,16 @@ async function fetchData(page = 1): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: SalesConfirmationIndexRow): DataCardField[] {
+  return [
+    { label: 'Tanggal PO', value: formatDate(row.customer_po_date) },
+    { label: 'Kode customer', value: row.customer?.customer_code || '-' },
+    { label: 'Marketing', value: row.marketing_name || '-' },
+    { label: 'Total volume', value: `${formatNumber(row.total_volume)} m³` },
+    { label: 'Total nilai (DPP)', value: formatCurrency(row.total_value), wide: true },
+  ]
 }
 
 function goToPage(page: number): void {
@@ -213,8 +239,8 @@ function rowBadgeLabel(row: SalesConfirmationIndexRow): string {
   return row.disposisi_text ?? "-";
 }
 
-function rowBadgeClass(row: SalesConfirmationIndexRow): string {
-  if (row.sc_process_state === "blocked") return "bg-rose-100 text-rose-700";
-  return salesConfirmationBadgeClass(row.disposisi);
+function rowBadgeVariant(row: SalesConfirmationIndexRow): BadgeVariant {
+  if (row.sc_process_state === "blocked") return "soft-danger";
+  return salesConfirmationBadgeVariant(row.disposisi);
 }
 </script>

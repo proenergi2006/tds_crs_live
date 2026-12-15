@@ -4,10 +4,10 @@
       :collapsible="!isReadMode" :open="open" @update:open="emit('update:open', $event)">
       <template v-if="!isReadMode" #action>
         <div class="flex items-center gap-1.5">
-          <span v-if="dirty" class="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-caption !text-amber-700">Diubah</span>
-          <span v-if="errorCount > 0" class="whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-caption !text-rose-700">
+          <Badge v-if="dirty" variant="soft-warning" size="sm" class="whitespace-nowrap">Diubah</Badge>
+          <Badge v-if="errorCount > 0" variant="soft-danger" size="sm" class="whitespace-nowrap">
             {{ errorCount }} error
-          </span>
+          </Badge>
           <Button v-if="dirty" type="button" variant="outline-secondary" class="!h-7 !w-7 !p-0 !shadow-none"
             title="Urungkan perubahan" @click="emit('reset')">
             <Lucide icon="Undo2" class="h-4 w-4" />
@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import { computed } from 'vue'
 
 import Button from '@/components/Base/Button'

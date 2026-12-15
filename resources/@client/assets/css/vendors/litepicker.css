@@ -1,11 +1,11 @@
 .litepicker {
-  background-color: white;
+  background-color: theme("colors.raised");
   border-radius: theme("borderRadius.lg");
   font-size: theme("fontSize.sm");
   z-index: 999999 !important;
   margin-top: 7px;
-  box-shadow: 0px 3px 20px #00000014;
-  border: 1px solid theme("colors.slate.200");
+  box-shadow: theme("boxShadow.md");
+  border: 1px solid theme("colors.line.DEFAULT");
   @media (max-width: calc(theme("screens.lg") - 1px)) {
     width: 310px;
   }
@@ -22,7 +22,7 @@
     padding-top: 0;
   }
   .container__footer {
-    border-top: 1px solid theme("colors.slate.200" / 60%);
+    border-top: 1px solid theme("colors.line.DEFAULT" / 60%);
     margin: 0;
     padding: theme("spacing.3");
     @media (max-width: calc(theme("screens.lg") - 1px)) {
@@ -65,19 +65,19 @@
       margin-right: 0;
     }
     .button-apply {
-      background-color: theme("colors.slate.700");
-      color: white;
+      background-color: theme("colors.inverse");
+      color: theme("colors.ink.inverse");
     }
     .button-cancel {
-      background-color: theme("colors.slate.200" / 70%);
-      color: theme("colors.slate.500");
+      background-color: theme("colors.muted" / 70%);
+      color: theme("colors.ink.tertiary");
     }
   }
   .container__months {
     padding-left: theme("spacing.1");
     padding-right: theme("spacing.1");
     .month-item-weekdays-row {
-      color: theme("colors.slate.400");
+      color: theme("colors.ink.tertiary");
       margin-top: theme("spacing.3");
     }
     .month-item-header {
@@ -92,7 +92,7 @@
         width: theme("spacing.8");
         height: theme("spacing.8");
         &:hover {
-          background-color: theme("colors.slate.100");
+          background-color: theme("colors.muted");
         }
         svg {
           transform: rotate(135deg);
@@ -106,7 +106,7 @@
         width: theme("spacing.8");
         height: theme("spacing.8");
         &:hover {
-          background-color: theme("colors.slate.100");
+          background-color: theme("colors.muted");
         }
         svg {
           transform: rotate(-45deg);
@@ -118,11 +118,11 @@
       .button-next-month:hover svg,
       .button-next-month svg {
         fill: transparent;
-        border: solid black;
+        border-style: solid;
         border-width: 0 2px 2px 0;
         border-radius: 0;
         display: inline-block;
-        border-color: #4a5568;
+        border-color: theme("colors.ink.secondary");
         width: theme("spacing.2");
         height: theme("spacing.2");
         display: block;
@@ -142,11 +142,12 @@
         padding-left: theme("spacing.2");
         padding-right: theme("spacing.8");
         border-radius: theme("borderRadius.md");
-        border-color: theme("colors.slate.200");
+        border-color: theme("colors.line.input");
+        color: theme("colors.ink.DEFAULT");
         font-weight: theme("fontWeight.normal");
         &:focus {
           outline: none;
-          border-color: theme("colors.slate.200");
+          border-color: theme("colors.line.input");
           --tw-ring-color: transparent;
         }
       }
@@ -154,117 +155,37 @@
   }
   .container__days {
     .day-item {
-      color: theme("colors.slate.800");
+      color: theme("colors.ink.DEFAULT");
       &:hover {
         box-shadow: none;
-        background-color: theme("colors.slate.100");
-        color: theme("colors.slate.800");
+        background-color: theme("colors.muted");
+        color: theme("colors.ink.DEFAULT");
       }
       &.is-today,
       &.is-today:hover {
         font-weight: theme("fontWeight.semibold");
-        color: theme("colors.primary");
-        background-color: theme("colors.primary" / 12%);
+        color: theme("colors.primary.text");
+        background-color: theme("colors.primary.subtle");
       }
       &.is-start-date,
       &.is-start-date:hover,
       &.is-end-date,
       &.is-end-date:hover {
-        background-color: theme("colors.slate.700");
-        color: white;
+        background-color: theme("colors.inverse");
+        color: theme("colors.ink.inverse");
       }
       &.is-in-range,
       &.is-in-range:hover {
-        background-color: theme("colors.slate.100");
+        background-color: theme("colors.muted");
       }
     }
     .week-number {
-      color: theme("colors.slate.400");
+      color: theme("colors.ink.tertiary");
     }
   }
 }
 @media (max-width: calc(theme("screens.lg") - 1px)) {
   :root {
     --litepicker-day-width: 35px;
-  }
-}
-
-.dark {
-  .litepicker {
-    background-color: theme("colors.darkmode.600");
-    &:before,
-    &:after {
-      border-right-color: transparent;
-      border-left-color: transparent;
-      border-bottom-color: theme("colors.darkmode.600");
-    }
-    .container__months {
-      .button-previous-month:hover {
-        background-color: theme("colors.darkmode.400");
-      }
-      .button-next-month:hover {
-        background-color: theme("colors.darkmode.400");
-      }
-      .month-item-header {
-        .button-previous-month:hover svg,
-        .button-previous-month svg,
-        .button-next-month:hover svg,
-        .button-next-month svg {
-          border-color: theme("colors.slate.200");
-        }
-        div > .month-item-name,
-        div > .month-item-year {
-          color: theme("colors.slate.200");
-        }
-        div > .month-item-name,
-        div > .month-item-year {
-          border-color: theme("colors.darkmode.400");
-        }
-      }
-    }
-    .container__days {
-      .day-item {
-        color: theme("colors.slate.200");
-        &:hover {
-          background-color: theme("colors.darkmode.400");
-        }
-        &.is-start-date,
-        &.is-start-date:hover,
-        &.is-end-date,
-        &.is-end-date:hover {
-          background-color: theme("colors.slate.700");
-          color: theme("colors.slate.200");
-        }
-        &.is-in-range,
-        &.is-in-range:hover {
-          background-color: theme("colors.darkmode.400");
-        }
-        &.is-today,
-        &.is-today:hover {
-          color: white;
-          background-color: theme("colors.primary" / 35%);
-        }
-        &.is-locked {
-          color: theme("colors.slate.400");
-          &:hover {
-            color: theme("colors.slate.400");
-          }
-        }
-      }
-    }
-    .container__footer {
-      border-color: theme("colors.darkmode.400");
-      .button-cancel {
-        background-color: theme("colors.darkmode.400");
-        color: theme("colors.slate.300");
-      }
-    }
-    .container__tooltip {
-      background-color: theme("colors.darkmode.400");
-      &:before,
-      &:after {
-        border-top-color: theme("colors.darkmode.600");
-      }
-    }
   }
 }

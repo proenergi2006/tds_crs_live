@@ -13,13 +13,13 @@
       <SummaryStrip v-if="summary || loading" :items="stripItems" :loading="summary === null && loading"
         :loading-cells="4" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1016px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1016px"
         :empty="poCustomers.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor PO / customer" loading-text="Memuat data PO Customer..."
         :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="filterDisplayStatus" :tabs="[...PO_CUSTOMER_DISPLAY_STATUS_TABS]" />
+          <DataTableTabs v-model="filterDisplayStatus" :tabs="[...PO_CUSTOMER_DISPLAY_STATUS_TABS]" />
         </template>
 
         <template #filters>
@@ -47,15 +47,15 @@
 
         <template #head>
           <Table.Th class="w-[48px] text-center whitespace-nowrap">No</Table.Th>
-          <DataListSortTh sort-key="customer_po_number" label="Nomor PO" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="customer_po_number" label="Nomor PO" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-[140px]" @sort="changeSort" />
           <Table.Th class="w-[200px]">Customer</Table.Th>
-          <DataListSortTh sort-key="estimated_delivery_date" label="Est. kirim" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="estimated_delivery_date" label="Est. kirim" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-[112px]" @sort="changeSort" />
           <Table.Th class="w-[116px] text-right">Nilai</Table.Th>
           <Table.Th class="w-[112px]">Status</Table.Th>
           <Table.Th class="w-[156px]">Volume</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-24 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-24 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -65,13 +65,13 @@
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-medium font-mono break-all line-clamp-2" :title="row.customer_po_number ?? '-'">
+              <div class="text-body-strong font-mono break-all line-clamp-2" :title="row.customer_po_number ?? '-'">
                 {{ row.customer_po_number ?? "-" }}
               </div>
             </Table.Td>
 
             <Table.Td>
-              <div class="text-body-medium line-clamp-2" :title="row.customer?.company_name || '-'">
+              <div class="text-body-strong line-clamp-2" :title="row.customer?.company_name || '-'">
                 {{ row.customer?.company_name || "-" }}
               </div>
               <div class="text-caption font-mono text-slate-500 truncate" :title="row.quotation?.nomor_penawaran || '-'">
@@ -101,14 +101,31 @@
               <PoCustomerVolumeCell :row="row" />
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface text-center">
               <RowActions compact
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-customers.show', params: { id: row.id } } }"
                 :actions="buildPoCustomerRowActions(row, { remove: confirmDelete })" />
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in poCustomers" :key="row.id" :title="row.customer_po_number ?? '-'"
+            :subtitle="row.customer?.company_name || '-'" :fields="cardFields(row)">
+            <template #status>
+              <PoCustomerStatusCell :row="row" />
+            </template>
+
+            <PoCustomerVolumeCell :row="row" />
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-customers.show', params: { id: row.id } } }"
+                :actions="buildPoCustomerRowActions(row, { remove: confirmDelete })" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <DeleteRecordDialog :open="deleteDialog.isOpen.value"
         :title="`Hapus PO Customer ${deleteDialog.target.value?.customer_po_number ?? ''}`"
@@ -127,15 +144,16 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { ratioSegments, type SummaryStripItem } from '@/components/SystemDesign/Page/SummaryStrip.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useDataListSort } from '@/composables/useDataListSort'
+import { useDataTableSort } from '@/composables/useDataTableSort'
 import { useAuthStore } from '@/stores/auth'
 import { createResourceApi } from '@/utils/resourceApi'
 import { formatCurrency, formatDateShort, formatNumber } from '@/utils/format'
@@ -160,7 +178,7 @@ type PoCustomerSortKey = 'customer_po_number' | 'customer_po_date' | 'estimated_
 const router = useRouter()
 const auth = useAuthStore()
 const { success, error: notifyError } = useNotification()
-const sort = useDataListSort<PoCustomerSortKey>()
+const sort = useDataTableSort<PoCustomerSortKey>()
 const poCustomerApi = createResourceApi('/po-customers')
 
 const poCustomers = ref<PoCustomerIndexRow[]>([])
@@ -263,6 +281,18 @@ async function fetchData(page = 1): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: PoCustomerIndexRow): DataCardField[] {
+  const overdue = overdueDaysById.value.get(row.id) ?? 0
+  const delivery = formatDateShort(row.estimated_delivery_date)
+
+  return [
+    { label: 'Nilai', value: formatCurrency(row.total_value, { format: 'short', empty: 'Rp 0' }) },
+    { label: 'Est. kirim', value: overdue > 0 ? `${delivery} · lewat ${overdue} hari` : delivery },
+    { label: 'Pembayaran', value: row.payment_type_label || '-' },
+    { label: 'Nomor penawaran', value: row.quotation?.nomor_penawaran || '-', wide: true },
+  ]
 }
 
 function goToPage(page: number): void {

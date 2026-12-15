@@ -211,7 +211,7 @@ function handleClose() {
   <FormModal :open="open" :title="title" :loading="loading || pageLoading" :error="submitError" size="md"
     :submit-text="submitText" submit-icon="Save" @close="handleClose" @submit="submit">
     <div class="space-y-5">
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DateField v-model="form.start_date" label="Tanggal Awal Periode" required :error="errors.start_date" />
         <DateField v-model="form.end_date" label="Tanggal Akhir Periode" required :error="errors.end_date" />
       </div>

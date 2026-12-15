@@ -1,6 +1,6 @@
 <template>
   <div class="page-content-wrapper">
-    <form class="intro-x flex flex-col gap-4" @submit.prevent="handleSubmit" @keydown="handleKeydown">
+    <form class="intro-x flex flex-col gap-4" @submit.prevent="handleSubmit" @keydown="handleKeydown" @input="markDirty" @change="markDirty">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 class="text-screen-title">
@@ -17,15 +17,15 @@
         </div>
       </div>
 
-      <div v-if="!useSidebarLayout" :class="[useBoxedSurface ? 'box overflow-hidden p-0' : '', sizeClass]">
+      <div v-if="!useSidebarLayout" :class="[useBoxedSurface ? 'box overflow-hidden p-0 max-md:!overflow-visible' : '', sizeClass]">
         <template v-if="useBoxedSurface">
-          <div v-if="$slots.header" class="border-b border-slate-200 px-6 py-5">
+          <div v-if="$slots.header" class="border-b border-line px-6 py-5">
             <slot name="header" />
           </div>
 
           <div class="px-6 py-5">
             <div v-if="error"
-              class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+              class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
               {{ error }}
             </div>
 
@@ -33,15 +33,15 @@
           </div>
 
           <div v-if="showFooter && useBottomFooter"
-            class="flex flex-col-reverse gap-2 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
+            :class="['flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end', phoneStickyFooterClass]">
             <slot name="footer">
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
               </Button>
 
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -57,22 +57,22 @@
           </div>
 
           <div v-if="error"
-            class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+            class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
             {{ error }}
           </div>
 
           <slot />
 
           <div v-if="showFooter && useBottomFooter"
-            class="mt-6 flex flex-col-reverse gap-2 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:justify-end">
+            :class="['mt-6 flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end', phoneStickyFooterClass]">
             <slot name="footer">
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
               </Button>
 
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -86,14 +86,14 @@
       <SidebarLayout v-else :class="sizeClass" :width="sidebarWidth" :show-sidebar="showSidebar">
         <template #default>
           <template v-if="useBoxedSurface">
-            <div class="box overflow-hidden p-0">
-              <div v-if="$slots.header" class="border-b border-slate-200 px-6 py-5">
+            <div class="box overflow-hidden p-0 max-md:!overflow-visible">
+              <div v-if="$slots.header" class="border-b border-line px-6 py-5">
                 <slot name="header" />
               </div>
 
               <div class="px-6 py-5">
                 <div v-if="error"
-                  class="mb-4 whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+                  class="mb-4 whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
                   {{ error }}
                 </div>
 
@@ -101,16 +101,16 @@
               </div>
 
               <div v-if="showFooter && useBottomFooter"
-                class="flex flex-col-reverse gap-2 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
+                :class="['flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end', phoneStickyFooterClass]">
                 <slot name="footer">
                   <Button type="button" variant="outline-secondary"
-                    class="inline-flex items-center justify-center gap-2" :disabled="loading || disableCancel"
+                    class="inline-flex items-center justify-center gap-2 max-md:min-h-10" :disabled="loading || disableCancel"
                     @click="handleCancel">
                     <Lucide :icon="cancelIcon" class="h-4 w-4" />
                     {{ cancelText }}
                   </Button>
 
-                  <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+                  <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                     :disabled="loading || disableSubmit">
                     <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                     <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -127,22 +127,22 @@
             </div>
 
             <div v-if="error"
-              class="whitespace-pre-line rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-body !text-rose-700">
+              class="whitespace-pre-line rounded-lg border border-danger-border bg-danger-subtle px-4 py-3 text-body !text-danger-text">
               {{ error }}
             </div>
 
             <slot />
 
             <div v-if="showFooter && useBottomFooter"
-              class="flex flex-col-reverse gap-2 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:justify-end">
+              :class="['flex flex-col-reverse gap-2 rounded-lg bg-surface p-4 shadow-sm sm:flex-row sm:justify-end', phoneStickyFooterClass]">
               <slot name="footer">
-                <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+                <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                   :disabled="loading || disableCancel" @click="handleCancel">
                   <Lucide :icon="cancelIcon" class="h-4 w-4" />
                   {{ cancelText }}
                 </Button>
 
-                <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+                <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                   :disabled="loading || disableSubmit">
                   <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                   <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
@@ -156,16 +156,16 @@
         <template #sidebar>
           <slot name="sidebar" />
 
-          <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm">
+          <div v-if="showFooter && useSidebarFooter" class="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm">
             <slot name="footer">
-              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2"
+              <Button type="submit" variant="primary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableSubmit">
                 <Lucide v-if="loading" icon="Loader2" class="h-4 w-4 animate-spin" />
                 <Lucide v-else :icon="submitIcon" class="h-4 w-4" />
                 {{ submitText }}
               </Button>
 
-              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2"
+              <Button type="button" variant="outline-secondary" class="inline-flex items-center justify-center gap-2 max-md:min-h-10"
                 :disabled="loading || disableCancel" @click="handleCancel">
                 <Lucide :icon="cancelIcon" class="h-4 w-4" />
                 {{ cancelText }}
@@ -175,16 +175,29 @@
         </template>
       </SidebarLayout>
     </form>
+
+    <ConfirmDialog :open="isDiscardOpen" title="Perubahan belum disimpan"
+      description="Perubahan yang belum disimpan akan hilang jika Anda meninggalkan halaman ini." confirm-text="Keluar tanpa menyimpan"
+      cancel-text="Tetap di halaman" variant="warning" icon="AlertTriangle" icon-class="bg-warning-subtle text-warning-text"
+      @close="settleDiscard(false)" @confirm="settleDiscard(true)" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import { Icon } from '@/components/Base/Lucide/Lucide.vue'
+import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
+import { useHideBottomBar } from '@/stores/mobileNav'
+
+useHideBottomBar()
+
+const phoneStickyFooterClass =
+  'max-md:sticky max-md:bottom-0 max-md:z-sticky max-md:bg-surface max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-md'
 
 type PageSize = 'md' | 'lg' | 'xl' | 'full'
 type PageSurface = 'boxed' | 'plain'
@@ -212,6 +225,7 @@ const props = withDefaults(
     footerPlacement?: FooterPlacement;
     sidebarWidth?: SidebarWidth;
     showSidebar?: boolean;
+    guardUnsaved?: boolean;
   }>(),
   {
     loading: false,
@@ -230,6 +244,7 @@ const props = withDefaults(
     footerPlacement: 'bottom',
     sidebarWidth: 'default',
     showSidebar: true,
+    guardUnsaved: true,
   },
 )
 
@@ -252,6 +267,33 @@ const useSidebarLayout = computed(() => props.layout === 'sidebar')
 const useBottomFooter = computed(() => props.footerPlacement === 'bottom')
 const useSidebarFooter = computed(() => props.footerPlacement === 'sidebar')
 
+const isDirty = ref(false)
+const isDiscardOpen = ref(false)
+let discardResolve: ((accepted: boolean) => void) | null = null
+
+function markDirty() {
+  isDirty.value = true
+}
+
+function confirmDiscard(): Promise<boolean> {
+  discardResolve?.(false)
+
+  return new Promise<boolean>((resolve) => {
+    discardResolve = resolve
+    isDiscardOpen.value = true
+  })
+}
+
+function settleDiscard(accepted: boolean) {
+  const resolve = discardResolve
+
+  isDiscardOpen.value = false
+  discardResolve = null
+  resolve?.(accepted)
+}
+
+onBeforeRouteLeave(async (to) => (props.guardUnsaved && isDirty.value && to.name !== 'login' ? await confirmDiscard() : true))
+
 function handleCancel() {
   if (props.loading || props.disableCancel) return
 
@@ -261,15 +303,28 @@ function handleCancel() {
 function handleSubmit() {
   if (props.loading || props.disableSubmit) return
 
+  isDirty.value = false
   emit('submit')
+
+  nextTick(() => {
+    if (!props.loading) restoreDirty()
+  })
 }
 
-// Cegah Enter di input men-trigger submit form secara implisit. Textarea
-// (perlu newline) dan tombol (Enter = klik) dibiarkan jalan normal aja.
-// contenteditable (Quill dkk) juga wajib dikecualikan: preventDefault()
-// di sini nyetop keydown sebelum browser sempat munculin event `beforeinput`
-// yang dipakai editor semacam itu buat deteksi "insert paragraph" -- kalau
-// gak dikecualikan, Enter di dalam editor jadi mati total.
+function restoreDirty() {
+  setTimeout(() => {
+    isDirty.value = true
+  }, 0)
+}
+
+watch(
+  () => props.loading,
+  (now, was) => {
+    if (was && !now) restoreDirty()
+  },
+)
+
+// contenteditable sengaja lolos, preventDefault di sini matiin beforeinput dan Enter di Quill jadi mati
 function handleKeydown(event: KeyboardEvent) {
   if (!props.disableEnterSubmit) return
   if (event.key !== 'Enter') return

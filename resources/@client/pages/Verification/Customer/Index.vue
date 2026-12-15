@@ -4,17 +4,16 @@
       <PageHeader variant="index" title="Verifikasi Customer"
         description="Evaluasi kelayakan customer dan putuskan approve atau reject." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
-        min-width="1000px" :colspan="showReviewedColumn ? 6 : 5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+        min-width="1000px" numbered :colspan="showReviewedColumn ? 6 : 5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
         loading-text="Memuat antrean Admin Finance..." :empty-description="EMPTY_DESCRIPTIONS[activeTab]"
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeTab" :tabs="tabs" />
+          <DataTableTabs v-model="activeTab" :tabs="tabs" />
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th>Customer</Table.Th>
           <Table.Th class="w-96">Status</Table.Th>
           <Table.Th class="w-48">Diajukan</Table.Th>
@@ -23,14 +22,12 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in rows" :key="row.id_verification" class="transition hover:bg-slate-50"
+          <Table.Tr v-for="(row, idx) in rows" :key="row.id_verification" class="transition hover:bg-subtle"
             :class="isMixed && row.status === 'in_review' ? NEEDS_ACTION_ROW_CLASS : ''">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
-              <div class="text-caption font-mono text-slate-500">{{ row.customer?.customer_code || '-' }}</div>
+              <div class="text-caption font-mono text-ink-secondary">{{ row.customer?.customer_code || '-' }}</div>
               <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.customer?.company_name || '-'">{{ row.customer?.company_name || '-' }}</span>
               </div>
@@ -43,13 +40,13 @@
 
             <Table.Td>
               <div class="text-body">{{ formatDateTime(row.submitted_at) ?? '-' }}</div>
-              <div class="text-caption text-slate-500">{{ row.submitted_by?.name ?? '-' }}</div>
+              <div class="text-caption text-ink-secondary">{{ row.submitted_by?.name ?? '-' }}</div>
             </Table.Td>
 
             <Table.Td v-if="showReviewedColumn">
               <template v-if="row.reviewed_at">
                 <div class="text-body">{{ formatDateTime(row.reviewed_at) }}</div>
-                <div class="text-caption text-slate-500">{{ row.reviewed_by?.name ?? '-' }}</div>
+                <div class="text-caption text-ink-secondary">{{ row.reviewed_by?.name ?? '-' }}</div>
               </template>
               <template v-else>-</template>
             </Table.Td>
@@ -59,7 +56,19 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id_verification" :title="row.customer?.company_name || '-'"
+            :subtitle="row.customer?.customer_code || '-'" :fields="cardFields(row)">
+            <VerificationCycleBadges :status="row.status" :status-label="row.status_label"
+              :is-scheduled="row.is_scheduled" :show-reverification="false" />
+
+            <template #actions>
+              <RowActions :primary="{ label: row.status === 'in_review' ? 'Review' : 'Lihat', icon: 'Eye', to: { name: 'verification.customers.show', params: { id: row.id_verification } } }" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -69,8 +78,10 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import { NEEDS_ACTION_ROW_CLASS, isMixedNeedsAction } from '@/components/SystemDesign/Data/needsActionRow'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
@@ -149,6 +160,19 @@ async function fetchData(page = 1, withSummary = false): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: CustomerVerificationQueueRow): DataCardField[] {
+  const fields: DataCardField[] = [
+    { label: 'Diajukan', value: `${formatDateTime(row.submitted_at) ?? '-'} · ${row.submitted_by?.name ?? '-'}`, wide: true },
+  ]
+
+  if (showReviewedColumn.value) {
+    const reviewed = row.reviewed_at ? `${formatDateTime(row.reviewed_at)} · ${row.reviewed_by?.name ?? '-'}` : '-'
+    fields.push({ label: 'Direview', value: reviewed, wide: true })
+  }
+
+  return fields
 }
 
 function goToPage(page: number) {

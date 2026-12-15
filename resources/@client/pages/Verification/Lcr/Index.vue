@@ -4,17 +4,16 @@
       <PageHeader variant="index" title="Review LCR — Logistik"
         description="Verifikasi hasil survei site customer dan putuskan approve atau reject." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
-        min-width="840px" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+        min-width="840px" numbered :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama site, alamat, atau customer..."
         loading-text="Memuat antrean review LCR..." empty-description="Tidak ada data LCR untuk filter ini."
         @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeStatusTab" :tabs="statusTabs" />
+          <DataTableTabs v-model="activeStatusTab" :tabs="statusTabs" />
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th>Customer</Table.Th>
           <Table.Th class="w-48">Nama Site</Table.Th>
           <Table.Th class="w-32">Tgl Survey</Table.Th>
@@ -23,10 +22,8 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in rows" :key="row.id_lcr" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in rows" :key="row.id_lcr" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div class="text-body-strong">
@@ -41,7 +38,7 @@
             <Table.Td>{{ formatDate(row.survey_date) }}</Table.Td>
 
             <Table.Td>
-              <Badge :variant="approvalBadgeVariant(row.approval?.status)">
+              <Badge :variant="approvalBadgeVariant(row.approval?.status)" size="sm">
                 {{ approvalBadgeLabel(row) }}
               </Badge>
             </Table.Td>
@@ -51,7 +48,21 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id_lcr" :title="customerName(row)" :fields="cardFields(row)">
+            <template #status>
+              <Badge :variant="approvalBadgeVariant(row.approval?.status)" size="sm">
+                {{ approvalBadgeLabel(row) }}
+              </Badge>
+            </template>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'verification.lcr.show', params: { id: row.id_lcr } } }" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -63,8 +74,10 @@ import axios from 'axios'
 
 import Table from '@/components/Base/Table'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -138,6 +151,17 @@ async function fetchData(page = 1): Promise<void> {
 function goToPage(page: number): void {
   if (page < 1 || page > totalPages.value) return
   fetchData(page)
+}
+
+function customerName(row: any): string {
+  return row.customer?.nama_perusahaan || `#${row.id_customer}`
+}
+
+function cardFields(row: any): DataCardField[] {
+  return [
+    { label: 'Nama Site', value: row.site_name || '-', wide: true },
+    { label: 'Tgl Survey', value: formatDate(row.survey_date) },
+  ]
 }
 
 function approvalBadgeVariant(status?: string | null): 'soft-pending' | 'soft-success' | 'soft-danger' | 'soft-dark' {

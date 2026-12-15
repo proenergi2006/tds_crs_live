@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
@@ -24,29 +22,23 @@ const attrs = useAttrs();
 
 const computedClass = computed(() =>
   twMerge([
-    // Default
     "transition-all duration-100 ease-in-out",
 
-    // Input type radio
     props.type == "radio" &&
-      "shadow-sm border-slate-200 cursor-pointer focus:ring-4 focus:ring-offset-0 focus:ring-primary focus:ring-opacity-20 dark:bg-darkmode-800 dark:border-transparent dark:focus:ring-slate-700 dark:focus:ring-opacity-50",
+      "bg-surface shadow-sm border-line-input cursor-pointer focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
 
-    // Input type checkbox
     props.type == "checkbox" &&
-      "shadow-sm border-slate-200 cursor-pointer rounded focus:ring-4 focus:ring-offset-0 focus:ring-primary focus:ring-opacity-20 dark:bg-darkmode-800 dark:border-transparent dark:focus:ring-slate-700 dark:focus:ring-opacity-50",
+      "bg-surface shadow-sm border-line-input cursor-pointer rounded focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
 
-    // On checked
     "[&[type='radio']]:checked:bg-primary [&[type='radio']]:checked:border-primary [&[type='radio']]:checked:border-opacity-10",
     "[&[type='checkbox']]:checked:bg-primary [&[type='checkbox']]:checked:border-primary [&[type='checkbox']]:checked:border-opacity-10",
 
-    // On checked and not disabled
-    "[&:disabled:not(:checked)]:bg-slate-100 [&:disabled:not(:checked)]:cursor-not-allowed [&:disabled:not(:checked)]:dark:bg-darkmode-800/50",
+    "[&:disabled:not(:checked)]:bg-muted [&:disabled:not(:checked)]:cursor-not-allowed",
 
-    // On checked and disabled
-    "[&:disabled:checked]:opacity-70 [&:disabled:checked]:cursor-not-allowed [&:disabled:checked]:dark:bg-darkmode-800/50",
+    "[&:disabled:checked]:opacity-70 [&:disabled:checked]:cursor-not-allowed",
 
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 
 const emit = defineEmits<InputEmit>();
@@ -62,10 +54,5 @@ const localValue = computed({
 </script>
 
 <template>
-  <input
-    :class="computedClass"
-    :type="props.type"
-    v-bind="_.omit(attrs, 'class')"
-    v-model="localValue"
-  />
+  <input :class="computedClass" :type="props.type" v-bind="_.omit(attrs, 'class')" v-model="localValue" />
 </template>

@@ -216,9 +216,9 @@ const summarySections = computed<{ title: string; rows: { label: string; value: 
         <div class="mb-3 pb-2 border-slate-100 border-b text-overline">{{ section.title }}</div>
         <div class="gap-3 grid md:grid-cols-2 bg-slate-50 p-4 rounded">
           <div v-for="row in section.rows" :key="row.label"
-            class="flex justify-between gap-4 pb-1 border-slate-200 border-b">
+            class="flex justify-between gap-4 pb-1 border-slate-200 border-b min-w-0">
             <span class="text-form-label">{{ row.label }}</span>
-            <span class="text-body-strong text-right" :class="{ 'font-mono': row.mono }">{{ row.value }}</span>
+            <span class="text-body-strong text-right break-words min-w-0" :class="{ 'font-mono': row.mono }">{{ row.value }}</span>
           </div>
         </div>
       </div>

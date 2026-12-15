@@ -14,11 +14,8 @@ const { to = "", active = false, disabled = false } = defineProps<LinkProps>();
 const breadcrumb = inject<ProvideBeradcrumb>("breadcrumb");
 
 const computedClass = computed(() => [
-  breadcrumb &&
-    !breadcrumb.light &&
-    active &&
-    "text-slate-800 cursor-text dark:text-slate-400",
-  breadcrumb && breadcrumb.light && active && "text-white/70",
+  breadcrumb && !breadcrumb.light && active && "text-ink cursor-text",
+  breadcrumb && breadcrumb.light && active && "text-ink-on-solid/70",
 ]);
 </script>
 

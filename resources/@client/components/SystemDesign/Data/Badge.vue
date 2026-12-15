@@ -1,16 +1,5 @@
 <script setup lang="ts">
-type BadgeVariant =
-  | "soft-primary"
-  | "soft-secondary"
-  | "soft-success"
-  | "soft-info"
-  | "soft-warning"
-  | "soft-pending"
-  | "soft-danger"
-  | "soft-dark"
-  | "dark";
-
-type BadgeSize = "md" | "sm";
+import type { BadgeSize, BadgeVariant } from "./badge";
 
 const props = withDefaults(
   defineProps<{
@@ -29,15 +18,15 @@ const SIZE_CLASSES: Record<BadgeSize, string> = {
 };
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  "soft-primary": "bg-primary/10 text-primary dark:bg-primary/10",
-  "soft-secondary": "bg-neutral-200 text-neutral-700 dark:bg-darkmode-100/20 dark:text-slate-300",
-  "soft-success": "bg-success/10 text-success dark:bg-success/10",
-  "soft-info": "bg-info/10 text-info dark:bg-info/10",
-  "soft-warning": "bg-warning/10 text-warning dark:bg-warning/10",
-  "soft-pending": "bg-pending/10 text-pending dark:bg-pending/10",
-  "soft-danger": "bg-danger/10 text-danger dark:bg-danger/10",
-  "soft-dark": "bg-slate-100 text-slate-700 dark:bg-darkmode-800/30 dark:text-slate-300",
-  dark: "bg-dark text-white dark:bg-darkmode-800",
+  "soft-primary": "bg-primary-subtle text-primary-text",
+  "soft-secondary": "bg-muted text-ink-secondary",
+  "soft-success": "bg-success-subtle text-success-text",
+  "soft-info": "bg-info-subtle text-info-text",
+  "soft-warning": "bg-warning-subtle text-warning-text",
+  "soft-pending": "bg-pending-subtle text-pending-text",
+  "soft-danger": "bg-danger-subtle text-danger-text",
+  "soft-dark": "bg-muted text-ink-secondary",
+  dark: "bg-inverse text-ink-inverse",
 };
 </script>
 

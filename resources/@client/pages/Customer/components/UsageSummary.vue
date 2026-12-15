@@ -10,21 +10,18 @@
       <span class="num-md" :class="tile.count > 0 ? '!text-slate-900' : '!text-slate-500'">{{ tile.count }}</span>
     </div>
   </div>
-  <div v-else-if="chips.length" class="flex items-center gap-1.5 whitespace-nowrap">
-    <span
-      v-for="chip in chips"
-      :key="chip.key"
-      :title="chip.title"
-      class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-600"
-    >
+  <div v-else-if="chips.length" class="flex items-center gap-1.5 whitespace-nowrap max-md:flex-wrap">
+    <Badge v-for="chip in chips" :key="chip.key" :title="chip.title" variant="soft-secondary" size="sm"
+      class="items-center gap-1">
       {{ chip.label }}
-      <span class="num-micro text-slate-800">{{ chip.count }}</span>
-    </span>
+      <span class="num-micro text-ink">{{ chip.count }}</span>
+    </Badge>
   </div>
   <span v-else class="text-caption">Belum dipakai</span>
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import { computed } from "vue";
 
 const props = withDefaults(

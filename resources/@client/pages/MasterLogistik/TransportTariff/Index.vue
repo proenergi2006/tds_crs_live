@@ -11,7 +11,7 @@
       </PageHeader>
 
       <div>
-        <DataList min-width="1600px" v-model:search="table.searchQuery.value" :loading="table.loading.value"
+        <DataTable min-width="1600px" v-model:search="table.searchQuery.value" :loading="table.loading.value"
           :empty="filteredRows.length === 0" :colspan="columnCount" :show-footer="true" :paginated="false"
           :show-toolbar="true" :total="filteredRows.length" :active-filter-count="activeFilterCount"
           search-placeholder="Cari transport tariff..." loading-text="Memuat data transport tariff..."
@@ -56,7 +56,7 @@
                 </FormSelect>
               </div>
 
-              <div class="pt-3 border-slate-100 border-t">
+              <div class="pt-3 border-line border-t">
                 <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                   @click="resetFilters">
                   Clear Filter
@@ -74,18 +74,18 @@
             <Table.Th class="w-40 text-right">Margin/m³</Table.Th>
             <Table.Th class="w-40 text-right">Harga Jual/m³</Table.Th>
             <Table.Th class="w-28 text-center">Status</Table.Th>
-            <Table.Th v-if="canManage" class="w-36 text-center right-0 z-10 sticky bg-slate-50 table-frozen-edge">Aksi
+            <Table.Th v-if="canManage" class="w-36 text-center right-0 z-10 sticky bg-subtle table-frozen-edge">Aksi
             </Table.Th>
           </template>
 
           <template #body>
             <template v-for="group in groupedRows" :key="group.key">
-              <Table.Tr v-for="(item, idx) in group.items" :key="item.id" class="group hover:bg-slate-50 transition">
-                <Table.Td v-if="idx === 0" :rowspan="group.items.length" class="bg-white align-top">
+              <Table.Tr v-for="(item, idx) in group.items" :key="item.id" class="group hover:bg-subtle transition">
+                <Table.Td v-if="idx === 0" :rowspan="group.items.length" class="bg-surface align-top">
                   <span class="line-clamp-2" :title="group.name">{{ group.name }}</span>
                 </Table.Td>
                 <Table.Td class="text-center">
-                  <Badge v-if="item.transport_type"
+                  <Badge v-if="item.transport_type" size="sm"
                     :variant="item.transport_type.value === 'VESSEL' ? 'soft-info' : 'soft-primary'">{{
                       item.transport_type.label }}</Badge>
                   <span v-else>-</span>
@@ -97,23 +97,48 @@
                 <Table.Td class="text-right num-sm">{{ item.margin === null ? "-" : formatCurrency(item.margin) }}
                 </Table.Td>
                 <Table.Td class="text-right num-sm">
-                  <Badge v-if="item.price === null" variant="soft-warning">Belum siap dijual</Badge>
+                  <Badge v-if="item.price === null" size="sm" variant="soft-warning">Belum siap dijual</Badge>
                   <template v-else>{{ formatCurrency(item.price) }}</template>
                 </Table.Td>
                 <Table.Td class="text-center">
-                  <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                  <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
                     {{ item.is_active ? "Active" : "Inactive" }}
                   </Badge>
                 </Table.Td>
                 <Table.Td v-if="canManage"
-                  class="text-center right-0 z-10 sticky bg-white table-frozen-edge">
+                  class="text-center right-0 z-10 sticky bg-surface table-frozen-edge">
                   <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
                     :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
                 </Table.Td>
               </Table.Tr>
             </template>
           </template>
-        </DataList>
+
+          <template #cards>
+            <template v-for="group in groupedRows" :key="group.key">
+              <DataCard v-for="item in group.items" :key="item.id" :title="group.name"
+                :subtitle="item.transport_area?.name ?? '-'" :fields="tariffFields(item)">
+                <template #status>
+                  <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                    {{ item.is_active ? "Active" : "Inactive" }}
+                  </Badge>
+                </template>
+
+                <div v-if="item.transport_type || item.price === null" class="flex flex-wrap gap-2">
+                  <Badge v-if="item.transport_type" size="sm"
+                    :variant="item.transport_type.value === 'VESSEL' ? 'soft-info' : 'soft-primary'">{{
+                      item.transport_type.label }}</Badge>
+                  <Badge v-if="item.price === null" size="sm" variant="soft-warning">Belum siap dijual</Badge>
+                </div>
+
+                <template v-if="canManage" #actions>
+                  <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                    :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                </template>
+              </DataCard>
+            </template>
+          </template>
+        </DataTable>
       </div>
 
       <TransportTariffFormModal v-if="canManage" :open="formModal.isOpen.value" :mode="formModal.mode.value"
@@ -134,7 +159,8 @@ import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
 import { FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
@@ -333,5 +359,14 @@ async function submitDelete() {
     deleteDialog.isLoading.value = false;
     deleteDialog.targetId.value = null;
   }
+}
+
+function tariffFields(item: TransportTariff): DataCardField[] {
+  return [
+    { label: "Volume", value: item.volume ? formatNumber(item.volume.volume) : "-" },
+    { label: "COGS/m³", value: formatCurrency(item.rate) },
+    { label: "Margin/m³", value: item.margin === null ? "-" : formatCurrency(item.margin) },
+    { label: "Harga jual/m³", value: item.price === null ? "-" : formatCurrency(item.price) },
+  ];
 }
 </script>

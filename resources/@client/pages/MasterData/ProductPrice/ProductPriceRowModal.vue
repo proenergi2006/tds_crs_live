@@ -4,7 +4,7 @@
     submit-icon="Save" @close="handleClose" @submit="submit">
     <div class="gap-y-6 grid grid-cols-1" :class="{ 'lg:grid-cols-2': showPricingSection }">
       <section :class="{ 'lg:pr-8': showPricingSection }">
-        <div class="mb-3 pb-2 border-slate-100 border-b text-overline">Informasi Utama &amp; Modal</div>
+        <div class="mb-3 pb-2 border-line border-b text-overline">Informasi Utama &amp; Modal</div>
 
         <div class="space-y-4">
           <div class="gap-4 grid grid-cols-1 sm:grid-cols-3">
@@ -13,13 +13,13 @@
                 <RequiredAsterisk />
               </FormLabel>
               <TomSelect v-model="form.branch_id" class="w-full" :disabled="procurementLocked"
-                :class="errors.branch_id ? 'border-rose-500' : ''">
+                :class="errors.branch_id ? 'border-danger-border' : ''">
                 <option value="">-- Pilih Cabang --</option>
                 <option v-for="cabang in cabangs" :key="cabang.id_cabang" :value="String(cabang.id_cabang)">
                   {{ cabang.nama_cabang }}
                 </option>
               </TomSelect>
-              <small v-if="errors.branch_id" class="!text-rose-600 text-caption">{{ errors.branch_id }}</small>
+              <small v-if="errors.branch_id" class="!text-danger-text text-caption">{{ errors.branch_id }}</small>
             </div>
 
             <div class="sm:col-span-2">
@@ -27,7 +27,7 @@
                 <RequiredAsterisk />
               </FormLabel>
               <TomSelect v-model="form.product_id" class="w-full" :options="produkSelectOptions"
-                :disabled="procurementLocked" :class="errors.product_id ? 'border-rose-500' : ''">
+                :disabled="procurementLocked" :class="errors.product_id ? 'border-danger-border' : ''">
                 <option value="">-- Pilih Produk --</option>
                 <option v-for="produk in produks" :key="produk.id_produk" :value="String(produk.id_produk)"
                   :data-ukuran="produk.ukuran?.nama_ukuran || ''"
@@ -35,7 +35,7 @@
                   {{ produk.nama_produk }}
                 </option>
               </TomSelect>
-              <small v-if="errors.product_id" class="!text-rose-600 text-caption">{{ errors.product_id }}</small>
+              <small v-if="errors.product_id" class="!text-danger-text text-caption">{{ errors.product_id }}</small>
             </div>
           </div>
 
@@ -57,7 +57,7 @@
                   <FormCheck.Label htmlFor="cogs-basis-franco">Franco</FormCheck.Label>
                 </FormCheck>
               </div>
-              <small v-if="errors.cogs_basis" class="!text-rose-600 text-caption">{{ errors.cogs_basis }}</small>
+              <small v-if="errors.cogs_basis" class="!text-danger-text text-caption">{{ errors.cogs_basis }}</small>
             </div>
 
             <div class="flex sm:flex-row flex-col">
@@ -95,7 +95,7 @@
             leave-active-class="overflow-hidden transition-all duration-200 ease-in"
             enter-from-class="opacity-0 max-h-0 !mt-0" leave-to-class="opacity-0 max-h-0 !mt-0">
             <div v-if="showCogs && form.cogs_basis === 'franco' && mode === 'edit'" class="max-h-60">
-              <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 bg-slate-50 p-3 border border-slate-200 rounded-lg">
+              <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 bg-subtle p-3 border border-line rounded-lg">
                 <div>
                   <div class="text-form-label">
                     Margin Transport
@@ -127,8 +127,8 @@
         </div>
       </section>
 
-      <section v-if="showPricingSection" class="lg:pl-8 lg:border-slate-200 lg:border-l">
-        <div class="mb-3 pb-2 border-slate-100 border-b">
+      <section v-if="showPricingSection" class="lg:pl-8 lg:border-line lg:border-l">
+        <div class="mb-3 pb-2 border-line border-b">
           <div class="text-overline">Struktur Harga &amp; Tier Approval</div>
         </div>
 
@@ -164,7 +164,7 @@
             </div>
           </div>
 
-          <div v-if="showApproval" class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+          <div v-if="showApproval" class="bg-subtle p-4 border border-line rounded-lg">
             <div class="mb-3 text-form-label">
               Price Tier Approval
               <InfoTip :content="PRICE_FIELD_HINTS.tier_limits" />
@@ -297,14 +297,14 @@ const submitError = ref<string | null>(null)
 
 function renderProdukRow(data: any, escape: (v: string) => string, wrapClass: string) {
   if (!data.value) {
-    return `<div class="${wrapClass} text-slate-400">${escape(data.text)}</div>`
+    return `<div class="${wrapClass} text-ink-tertiary">${escape(data.text)}</div>`
   }
 
   const ukuran = data.ukuran
     ? `${escape(data.ukuran)}${data.satuan ? ' ' + escape(data.satuan) : ''}`
     : ''
   const badge = ukuran
-    ? `<span class="inline-block bg-slate-50 px-1.5 py-0.5 border border-slate-300 rounded-md text-slate-600 break-words whitespace-normal num-micro">${ukuran}</span>`
+    ? `<span class="inline-block bg-subtle px-1.5 py-0.5 border border-line-strong rounded-md text-ink-secondary break-words whitespace-normal num-micro">${ukuran}</span>`
     : ''
 
   return `<div class="flex flex-wrap items-start gap-x-2 gap-y-1 ${wrapClass}">
@@ -316,7 +316,7 @@ function renderProdukRow(data: any, escape: (v: string) => string, wrapClass: st
 const produkSelectOptions = {
   dropdownParent: 'body' as const,
   render: {
-    option: (data: any, escape: (v: string) => string) => renderProdukRow(data, escape, 'py-1.5 px-1 border-t border-slate-100'),
+    option: (data: any, escape: (v: string) => string) => renderProdukRow(data, escape, 'py-1.5 px-1 border-t border-line'),
     item: (data: any, escape: (v: string) => string) => renderProdukRow(data, escape, ''),
   },
 }

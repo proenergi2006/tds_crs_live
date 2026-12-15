@@ -1,10 +1,14 @@
 import dayjs from "dayjs";
-import Litepicker from "litepicker";
+import LitepickerModule from "litepicker";
 import {
   type LitepickerElement,
   type LitepickerProps,
   type LitepickerEmit,
 } from "./Litepicker.vue";
+
+const Litepicker = (
+  "Litepicker" in LitepickerModule ? LitepickerModule.Litepicker : LitepickerModule
+) as typeof LitepickerModule;
 
 const getDateFormat = (format: string | undefined) => {
   return format !== undefined ? format : "D MMM, YYYY";

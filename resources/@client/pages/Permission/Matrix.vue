@@ -4,24 +4,24 @@
       <span class="text-caption">Setiap baris permission, setiap kolom role.</span>
     </template>
 
-    <div v-if="isLoading" class="flex items-center justify-center py-24 text-slate-500">
+    <div v-if="isLoading" class="flex items-center justify-center py-24 text-ink-tertiary">
       <Lucide icon="Loader" class="mr-2 h-5 w-5 animate-spin" />
       Memuat permission matrix...
     </div>
 
     <template v-else>
-      <div class="overflow-hidden border border-slate-200 bg-white shadow-sm">
-        <div class="overflow-x-auto">
+      <div class="overflow-hidden border border-line bg-surface shadow-sm">
+        <div class="relative overflow-x-auto">
           <table class="w-full min-w-max border-collapse">
-            <thead class="bg-slate-50">
+            <thead class="bg-subtle">
               <tr>
-                <th class="w-52 border border-slate-200 px-3 py-3 text-left align-bottom">
+                <th class="sticky left-0 z-sticky w-44 border border-line bg-subtle px-3 py-3 text-left align-bottom md:w-52">
                   <FormInput v-model="searchQuery" placeholder="Cari permission yang tersedia..." class="!py-1.5 text-xs">
                     <template #icon><Lucide icon="Search" class="h-3.5 w-3.5" /></template>
                   </FormInput>
                 </th>
                 <th v-for="role in roles" :key="role.id"
-                  class="w-10 border border-slate-200 px-1 py-3 text-center align-bottom text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  class="w-10 border border-line px-1 py-3 text-center align-bottom text-caption font-semibold uppercase tracking-wider text-ink-tertiary">
                   <span class="mx-auto block w-fit [writing-mode:vertical-rl] rotate-180 whitespace-nowrap leading-tight"
                     :title="role.name">{{ role.name }}</span>
                 </th>
@@ -30,21 +30,21 @@
 
             <tbody>
               <template v-for="group in filteredPermissionGroups" :key="group.module">
-                <tr class="bg-slate-100">
-                  <td class="border border-slate-200 px-3 py-2">
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-600">
+                <tr class="bg-muted">
+                  <td class="sticky left-0 z-sticky border border-line bg-muted px-3 py-2">
+                    <span class="text-overline">
                       {{ group.module }}
                     </span>
                   </td>
-                  <td class="border border-slate-200" :colspan="roles.length"></td>
+                  <td class="border border-line" :colspan="roles.length"></td>
                 </tr>
 
-                <tr v-for="perm in group.permissions" :key="perm.id" class="transition hover:bg-slate-50">
-                  <td class="border border-slate-200 px-3 py-3">
-                    <div class="text-sm font-medium text-slate-800">{{ perm.name }}</div>
+                <tr v-for="perm in group.permissions" :key="perm.id" class="group transition">
+                  <td class="sticky left-0 z-sticky border border-line bg-surface px-3 py-3 group-hover:bg-subtle">
+                    <div class="break-words text-body-strong">{{ perm.name }}</div>
                   </td>
-                  <td v-for="role in roles" :key="role.id" class="border border-slate-200 px-3 py-3 text-center">
-                    <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-slate-300"
+                  <td v-for="role in roles" :key="role.id" class="border border-line px-3 py-3 text-center group-hover:bg-subtle">
+                    <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-input"
                       :checked="matrix[perm.id]?.[role.id] ?? false"
                       @change="toggle(perm.id, role.id, ($event.target as HTMLInputElement).checked)" />
                   </td>
@@ -58,11 +58,10 @@
   </CardSection>
 
   <div v-if="!isLoading"
-    class="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4"
-    style="box-shadow: 0 -2px 8px rgba(0,0,0,0.06)">
-    <span class="text-sm text-slate-500">
+    class="sticky bottom-0 z-sticky mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-md sm:flex-row sm:items-center sm:justify-between">
+    <span class="min-w-0 text-body">
       <template v-if="isDirty">
-        <span class="font-semibold text-amber-600">{{ changedRoleCount }} role</span>
+        <span class="font-semibold text-warning-text">{{ changedRoleCount }} role</span>
         memiliki perubahan yang belum disimpan.
       </template>
       <template v-else>
@@ -70,7 +69,7 @@
       </template>
     </span>
 
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <Button variant="outline-secondary" :disabled="isSaving" class="inline-flex items-center gap-2"
         @click="requestRefresh">
         <Lucide icon="RefreshCw" class="h-4 w-4" />
@@ -92,9 +91,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { RouterLink } from 'vue-router'
 import axios from 'axios'
-import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import Button from '@/components/Base/Button'

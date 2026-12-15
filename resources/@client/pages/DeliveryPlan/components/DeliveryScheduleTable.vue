@@ -1,8 +1,8 @@
 <template>
   <div class="space-y-4">
     <section v-if="showHeader" aria-label="Delivery Plan"
-      class="bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden">
-      <div class="flex flex-wrap items-stretch gap-5 px-5 py-4 border-slate-100 border-b">
+      class="bg-surface shadow-sm border border-line rounded-xl overflow-hidden">
+      <div class="flex flex-wrap items-stretch gap-5 px-5 py-4 border-line border-b">
         <DateBlock :date="header.planned_date" placeholder="Belum dijadwalkan" />
 
         <div class="flex flex-col flex-1 justify-center gap-1.5 min-w-0 basis-[360px]">
@@ -50,7 +50,7 @@
           <div class="text-overline">Akses</div>
           <div class="flex flex-wrap gap-2">
             <span
-              class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-full !text-slate-700 text-caption">
+              class="inline-flex items-center gap-1.5 bg-muted px-2.5 py-1 rounded-full !text-ink-secondary text-caption">
               <Lucide icon="Truck" class="w-3.5 h-3.5" />
               {{ truckCapacityLabel }}
             </span>
@@ -64,7 +64,7 @@
       </div>
 
       <div v-if="header.notes"
-        class="flex items-start gap-2.5 bg-amber-50 px-5 py-3 border-amber-200/70 border-t !text-amber-900 text-caption">
+        class="flex items-start gap-2.5 bg-warning-subtle px-5 py-3 border-warning-border border-t !text-warning-text text-caption">
         <Lucide icon="MessageSquare" class="mt-0.5 w-4 h-4 shrink-0" />
         <span><strong class="font-semibold">Catatan Marketing:</strong> {{ header.notes }}</span>
       </div>
@@ -84,8 +84,8 @@
 
       <slot name="after-header" />
 
-      <div class="border border-slate-200 rounded-lg overflow-x-auto">
-        <table class="w-full text-body border-separate border-spacing-0">
+      <div class="border border-line rounded-lg overflow-x-auto">
+        <table class="w-full min-w-[720px] text-body border-separate border-spacing-0">
           <thead>
             <tr>
               <template v-for="column in visibleColumns" :key="column.key">
@@ -136,11 +136,11 @@
                       <dt class="text-caption">Dibagi</dt>
                       <dd class="text-right num-sm">{{ formatVolume(group.splitCents / 100) }}</dd>
                       <template v-if="group.status !== 'none'">
-                        <dt class="pt-0.5 border-slate-300 border-t text-caption"
+                        <dt class="pt-0.5 border-line-strong border-t text-caption"
                           :class="{ '!text-danger': group.status === 'over' }">
                           {{ group.statusLabel }}
                         </dt>
-                        <dd class="pt-0.5 border-slate-300 border-t text-right num-sm"
+                        <dd class="pt-0.5 border-line-strong border-t text-right num-sm"
                           :class="{ '!text-success': group.status === 'complete', '!text-danger': group.status === 'over' }">
                           {{ group.statusValue }}
                         </dd>
@@ -159,7 +159,7 @@
                 <template v-else-if="column.collapsed">
                   <td v-if="rowIndex === 0" :rowspan="group.rowspan"
                     :class="[bodyCellClass(column, groupIndex > 0), 'text-center']">
-                    <span class="text-slate-300">—</span>
+                    <span class="text-ink-disabled">—</span>
                     <span class="sr-only">Belum berjalan</span>
                   </td>
                 </template>
@@ -168,10 +168,10 @@
                 <div v-if="column.key === 'no'" class="flex items-center gap-2">
                   <span v-if="isProcessed(row)" title="Delivery Order sudah diproses"
                     class="flex justify-center items-center w-8 h-8 shrink-0">
-                    <Lucide icon="Lock" class="w-4 h-4 text-slate-500" />
+                    <Lucide icon="Lock" class="w-4 h-4 text-ink-tertiary" />
                   </span>
                   <button v-else-if="editableVolume" type="button" :title="`Hapus ${rowName(row)}`" :disabled="disabled"
-                    class="flex justify-center items-center bg-transparent rounded-md w-8 h-8 text-slate-500 enabled:hover:text-danger focus-visible:text-danger enabled:hover:bg-danger/10 focus-visible:bg-danger/10 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger shrink-0 disabled:cursor-not-allowed"
+                    class="flex justify-center items-center bg-transparent rounded-md w-8 h-8 text-ink-tertiary enabled:hover:text-danger focus-visible:text-danger enabled:hover:bg-danger/10 focus-visible:bg-danger/10 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger shrink-0 disabled:cursor-not-allowed"
                     @click="emit('remove', row.key)">
                     <Lucide icon="Trash2" class="w-4 h-4" />
                     <span class="sr-only">Hapus {{ rowLabel(group, row) }}</span>
@@ -197,7 +197,7 @@
                       :decimals="2" :min="0" :suffix="VOLUME_UNIT" :error="rowErrors[row.key]" :disabled="disabled"
                       @update:model-value="emit('update:volume', { key: row.key, value: $event })" />
                   </label>
-                  <span v-else-if="showsDash(column, row)" class="text-slate-300">—</span>
+                  <span v-else-if="showsDash(column, row)" class="text-ink-disabled">—</span>
                   <span v-else class="w-[132px] pr-[11px] text-body text-right tabular-nums">{{ textOf(row, 'volume') }}</span>
                 </div>
 
@@ -213,7 +213,7 @@
                   </div>
                 </div>
 
-                <span v-else-if="showsDash(column, row)" class="text-slate-300">—</span>
+                <span v-else-if="showsDash(column, row)" class="text-ink-disabled">—</span>
 
                 <span v-else :class="[STRONG_COLUMNS.includes(column.key) ? 'text-body-strong' : 'text-body', { 'font-mono': column.key === 'po' }]">
                   {{ textOf(row, column.key) }}
@@ -222,7 +222,7 @@
               </template>
             </tr>
             <tr v-if="editableVolume">
-              <td :colspan="addTripColspan(group)" class="px-2.5 py-1.5 border-slate-200 border-b align-middle bg-primary/[0.04]">
+              <td :colspan="addTripColspan(group)" class="px-2.5 py-1.5 border-line border-b align-middle bg-primary/[0.04]">
                 <Button type="button" variant="soft-primary" size="sm" class="gap-1.5 disabled:!opacity-50"
                   :disabled="disabled || group.remainingCents <= 0" :title="group.addTripHint || undefined"
                   @click="emit('auto-split', group.itemId)">
@@ -522,11 +522,11 @@ const truckCapacityLabel = computed(() => {
 const vesselChip = computed(() => {
   const vessel = header.value.lcr?.supports_vessel_delivery
 
-  if (vessel == null) return { label: 'Akses kapal belum disurvei', class: 'bg-slate-100 text-slate-500' }
+  if (vessel == null) return { label: 'Akses kapal belum disurvei', class: 'bg-muted text-ink-tertiary' }
 
   return vessel
-    ? { label: 'Bisa kapal', class: 'bg-emerald-50 text-emerald-700' }
-    : { label: 'Tanpa akses kapal', class: 'bg-slate-100 text-slate-500' }
+    ? { label: 'Bisa kapal', class: 'bg-success-subtle text-success-text' }
+    : { label: 'Tanpa akses kapal', class: 'bg-muted text-ink-tertiary' }
 })
 
 const summaryText = computed(() => {
@@ -552,20 +552,20 @@ function headCellClass(column: ScheduleColumn): string {
   const sticky = column.key === 'product'
   const background = isCurrentStage(column)
     ? 'from-primary/15 to-primary/15 text-primary'
-    : 'from-slate-100 to-slate-100 text-slate-700'
+    : 'from-muted to-muted text-ink-secondary'
 
   return [
-    'whitespace-nowrap border-b border-r border-b-slate-300 border-r-slate-200 px-2.5 py-2 text-center align-bottom',
-    sticky ? 'sticky left-0 z-20 bg-white bg-gradient-to-r' : 'bg-gradient-to-r',
+    'whitespace-nowrap border-b border-r border-b-line-strong border-r-line px-2.5 py-2 text-center align-bottom',
+    sticky ? 'sticky left-0 z-20 bg-surface bg-gradient-to-r' : 'bg-gradient-to-r',
     background,
   ].join(' ')
 }
 
 function bodyCellClass(column: ScheduleColumn, groupStart = false): string {
   return [
-    'whitespace-nowrap border-b border-r border-slate-200 px-2.5 align-middle last:border-r-0',
+    'whitespace-nowrap border-b border-r border-line px-2.5 align-middle last:border-r-0',
     editableVolume.value ? 'py-1.5' : 'py-2',
-    groupStart ? 'border-t-2 border-t-slate-300' : '',
+    groupStart ? 'border-t-2 border-t-line-strong' : '',
     isCurrentStage(column) ? 'bg-primary/[0.04]' : '',
   ].join(' ')
 }
@@ -575,8 +575,8 @@ function productCellClass(groupStart: boolean): string {
 
   return [
     props.columns ? 'w-[180px] min-w-[180px] max-w-[180px]' : 'w-[250px] min-w-[250px] max-w-[250px]',
-    'sticky left-0 z-10 border-b border-r border-slate-200 bg-white px-2.5 py-3 align-top',
-    groupStart ? 'border-t-2 border-t-slate-300' : '',
+    'sticky left-0 z-10 border-b border-r border-line bg-surface px-2.5 py-3 align-top',
+    groupStart ? 'border-t-2 border-t-line-strong' : '',
     mine ? 'bg-gradient-to-r from-primary/[0.04] to-primary/[0.04]' : '',
   ].join(' ')
 }

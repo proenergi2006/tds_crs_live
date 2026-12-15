@@ -10,9 +10,9 @@
       </p>
     </div>
 
-    <div class="rounded-lg border border-slate-200 bg-white p-3 transition"
+    <div class="rounded-lg border border-line bg-surface p-3 transition"
       :class="[
-        displayError ? 'input-error' : 'hover:border-slate-300',
+        displayError ? 'input-error' : 'hover:border-line-strong',
         disabled ? 'opacity-70' : '',
       ]">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -36,16 +36,16 @@
         <div v-for="file in visibleExistingFiles" :key="file.id ?? file.name" class="flex flex-col gap-1">
           <div class="relative">
             <div v-if="brokenExisting.has(file.id ?? file.name)"
-              class="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-rose-200 bg-rose-50 text-rose-600">
+              class="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-danger-border bg-danger-subtle text-danger-text">
               <Lucide icon="AlertTriangle" class="h-5 w-5" />
-              <span class="text-body-strong !text-rose-700">File rusak</span>
-              <span class="text-caption !text-rose-600">Unggah ulang</span>
+              <span class="text-body-strong !text-danger-text">File rusak</span>
+              <span class="text-caption !text-danger-text">Unggah ulang</span>
             </div>
             <img v-else :src="file.url" :alt="file.name" class="h-24 w-full rounded-md object-cover"
               @error="markBroken(file)" />
 
             <button type="button"
-              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
+              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-overlay text-ink-on-solid transition hover:bg-danger"
               :disabled="disabled" @click="removeExisting(file)">
               <Lucide icon="X" class="h-3.5 w-3.5" />
             </button>
@@ -66,7 +66,7 @@
             <img :src="objectUrls.get(file)" :alt="file.name" class="h-24 w-full rounded-md object-cover" />
 
             <button type="button"
-              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-rose-600"
+              class="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-overlay text-ink-on-solid transition hover:bg-danger"
               :disabled="disabled" @click="removeSelected(index)">
               <Lucide icon="X" class="h-3.5 w-3.5" />
             </button>
@@ -83,7 +83,7 @@
       </div>
 
       <p v-else
-        class="text-body mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3">
+        class="text-body mt-3 rounded-lg border border-dashed border-line bg-subtle px-3 py-3">
         {{ emptyText }}
       </p>
     </div>

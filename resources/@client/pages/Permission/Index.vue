@@ -1,10 +1,10 @@
 <template>
-  <div class="p-6">
+  <div class="page-content-wrapper">
     <Tab.Group :selected-index="activeTab" @change="activeTab = $event">
       <PageHeader variant="index" title="Permission"
         description="Lihat daftar master permission dan kelola assignment permission per role.">
         <template #action>
-          <Tab.List variant="pills" class="gap-1 bg-white shadow-sm p-1 border border-slate-200 rounded-lg w-fit">
+          <Tab.List variant="pills" class="gap-1 bg-surface shadow-sm p-1 border border-line rounded-lg w-fit">
             <Tab>
               <Tab.Button class="px-4">Master Data</Tab.Button>
             </Tab>
@@ -17,8 +17,8 @@
 
       <div class="mt-4">
         <div v-show="activeTab === 0">
-          <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading" min-width="880px"
-            :empty="paginatedPermissions.length === 0" :colspan="4" :show-footer="true" :show-toolbar="true"
+          <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="isLoading" min-width="880px"
+            :empty="paginatedPermissions.length === 0" numbered :colspan="5" :show-footer="true" :show-toolbar="true"
             :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
             search-placeholder="Cari permission..." loading-text="Memuat data permission..."
             empty-description="Belum ada data permission." @page-change="goToPage">
@@ -37,31 +37,43 @@
             </template>
 
             <template #body>
-              <Table.Tr v-for="perm in paginatedPermissions" :key="perm.id" class="hover:bg-slate-50 transition">
+              <Table.Tr v-for="(perm, idx) in paginatedPermissions" :key="perm.id" class="hover:bg-subtle transition">
+                <DataTableNumberCell :index="idx" />
                 <Table.Td>
-                  <span class="inline-flex bg-primary/10 px-3 py-1 rounded-full text-form-label text-primary">
-                    {{ perm.module }}
-                  </span>
+                  <Badge size="sm" variant="soft-primary">{{ perm.module }}</Badge>
                 </Table.Td>
-                <Table.Td class="font-medium text-slate-800">
+                <Table.Td class="text-body-strong">
                   <div class="flex items-center gap-2">
                     <span class="min-w-0 line-clamp-2" :title="perm.name">{{ perm.name }}</span>
-                    <span class="inline-flex bg-slate-100 px-2 py-0.5 rounded-full text-caption text-slate-600"
-                      :title="`Digunakan oleh ${perm.roles_count ?? 0} role`">
+                    <Badge size="sm" :title="`Digunakan oleh ${perm.roles_count ?? 0} role`">
                       {{ perm.roles_count ?? 0 }} role
-                    </span>
+                    </Badge>
                   </div>
                 </Table.Td>
-                <Table.Td class="text-slate-600">
+                <Table.Td>
                   <span class="line-clamp-2" :title="perm.description || '-'">{{ perm.description || '-' }}</span>
                 </Table.Td>
                 <Table.Td class="text-center">
                   <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(perm) }"
-                    :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(perm) }]" />
+                    :actions="permissionActions(perm)" />
                 </Table.Td>
               </Table.Tr>
             </template>
-          </DataList>
+
+            <template #cards>
+              <DataCard v-for="perm in paginatedPermissions" :key="perm.id" :title="perm.name"
+                :fields="permissionFields(perm)">
+                <template #status>
+                  <Badge size="sm" variant="soft-primary">{{ perm.module }}</Badge>
+                </template>
+
+                <template #actions>
+                  <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(perm) }"
+                    :actions="permissionActions(perm)" />
+                </template>
+              </DataCard>
+            </template>
+          </DataTable>
         </div>
 
         <div v-if="matrixOpened" v-show="activeTab === 1">
@@ -85,8 +97,11 @@ import { Tab } from '@/components/Base/Headless'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import PermissionMatrix from './Matrix.vue'
@@ -194,6 +209,17 @@ async function loadPermissions() {
   } finally {
     isLoading.value = false
   }
+}
+
+function permissionFields(perm: Permission): DataCardField[] {
+  return [
+    { label: 'Digunakan role', value: `${perm.roles_count ?? 0} role` },
+    { label: 'Deskripsi', value: perm.description || '-', wide: true },
+  ]
+}
+
+function permissionActions(perm: Permission): RowAction[] {
+  return [{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(perm) }]
 }
 
 function openCreate() {

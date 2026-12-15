@@ -1,5 +1,5 @@
 <template>
-  <FormPage surface="plain" size="full" :title="pageTitle" :description="pageDescription" :loading="saving"
+  <FormPage :guard-unsaved="false" surface="plain" size="full" :title="pageTitle" :description="pageDescription" :loading="saving"
     :error="formError" :show-footer="false" @submit="submit">
     <template #action>
       <Button type="button" variant="white" class="inline-flex items-center gap-2" @click="goBack">

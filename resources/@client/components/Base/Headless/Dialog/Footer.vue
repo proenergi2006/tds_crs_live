@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
 export interface FooterProps {
   as?: string | object;
@@ -17,10 +15,7 @@ const { as = "div" } = defineProps<FooterProps>();
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
-  twMerge([
-    "px-5 py-3 text-right border-t border-slate-200/60 dark:border-darkmode-400",
-    typeof attrs.class === "string" && attrs.class,
-  ])
+  twMerge(["px-5 py-3 text-right border-t border-line", typeof attrs.class === "string" && attrs.class]),
 );
 </script>
 

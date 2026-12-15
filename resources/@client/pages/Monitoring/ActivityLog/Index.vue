@@ -3,13 +3,13 @@
     <div class="flex flex-col gap-4 intro-y">
       <PageHeader variant="index" title="Activity Log" description="Riwayat perubahan data dan aktivitas pengguna." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
-        :loading="loading" :empty="rows.length === 0" :colspan="6" show-toolbar show-footer :total="totalRecords"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
+        :loading="loading" :empty="rows.length === 0" :colspan="6" numbered show-toolbar show-footer :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         min-width="1040px" search-placeholder="Cari aktivitas atau nama data" loading-text="Memuat activity log..."
         :empty-title="emptyTitle" :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs :model-value="activeTab" :tabs="TABS" @update:model-value="changeTab" />
+          <DataTableTabs :model-value="activeTab" :tabs="TABS" @update:model-value="changeTab" />
         </template>
 
         <template #filters>
@@ -51,7 +51,7 @@
               </TomSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -61,22 +61,19 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
-          <DataListSortTh sort-key="created_at" label="Waktu" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="created_at" label="Waktu" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-40" @sort="changeSort" />
           <Table.Th class="w-56">Pelaku</Table.Th>
-          <DataListSortTh sort-key="event" label="Aktivitas" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="event" label="Aktivitas" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <Table.Th>Data</Table.Th>
           <Table.Th class="w-28 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in rows" :key="row.id" class="hover:bg-slate-50 transition cursor-pointer"
+          <Table.Tr v-for="(row, idx) in rows" :key="row.id" class="hover:bg-subtle transition cursor-pointer"
             @click="openDetail(row)">
-            <Table.Td class="text-center num-sm">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div class="whitespace-nowrap">{{ formatDateShort(row.created_at) }}</div>
@@ -106,7 +103,16 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id" :title="row.description" :subtitle="actorName(row)"
+            :fields="activityFields(row)">
+            <template #actions>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openDetail(row) }" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <ActivityLogDetailDialog :open="isDetailOpen" :log-id="selectedLogId" @close="isDetailOpen = false" />
     </div>
@@ -124,15 +130,17 @@ import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeInline from '@/components/SystemDesign/Form/DateRangeInline.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 
-import { useDataListSort } from '@/composables/useDataListSort'
+import { useDataTableSort } from '@/composables/useDataTableSort'
 
 import { formatDateShort } from '@/utils/format'
 import { actionErrorMessage } from '@/utils/http-error-route'
@@ -146,7 +154,7 @@ type ActivityLogSortKey = 'created_at' | 'event'
 
 const { error: notifyError } = useNotification()
 const activityLogApi = createResourceApi('/activity-logs')
-const sort = useDataListSort<ActivityLogSortKey>()
+const sort = useDataTableSort<ActivityLogSortKey>()
 
 const TABS: { value: ActivityLogTab; label: string }[] = [
   { value: 'all', label: 'Semua' },
@@ -308,6 +316,21 @@ function actorName(row: ActivityLogItem): string {
   if (row.causer) return row.causer.name
 
   return row.event === 'auth.login_failed' ? 'Tidak dikenal' : 'System'
+}
+
+function activityFields(row: ActivityLogItem): DataCardField[] {
+  const fields: DataCardField[] = [
+    { label: 'Waktu', value: `${formatDateShort(row.created_at)} ${formatTime(row.created_at)}` },
+    { label: 'Peran', value: row.role?.name ?? '-' },
+    { label: 'Data', value: row.subject?.label || '-', wide: true },
+    { label: 'Jenis data', value: row.subject?.type_label ?? '-' },
+  ]
+
+  if (row.impersonator) {
+    fields.push({ label: 'Diimpersonasi oleh', value: row.impersonator.name, wide: true })
+  }
+
+  return fields
 }
 
 function formatTime(value: string): string {

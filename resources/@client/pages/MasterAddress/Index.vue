@@ -6,7 +6,7 @@
       </PageHeader>
 
       <CardSection title="Jelajahi Wilayah" description="Klik baris untuk melihat data di bawahnya.">
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+        <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
           :min-width="`${(ancestors.length + 1) * 200 + 128}px`"
           :empty="paginatedRows.length === 0 && currentLevel === 'province'" :colspan="ancestors.length + 2"
           :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
@@ -39,7 +39,7 @@
             </Table.Tr>
 
             <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id"
-              :class="[currentLevel !== 'village' ? 'cursor-pointer transition hover:bg-slate-50' : '', item.id === pendingRowId ? '[&>td]:!bg-primary/10' : '']"
+              :class="[currentLevel !== 'village' ? 'cursor-pointer transition hover:bg-subtle' : '', item.id === pendingRowId ? '[&>td]:!bg-primary/10' : '']"
               @click="handleRowClick(item)">
               <template v-if="idx === 0">
                 <Table.Td v-for="ancestor in ancestors" :key="ancestor.level" :rowspan="bodyRowspan"
@@ -56,16 +56,47 @@
               <Table.Td :class="{ 'column-enter': columnEntering }">
                 {{ item.name }}
               </Table.Td>
-              <Table.Td v-if="currentLevel === 'village'" class="text-slate-600"
+              <Table.Td v-if="currentLevel === 'village'" class="text-ink-secondary"
                 :class="{ 'column-enter': columnEntering }">
                 {{ item.postal_code || '-' }}
               </Table.Td>
               <Table.Td v-else class="text-center">
-                <Lucide icon="ChevronRight" class="inline h-4 w-4 text-slate-400" />
+                <Lucide icon="ChevronRight" class="inline h-4 w-4 text-ink-tertiary" />
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+
+          <template #cards>
+            <div v-if="ancestors.length" class="col-span-full flex flex-wrap gap-2">
+              <button v-for="ancestor in ancestors" :key="ancestor.level" type="button"
+                class="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-primary-border bg-primary-subtle px-3 py-1 text-left text-caption text-primary-text"
+                :title="`Kembali ke daftar ${levelLabels[ancestor.level].title}`"
+                :aria-label="`Kembali ke daftar ${levelLabels[ancestor.level].title}`" @click="ancestor.back">
+                <span class="min-w-0 break-words">{{ levelLabels[ancestor.level].title }}: {{ ancestor.name }}</span>
+                <Lucide icon="X" class="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
+
+            <div v-if="paginatedRows.length === 0" class="col-span-full px-4 py-10 text-center text-body">
+              {{ levelLabels[currentLevel].empty }}
+            </div>
+
+            <template v-for="item in paginatedRows" :key="item.id">
+              <button v-if="currentLevel !== 'village'" type="button"
+                class="block w-full min-w-0 text-left transition"
+                :class="item.id === pendingRowId ? '[&>article]:bg-primary-subtle' : '[&>article]:hover:bg-subtle'"
+                @click="handleRowClick(item)">
+                <DataCard :title="item.name">
+                  <template #status>
+                    <Lucide icon="ChevronRight" class="h-4 w-4 text-ink-tertiary" />
+                  </template>
+                </DataCard>
+              </button>
+
+              <DataCard v-else :title="item.name" :fields="[{ label: 'Kode Pos', value: item.postal_code || '-' }]" />
+            </template>
+          </template>
+        </DataTable>
       </CardSection>
     </div>
   </div>
@@ -77,7 +108,8 @@ import { debounce } from 'lodash'
 
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 

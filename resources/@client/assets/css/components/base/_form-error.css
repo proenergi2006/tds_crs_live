@@ -22,7 +22,7 @@
 
   .input-error-text {
     margin-top: theme("spacing.1");
-    font-size: 0.75rem;
+    font-size: theme("fontSize.xs");
     line-height: 1rem;
     color: rgb(var(--color-danger));
   }

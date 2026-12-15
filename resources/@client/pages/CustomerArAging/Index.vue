@@ -6,12 +6,11 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="4" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
-        min-width="1400px" :colspan="10" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="rows.length === 0"
+        min-width="1400px" numbered :colspan="10" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari nama atau kode customer..."
         loading-text="Memuat data AR aging..." empty-description="Belum ada data customer." @page-change="goToPage">
         <template #head-group>
-          <Table.Th rowspan="2" class="w-16 text-center align-middle">No</Table.Th>
           <Table.Th rowspan="2" class="align-middle">Customer</Table.Th>
           <Table.Th rowspan="2" class="w-36 text-right align-middle">Total AR</Table.Th>
           <Table.Th colspan="5" class="w-[640px] text-center">Umur Piutang</Table.Th>
@@ -29,9 +28,7 @@
 
         <template #body>
           <Table.Tr v-for="(row, idx) in rows" :key="row.id_customer" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div v-if="row.customer_code" class="text-caption font-mono text-slate-500">{{ row.customer_code }}</div>
@@ -59,7 +56,28 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id_customer" :title="row.company_name || '-'"
+            :subtitle="row.customer_code || undefined" :fields="cardFields(row)">
+            <div class="flex flex-col gap-2">
+              <span class="text-overline">Umur Piutang</span>
+              <dl class="gap-x-4 gap-y-2 grid grid-cols-2">
+                <div v-for="bucket in AR_BUCKETS" :key="bucket.key" class="min-w-0">
+                  <dt class="text-caption">{{ bucket.label }}</dt>
+                  <dd class="text-body tabular-nums break-words" :class="Number(row[bucket.key]) ? bucket.tone : ''">
+                    {{ Number(row[bucket.key]) ? formatCurrency(row[bucket.key]) : '–' }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEditModal(row) }" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <FormModal :open="editModal.open.value" :title="`Edit AR Aging — ${editModal.row.value?.company_name ?? ''}`"
         :loading="editModal.submitting.value" :error="editModal.error.value" size="lg" submit-text="Simpan"
@@ -84,7 +102,9 @@ import { debounce } from 'lodash'
 import axios from 'axios'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { ratioSegments, type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
@@ -214,6 +234,14 @@ async function fetchData(page = 1, withSummary = false): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+function cardFields(row: ArAgingRow): DataCardField[] {
+  return [
+    { label: 'Total AR', value: formatCurrency(row.total_ar), wide: true },
+    { label: 'Diubah oleh', value: row.updated_by?.name ?? '-' },
+    { label: 'Terakhir diubah', value: formatDateTime(row.updated_at) ?? '-' },
+  ]
 }
 
 function goToPage(page: number): void {

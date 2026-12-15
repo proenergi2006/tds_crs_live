@@ -7,9 +7,7 @@ type NotificationOptions = {
     variant?: "primary" | "secondary";
     onClick: () => void;
   };
-  /** Daftar baris detail (mis. daftar error validasi) — dirender sebagai list. */
   items?: string[];
-  /** Toast tidak auto-dismiss; harus ditutup manual lewat tombol close. */
   sticky?: boolean;
 };
 

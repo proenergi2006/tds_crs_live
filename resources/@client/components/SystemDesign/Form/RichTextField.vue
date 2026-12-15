@@ -7,7 +7,7 @@ import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vu
 const QuillEditor = defineAsyncComponent({
   loader: () => import('@/components/Base/Quill/QuillEditor.vue'),
   loadingComponent: {
-    render: () => h('div', { class: 'h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50' }),
+    render: () => h('div', { class: 'h-40 animate-pulse rounded-lg border border-line bg-subtle' }),
   },
   delay: 0,
 })

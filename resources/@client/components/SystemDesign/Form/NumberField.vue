@@ -4,9 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { FormInput, FormLabel } from '@/components/Base/Form'
 import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
 
-// format="currency": bilangan bulat, prefix "Rp", nilai dari API seperti "1000.00" dibaca 1000.
-// nullable: isian kosong tetap kosong (emit null) dan 0 tetap tampil "0".
-// Tanpa nullable, kosong dianggap 0 dan 0 ditampilkan kosong.
 const props = withDefaults(
   defineProps<{
     modelValue: number | string | null;
@@ -43,8 +40,7 @@ const props = withDefaults(
   },
 )
 
-// Tipe emit tetap number agar handler di banyak halaman tidak berubah. Pada mode nullable,
-// nilai kosong dikirim sebagai null; pemanggil nullable mendeklarasikan modelValue number | null.
+// tipe emit sengaja tetap number biar handler lama gak pecah, nullable ngirim null lewat cast
 const emit = defineEmits<{
   (e: 'update:modelValue', value: number): void;
 }>()

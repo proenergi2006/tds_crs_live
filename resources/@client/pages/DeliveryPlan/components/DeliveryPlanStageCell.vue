@@ -2,8 +2,8 @@
   <div role="group" :aria-label="ariaLabel">
     <div class="flex items-baseline gap-1.5 whitespace-nowrap">
       <span class="text-body-strong">{{ statusLabel }}</span>
-      <span v-if="isProcurementTurn" class="text-caption text-indigo-600">· Procurement</span>
-      <span v-if="rejected" class="text-caption !text-rose-600">· Ditolak Procurement</span>
+      <span v-if="isProcurementTurn" class="text-caption text-info-text">· Procurement</span>
+      <span v-if="rejected" class="text-caption !text-danger-text">· Ditolak Procurement</span>
     </div>
 
     <div class="gap-[3px] grid grid-cols-4 my-1.5">
@@ -11,7 +11,7 @@
         :style="{ background: segment.background }" :title="segment.title"></span>
     </div>
 
-    <div class="text-slate-500 truncate text-caption" :title="caption || undefined">
+    <div class="text-ink-tertiary truncate text-caption" :title="caption || undefined">
       <button v-if="isTransportLink" type="button" class="text-primary hover:underline" @click="emit('open-po')">
         {{ caption }} ›
       </button>
@@ -51,10 +51,10 @@ const ACTIVE_INDEX: Partial<Record<DeliveryPlanStatus, number>> = {
   waiting_allocation: 1,
   waiting_transport: 2,
 };
-const COLOR_DONE = "#10b981";
-const COLOR_TODO = "#e2e8f0";
-const COLOR_LOGISTICS = "#fbbf24";
-const COLOR_PROCUREMENT = "#818cf8";
+const COLOR_DONE = "rgb(var(--color-success))";
+const COLOR_TODO = "rgb(var(--c-line))";
+const COLOR_LOGISTICS = "rgb(var(--color-warning))";
+const COLOR_PROCUREMENT = "rgb(var(--color-info))";
 
 const isProcurementTurn = computed<boolean>(() => props.turn === "procurement");
 const currentColor = computed<string>(() => (isProcurementTurn.value ? COLOR_PROCUREMENT : COLOR_LOGISTICS));

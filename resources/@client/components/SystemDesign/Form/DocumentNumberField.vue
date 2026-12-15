@@ -2,7 +2,7 @@
   <div>
     <FormLabel>{{ label }}</FormLabel>
     <FormInput :model-value="displayValue" type="text" readonly class="num-md font-mono cursor-default" />
-    <small v-if="hint" class="block mt-1 text-slate-500 text-caption">{{ hint }}</small>
+    <small v-if="hint" class="block mt-1 text-ink-tertiary text-caption">{{ hint }}</small>
   </div>
 </template>
 

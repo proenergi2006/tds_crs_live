@@ -1,5 +1,5 @@
 <template>
-  <Badge class="whitespace-nowrap" :variant="poTransporterStatusBadgeVariant(status)">{{ label }}</Badge>
+  <Badge size="sm" class="whitespace-nowrap" :variant="poTransporterStatusBadgeVariant(status)">{{ label }}</Badge>
 </template>
 
 <script setup lang="ts">

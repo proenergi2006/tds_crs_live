@@ -4,7 +4,7 @@
       <PageHeader title="Verifikasi Customer" description="Tinjau data customer dan putuskan approve atau reject."
         variant="plain">
         <template #action>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap justify-end items-center gap-2">
             <Button v-if="canDownloadDocument" variant="outline-primary" @click="downloadModalOpen = true">
               <Lucide icon="Download" class="mr-2 w-4 h-4" />
               Download
@@ -17,28 +17,28 @@
         </template>
       </PageHeader>
 
-      <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-slate-500">
+      <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-ink-secondary">
         <Lucide icon="Loader2" class="w-6 h-6 animate-spin" />
         <span class="text-body">Memuat data verifikasi...</span>
       </div>
 
       <div v-else-if="bootstrapError"
-        class="bg-rose-50 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700 whitespace-pre-line">
+        class="bg-danger-subtle px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text whitespace-pre-line">
         {{ bootstrapError }}
       </div>
 
       <Tab.Group v-else-if="detail !== null" :default-index="2">
         <CustomerIdentityCard :title="detail.customer.company_name || '-'" :subtitle="detail.customer.parent_company">
           <template #meta>
-            <div class="border-slate-100 border-t px-7 py-4">
+            <div class="border-line border-t px-7 py-4">
               <Stepper :steps="verificationSteps" direction="horizontal" />
             </div>
           </template>
 
           <template #notice>
-            <div v-if="detail.status === 'rejected'" class="bg-rose-50 px-5 py-3 border-rose-200 border-t">
-              <div class="text-form-label !text-rose-700">Alasan Penolakan</div>
-              <div class="text-body !text-rose-700 whitespace-pre-line">{{ detail.reject_note || '-' }}</div>
+            <div v-if="detail.status === 'rejected'" class="bg-danger-subtle px-5 py-3 border-danger-border border-t">
+              <div class="text-form-label !text-danger-text">Alasan Penolakan</div>
+              <div class="text-body !text-danger-text whitespace-pre-line">{{ detail.reject_note || '-' }}</div>
             </div>
           </template>
 
@@ -47,7 +47,7 @@
               <Tab v-for="t in TAB_ITEMS" :key="t.label" :full-width="false" v-slot="{ selected }">
                 <Tab.Button class="flex items-center gap-2 px-4 py-3 text-body whitespace-nowrap" :class="selected
                   ? 'text-primary border-b-primary font-medium'
-                  : 'text-slate-500 border-b-transparent hover:text-slate-700 hover:border-b-slate-300'">
+                  : 'text-ink-secondary border-b-transparent hover:text-ink hover:border-b-line-strong'">
                   <span>{{ t.label }}</span>
                 </Tab.Button>
               </Tab>
@@ -141,32 +141,32 @@
 
           <Tab.Panel>
             <CardSection title="Penawaran">
-              <div v-if="quotationsLoading" class="flex justify-center items-center gap-3 min-h-[100px] text-slate-500">
+              <div v-if="quotationsLoading" class="flex justify-center items-center gap-3 min-h-[100px] text-ink-secondary">
                 <Lucide icon="Loader2" class="w-5 h-5 animate-spin" />
                 <span class="text-body">Memuat Penawaran...</span>
               </div>
 
               <div v-else-if="quotationsError"
-                class="bg-rose-50 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+                class="bg-danger-subtle px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text">
                 {{ quotationsError }}
               </div>
 
               <div v-else-if="quotations.length === 0"
-                class="flex flex-col items-center gap-2 bg-slate-50 px-6 py-10 border border-slate-300 border-dashed rounded-lg text-center">
-                <Lucide icon="Inbox" class="w-6 h-6 text-slate-400" />
+                class="flex flex-col items-center gap-2 bg-subtle px-6 py-10 border border-line-strong border-dashed rounded-lg text-center">
+                <Lucide icon="Inbox" class="w-6 h-6 text-ink-tertiary" />
                 <div class="text-body">Belum ada Penawaran tercatat.</div>
               </div>
 
-              <div v-else class="overflow-x-auto">
+              <div v-else class="relative overflow-x-auto">
                 <Table bordered sm class="text-body">
-                  <Table.Thead class="bg-slate-50">
+                  <Table.Thead class="bg-subtle">
                     <Table.Th class="text-form-label">Nomor Penawaran</Table.Th>
                     <Table.Th class="text-form-label">Masa Berlaku</Table.Th>
                     <Table.Th class="text-form-label text-right">Volume</Table.Th>
                     <Table.Th class="text-form-label text-right">DPP</Table.Th>
                     <Table.Th class="text-form-label text-right">Total Transport</Table.Th>
                   </Table.Thead>
-                  <Table.Tbody class="bg-white">
+                  <Table.Tbody class="bg-surface">
                     <Table.Tr v-for="p in quotations" :key="p.id">
                       <Table.Td class="text-body-strong font-mono">{{ p.nomor_penawaran || '-' }}</Table.Td>
                       <Table.Td>{{ formatDate(p.masa_berlaku) }} &ndash; {{ formatDate(p.sampai_dengan) }}</Table.Td>

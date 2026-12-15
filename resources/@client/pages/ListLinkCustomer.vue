@@ -1,31 +1,30 @@
-<!-- src/views/LinkCustomers/ListLinkCustomer.vue -->
 <template>
-    <div class="p-6">
-      <div class="flex items-center mb-4">
-        <h2 class="text-lg font-medium">List Link Customer</h2>
-  
+    <div class="page-content-wrapper">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <h2 class="text-screen-title">List Link Customer</h2>
+
         <div class="ml-auto flex items-center gap-2">
-          <span class="text-slate-500">Show</span>
+          <span class="text-body">Show</span>
           <FormSelect v-model="perPage" class="w-24 !box">
             <option :value="10">10</option>
             <option :value="25">25</option>
             <option :value="50">50</option>
           </FormSelect>
-          <span class="text-slate-500">Data</span>
+          <span class="text-body">Data</span>
         </div>
       </div>
-  
+
       <div class="flex items-center mb-3">
-        <FormInput v-model="search" placeholder="Keywords..." class="w-72 !box pr-10">
+        <FormInput v-model="search" placeholder="Keywords..." class="w-full sm:w-72 !box pr-10">
           <template #icon><Lucide icon="Search" /></template>
         </FormInput>
       </div>
-  
-      <div class="overflow-x-auto bg-white rounded-lg shadow">
-        <table class="min-w-full divide-y divide-slate-200">
-          <thead class="bg-slate-50">
+
+      <div class="relative overflow-x-auto bg-surface rounded-lg shadow-sm border border-line">
+        <table class="min-w-[880px] w-full divide-y divide-line">
+          <thead class="bg-subtle text-form-label">
             <tr>
-              <th class="px-4 py-2 text-left w-16">No</th>
+              <th class="sticky left-0 z-sticky bg-subtle px-4 py-2 text-left w-16">No</th>
               <th class="px-4 py-2 text-left">Customer</th>
               <th class="px-4 py-2 text-left">Cabang Invoice</th>
               <th class="px-4 py-2 text-left">Alamat</th>
@@ -35,15 +34,15 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(c, i) in rows" :key="c.id_customer" class="border-b hover:bg-slate-50">
-              <td class="px-4 py-3">{{ (currentPage-1)*perPage + i + 1 }}</td>
+            <tr v-for="(c, i) in rows" :key="c.id_customer" class="border-b border-line hover:bg-subtle">
+              <td class="sticky left-0 z-sticky bg-surface px-4 py-3">{{ (currentPage-1)*perPage + i + 1 }}</td>
               <td class="px-4 py-3">
-                <div class="text-slate-400">-------</div>
-                <div class="font-medium">{{ c.nama_perusahaan || '-' }}</div>
+                <div class="text-ink-tertiary">-------</div>
+                <div class="text-body-strong break-words">{{ c.nama_perusahaan || '-' }}</div>
               </td>
-              <td class="px-4 py-3">{{ c.cabang?.nama_cabang || '-' }}</td>
-              <td class="px-4 py-3 whitespace-pre-wrap">{{ c.alamat_perusahaan || '-' }}</td>
-              <td class="px-4 py-3">{{ c.email || '-' }}</td>
+              <td class="px-4 py-3 break-words">{{ c.cabang?.nama_cabang || '-' }}</td>
+              <td class="px-4 py-3 whitespace-pre-wrap break-words">{{ c.alamat_perusahaan || '-' }}</td>
+              <td class="px-4 py-3 break-words">{{ c.email || '-' }}</td>
               <td class="px-4 py-3">
                 <div>Telp : {{ c.telepon || '-' }}</div>
                 <div>Fax  : {{ c.fax || '-' }}</div>
@@ -62,12 +61,12 @@
               </td>
             </tr>
             <tr v-if="rows.length === 0">
-              <td colspan="7" class="px-4 py-6 text-center text-slate-500">Tidak ada data</td>
+              <td colspan="7" class="px-4 py-6 text-center text-body">Tidak ada data</td>
             </tr>
           </tbody>
         </table>
       </div>
-  
+
       <div class="flex justify-center mt-4">
         <Pagination>
           <Pagination.Link :disabled="currentPage===1" @click="fetchData(currentPage-1)">
@@ -86,13 +85,13 @@
       </div>
     </div>
   </template>
-  
+
   <script setup lang="ts">
   import { ref, onMounted, watch } from 'vue'
   import axios from 'axios'
   import { debounce } from 'lodash'
   import Swal from 'sweetalert2'
-  
+
   import Button from '@/components/Base/Button'
   import { FormInput, FormSelect } from '@/components/Base/Form'
   import Pagination from '@/components/Base/Pagination'
@@ -100,14 +99,14 @@
   import { copyToClipboard } from '@/utils/clipboard'
   import { useRouter } from 'vue-router'
 const router = useRouter()
-  
+
   const rows = ref<any[]>([])
   const search = ref('')
   const perPage = ref(25)
   const currentPage = ref(1)
   const totalPages = ref(1)
   const busyId = ref<number | null>(null)
-  
+
   async function fetchData(page = 1) {
     const { data } = await axios.get('/api/link-customers', {
       params: { page, per_page: perPage.value, search: search.value || undefined }
@@ -116,7 +115,7 @@ const router = useRouter()
     currentPage.value = data.current_page
     totalPages.value = data.last_page
   }
-  
+
   async function getLink(row: any) {
   try {
     busyId.value = row.id_customer
@@ -127,9 +126,9 @@ const router = useRouter()
       title: data.already_exists ? 'Token sudah ada' : 'Token dibuat',
       html: `
         <div class="text-left">
-          <div class="text-slate-500 text-xs mb-1">Token</div>
+          <div class="text-ink-tertiary text-xs mb-1">Token</div>
           <div class="font-mono break-all mb-3"><b>${data.verification.token_verification}</b></div>
-         
+
         </div>
       `,
       showCancelButton: true,
@@ -146,7 +145,7 @@ const router = useRouter()
         await Swal.fire({
           icon: 'warning',
           title: 'Gagal menyalin otomatis',
-          html: `<div class="text-left"><div class="text-slate-500 text-xs mb-1">Salin link ini secara manual</div><div class="font-mono break-all"><b>${link}</b></div></div>`,
+          html: `<div class="text-left"><div class="text-ink-tertiary text-xs mb-1">Salin link ini secara manual</div><div class="font-mono break-all"><b>${link}</b></div></div>`,
         })
       }
     }
@@ -156,13 +155,8 @@ const router = useRouter()
     busyId.value = null
   }
 }
-  
+
   onMounted(() => fetchData())
   watch(search, debounce(() => fetchData(1), 300))
   watch(perPage, () => fetchData(1))
   </script>
-  
-  <style scoped>
-  /* opsional styling kecil */
-  </style>
-  

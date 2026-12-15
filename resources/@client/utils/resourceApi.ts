@@ -1,9 +1,11 @@
 import axios from "axios";
 import { installAuthInterceptor } from "./httpAuthInterceptor";
+import { installRevealGate } from "./revealGate";
 
 export const http = axios.create({ baseURL: "/api", headers: { Accept: "application/json" } });
 
 installAuthInterceptor(http);
+installRevealGate(http);
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem("access_token");

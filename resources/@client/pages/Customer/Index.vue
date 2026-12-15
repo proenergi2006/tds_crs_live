@@ -10,27 +10,24 @@
         </template>
       </PageHeader>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1150px"
-        :empty="customers.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1150px"
+        :empty="customers.length === 0" numbered :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" search-placeholder="Cari nama perusahaan atau email..."
         loading-text="Memuat data customer..." empty-description="Belum ada customer yang ditambahkan."
         @page-change="goToPage">
         <template #head>
-          <Table.Th class="w-14 text-center">No</Table.Th>
           <Table.Th class="w-64">Nama Customer</Table.Th>
           <Table.Th>Alamat</Table.Th>
           <Table.Th class="w-80">Kelengkapan</Table.Th>
           <Table.Th class="w-48">Dipakai di</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
           <Table.Tr v-for="(row, idx) in customers" :key="row.id_customer" class="group hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+            <DataTableNumberCell :index="idx" />
             <Table.Td>
-              <div class="text-body-medium">
+              <div class="text-body-strong">
                 <span class="line-clamp-2" :title="row.company_name || '-'">{{ row.company_name || '-'
                 }}</span>
               </div>
@@ -46,13 +43,33 @@
             <Table.Td>
               <UsageSummary :quotations="row.quotation_count ?? 0" :po-customers="row.po_customer_count ?? 0" />
             </Table.Td>
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface text-center">
               <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openReview(row.id_customer) }"
                 :actions="buildCustomerRowActions(row, { remove: (record) => confirmDelete(record.id_customer) })" />
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in customers" :key="row.id_customer" :title="row.company_name || '-'"
+            :fields="cardFields(row)">
+            <div class="flex flex-col gap-1">
+              <span class="text-caption">Kelengkapan</span>
+              <CompletenessBar :status="row.tab_status" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-caption">Dipakai di</span>
+              <UsageSummary :quotations="row.quotation_count ?? 0" :po-customers="row.po_customer_count ?? 0" />
+            </div>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openReview(row.id_customer) }"
+                :actions="buildCustomerRowActions(row, { remove: (record) => confirmDelete(record.id_customer) })" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <CustomerCreateModal :open="createModalOpen" @close="createModalOpen = false" @saved="handleCreated" />
 
@@ -70,7 +87,9 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
@@ -125,6 +144,10 @@ async function fetchData(page = currentPage.value) {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: any): DataCardField[] {
+  return [{ label: 'Alamat', value: getFullAddress(row), wide: true }]
 }
 
 function goToPage(page: number) {

@@ -1,14 +1,18 @@
 <template>
   <CardSection title="Goods Receipt">
     <template v-if="canRecord" #action>
-      <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-1.5"
-        @click="emit('record')">
+      <Button
+        type="button"
+        variant="outline-secondary"
+        class="inline-flex items-center gap-1.5"
+        @click="emit('record')"
+      >
         <Lucide icon="Plus" class="w-4 h-4" />
         Catat GR
       </Button>
     </template>
 
-    <div v-if="loading" class="flex justify-center items-center gap-3 py-6 text-slate-500">
+    <div v-if="loading" class="flex justify-center items-center gap-3 py-6 text-ink-tertiary">
       <Lucide icon="Loader2" class="w-5 h-5 animate-spin" />
       <span class="text-body">Memuat Goods Receipt...</span>
     </div>
@@ -25,8 +29,10 @@
 
       <tr v-for="receipt in receipts" :key="receipt.id" :class="receipt.status === 'cancelled' ? 'opacity-60' : ''">
         <td>
-          <RouterLink :to="{ name: 'goods-receipts.show', params: { id: receipt.id } }"
-            class="text-body-strong font-mono text-primary hover:underline">
+          <RouterLink
+            :to="{ name: 'goods-receipts.show', params: { id: receipt.id } }"
+            class="text-body-strong font-mono text-primary hover:underline"
+          >
             {{ receipt.number }}
           </RouterLink>
         </td>
@@ -47,49 +53,44 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import axios from 'axios'
+import { onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
+import axios from "axios";
 
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import { formatDate } from '@/utils/format'
-import { actionErrorMessage } from '@/utils/http-error-route'
-import type { ApiPaginatedResponse, GoodsReceiptIndexRow } from '@/types'
+import Button from "@/components/Base/Button";
+import Lucide from "@/components/Base/Lucide";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import { formatDate } from "@/utils/format";
+import { actionErrorMessage } from "@/utils/http-error-route";
+import type { ApiPaginatedResponse, GoodsReceiptIndexRow } from "@/types";
 
-const props = defineProps<{
-  poSupplierId: number
-  canRecord: boolean
-}>()
+const props = defineProps<{ poSupplierId: number; canRecord: boolean }>();
 
-const emit = defineEmits<{
-  (e: 'record'): void
-}>()
+const emit = defineEmits<{ (e: "record"): void }>();
 
-const { error: notifyError } = useNotification()
+const { error: notifyError } = useNotification();
 
-const receipts = ref<GoodsReceiptIndexRow[]>([])
-const loading = ref(true)
+const receipts = ref<GoodsReceiptIndexRow[]>([]);
+const loading = ref(true);
 
-onMounted(fetchReceipts)
+onMounted(fetchReceipts);
 
 async function fetchReceipts(): Promise<void> {
-  loading.value = true
+  loading.value = true;
   try {
-    const { data } = await axios.get<ApiPaginatedResponse<GoodsReceiptIndexRow>>('/api/goods-receipts', {
+    const { data } = await axios.get<ApiPaginatedResponse<GoodsReceiptIndexRow>>("/api/goods-receipts", {
       params: { po_supplier_id: props.poSupplierId, include_cancelled: 1, per_page: 100 },
-    })
-    receipts.value = data.data ?? []
+    });
+    receipts.value = data.data ?? [];
   } catch (e: unknown) {
-    notifyError('Gagal', actionErrorMessage(e, 'Gagal memuat daftar Goods Receipt.'))
+    notifyError("Gagal", actionErrorMessage(e, "Gagal memuat daftar Goods Receipt."));
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
-defineExpose({ fetchReceipts })
+defineExpose({ fetchReceipts });
 </script>

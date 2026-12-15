@@ -37,7 +37,7 @@ function clear() {
 
     <div class="relative">
       <Lucide icon="Search"
-        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-tertiary" />
 
       <FormInput
         :model-value="modelValue"
@@ -52,7 +52,7 @@ function clear() {
       <button
         v-if="clearable && modelValue"
         type="button"
-        class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+        class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-tertiary transition hover:bg-muted hover:text-ink-secondary"
         title="Bersihkan"
         @click="clear"
       >

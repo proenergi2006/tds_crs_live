@@ -4,12 +4,14 @@ export default {
 };
 
 type Size = "sm" | "md" | "lg" | "xl";
+type Position = "top" | "center";
 
 export interface DialogProps
   extends /* @vue-ignore */ ExtractProps<typeof HeadlessDialog> {
   size?: Size;
   open: boolean;
   staticBackdrop?: boolean;
+  position?: Position;
 }
 </script>
 
@@ -17,22 +19,25 @@ export interface DialogProps
 import _ from "lodash";
 import { twMerge } from "@/utils/tw-merge";
 import { Dialog as HeadlessDialog, TransitionRoot } from "@headlessui/vue";
-import { provide, useAttrs, computed, ref, type Ref } from "vue";
+import { provide, useAttrs, computed, ref, type ComputedRef, type Ref } from "vue";
 
 export type ProvideDialog = {
   open: boolean;
   zoom: Ref<boolean>;
   size?: Size;
+  position: ComputedRef<Position>;
 };
 
 const props = withDefaults(defineProps<DialogProps>(), {
   as: "div",
   open: false,
   size: "md",
+  position: "top",
 });
 
 const { as, onClose, staticBackdrop, size } = props;
 const open = computed(() => props.open);
+const position = computed(() => props.position);
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
@@ -60,6 +65,7 @@ provide<ProvideDialog>("dialog", {
   open: open.value,
   zoom: zoom,
   size: size,
+  position: position,
 });
 </script>
 

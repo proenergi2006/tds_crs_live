@@ -1,11 +1,11 @@
 <template>
   <Dialog :open="open" size="xl" @close="emit('close')">
     <Dialog.Panel class="flex flex-col mt-4 p-0 max-h-[calc(100vh-7rem)] overflow-hidden">
-      <Dialog.Title class="justify-between gap-3 px-5 py-4 border-slate-200 shrink-0">
+      <Dialog.Title class="justify-between gap-3 px-4 py-4 sm:px-5 border-line shrink-0">
         <h2 class="text-section-title">Detail Activity Log</h2>
 
         <button type="button" title="Tutup"
-          class="hover:bg-slate-100 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
+          class="hover:bg-subtle p-1 rounded-lg text-ink-tertiary hover:text-ink-secondary transition"
           @click="emit('close')">
           <Lucide icon="X" class="w-5 h-5" />
         </button>
@@ -45,14 +45,14 @@
               <span class="text-caption">{{ changeView.diff.length }} field</span>
             </template>
 
-            <div v-if="changeView.permissionName !== null" class="px-4 py-2.5 border-slate-200 border-b text-body">
+            <div v-if="changeView.permissionName !== null" class="px-4 py-2.5 border-line border-b text-body">
               Permission: <span class="text-body-strong [overflow-wrap:anywhere]">{{ changeView.permissionName }}</span>
             </div>
 
             <SimpleTable min-width="600px" class="!border-0 !rounded-none">
               <template #head>
                 <tr>
-                  <th class="w-52 text-left">Field</th>
+                  <th class="w-40 text-left sm:w-52">Field</th>
                   <th class="text-left">Sebelum</th>
                   <th class="text-left">Sesudah</th>
                 </tr>
@@ -81,14 +81,14 @@
               </FormCheck>
             </template>
 
-            <div v-if="changeView.permissionName !== null" class="px-4 py-2.5 border-slate-200 border-b text-body">
+            <div v-if="changeView.permissionName !== null" class="px-4 py-2.5 border-line border-b text-body">
               Permission: <span class="text-body-strong [overflow-wrap:anywhere]">{{ changeView.permissionName }}</span>
             </div>
 
             <SimpleTable min-width="600px" class="!border-0 !rounded-none">
               <template #head>
                 <tr>
-                  <th class="w-52 text-left">Field</th>
+                  <th class="w-40 text-left sm:w-52">Field</th>
                   <th class="text-left">Nilai</th>
                 </tr>
               </template>
@@ -103,7 +103,7 @@
           </CardSection>
 
           <CardSection v-if="changeView.lists" title="Perubahan">
-            <div class="gap-4 grid sm:grid-cols-2">
+            <div class="gap-4 grid grid-cols-1 sm:grid-cols-2">
               <div v-for="list in changeView.lists" :key="list.label" class="min-w-0">
                 <div class="text-caption">{{ list.label }} ({{ list.items.length }})</div>
 
@@ -127,7 +127,7 @@
         </template>
       </Dialog.Description>
 
-      <Dialog.Footer class="flex justify-end px-5 py-4 border-slate-200 shrink-0">
+      <Dialog.Footer class="flex justify-end px-4 py-4 sm:px-5 border-line shrink-0">
         <Button type="button" variant="outline-secondary" @click="emit('close')">Tutup</Button>
       </Dialog.Footer>
     </Dialog.Panel>

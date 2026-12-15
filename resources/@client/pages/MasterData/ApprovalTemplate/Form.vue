@@ -1,193 +1,177 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useVuelidate } from '@vuelidate/core'
-import { helpers, maxLength, required } from '@vuelidate/validators'
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useVuelidate } from "@vuelidate/core";
+import { helpers, maxLength, required } from "@vuelidate/validators";
 
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
-import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
-import { FormInput, FormLabel, FormSelect, FormSwitch } from '@/components/Base/Form'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { createResourceApi } from '@/utils/resourceApi'
+import Button from "@/components/Base/Button";
+import Lucide from "@/components/Base/Lucide";
+import FormPage from "@/components/SystemDesign/Form/FormPage.vue";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
+import { FormInput, FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import { createResourceApi } from "@/utils/resourceApi";
 
-type StepRow = {
-  step_order: number
-  step_name: string
-  id_role: number | string
-}
+type StepRow = { step_order: number; step_name: string; id_role: number | string };
 
-type RoleOption = {
-  id: number
-  name: string
-}
+type RoleOption = { id: number; name: string };
 
-const route = useRoute()
-const router = useRouter()
-const { success, error: notifyError } = useNotification()
-const approvalTemplateApi = createResourceApi('/approval-templates')
-const roleApi = createResourceApi('/roles')
+const route = useRoute();
+const router = useRouter();
+const { success, error: notifyError } = useNotification();
+const approvalTemplateApi = createResourceApi("/approval-templates");
+const roleApi = createResourceApi("/roles");
 
-const templateId = computed(() => Number(route.params.id || 0))
-const mode = computed<'create' | 'edit'>(() => templateId.value ? 'edit' : 'create')
+const templateId = computed(() => Number(route.params.id || 0));
+const mode = computed<"create" | "edit">(() => (templateId.value ? "edit" : "create"));
 
-const loading = ref(false)
-const pageLoading = ref(false)
-const formError = ref<string | null>(null)
+const loading = ref(false);
+const pageLoading = ref(false);
+const formError = ref<string | null>(null);
 
-const roles = ref<RoleOption[]>([])
+const roles = ref<RoleOption[]>([]);
 
-const form = reactive({
-  code: '',
-  name: '',
-  is_active: true,
-})
+const form = reactive({ code: "", name: "", is_active: true });
 
-const serverErrors = reactive({
-  code: '',
-  name: '',
-})
+const serverErrors = reactive({ code: "", name: "" });
 
-const rows = ref<StepRow[]>([])
+const rows = ref<StepRow[]>([]);
 
-const pageTitle = computed(() => mode.value === 'create' ? 'Tambah Approval Template' : 'Edit Approval Template')
+const pageTitle = computed(() => (mode.value === "create" ? "Tambah Approval Template" : "Edit Approval Template"));
 const pageDescription = computed(() =>
-  mode.value === 'create'
-    ? 'Buat template approval baru beserta urutan step dan role penanggung jawabnya.'
-    : 'Perbarui template approval, urutan step, dan role penanggung jawab tiap step.',
-)
-const submitText = computed(() => mode.value === 'create' ? 'Simpan Template' : 'Simpan Perubahan')
+  mode.value === "create"
+    ? "Buat template approval baru beserta urutan step dan role penanggung jawabnya."
+    : "Perbarui template approval, urutan step, dan role penanggung jawab tiap step.",
+);
+const submitText = computed(() => (mode.value === "create" ? "Simpan Template" : "Simpan Perubahan"));
 
 const rules = {
   code: {
-    required: helpers.withMessage('Kode template wajib diisi', required),
-    maxLength: helpers.withMessage('Kode maksimal 100 karakter', maxLength(100)),
+    required: helpers.withMessage("Kode template wajib diisi", required),
+    maxLength: helpers.withMessage("Kode maksimal 100 karakter", maxLength(100)),
   },
-  name: {
-    required: helpers.withMessage('Nama template wajib diisi', required),
-  },
-}
+  name: { required: helpers.withMessage("Nama template wajib diisi", required) },
+};
 
-const v$ = useVuelidate(rules, form)
+const v$ = useVuelidate(rules, form);
 
 onMounted(async () => {
-  await initForm()
-})
+  await initForm();
+});
 
 async function initForm() {
-  pageLoading.value = true
+  pageLoading.value = true;
 
   try {
-    await fetchRoles()
+    await fetchRoles();
 
-    if (mode.value === 'edit') {
-      await fetchTemplate()
+    if (mode.value === "edit") {
+      await fetchTemplate();
     }
   } finally {
-    pageLoading.value = false
+    pageLoading.value = false;
   }
 }
 
 async function fetchRoles() {
   try {
-    const { data } = await roleApi.getAll({ as_list: true })
-    roles.value = Array.isArray(data) ? data : (data.data ?? [])
+    const { data } = await roleApi.getAll({ as_list: true });
+    roles.value = Array.isArray(data) ? data : (data.data ?? []);
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat data role')
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memuat data role");
   }
 }
 
 async function fetchTemplate() {
   try {
-    const { data } = await approvalTemplateApi.getById(templateId.value)
+    const { data } = await approvalTemplateApi.getById(templateId.value);
 
-    form.code = data.code || ''
-    form.name = data.name || ''
-    form.is_active = !!data.is_active
+    form.code = data.code || "";
+    form.name = data.name || "";
+    form.is_active = !!data.is_active;
 
     rows.value = (data.steps ?? []).map((step: any) => ({
       step_order: step.step_order,
-      step_name: step.step_name || '',
-      id_role: step.id_role ?? '',
-    }))
+      step_name: step.step_name || "",
+      id_role: step.id_role ?? "",
+    }));
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat data approval template')
-    router.push({ name: 'approval-templates' })
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memuat data approval template");
+    router.push({ name: "approval-templates" });
   }
 }
 
 // step_order slot tetap, gak pernah digeser -- naik/turun cuma tuker isi slot, hapus slot yang udah kepake historis bisa kena 409
 function nextStepOrder() {
-  if (!rows.value.length) return 1
-  return Math.max(...rows.value.map(r => r.step_order)) + 1
+  if (!rows.value.length) return 1;
+  return Math.max(...rows.value.map((r) => r.step_order)) + 1;
 }
 
 function addStep() {
-  rows.value.push({ step_order: nextStepOrder(), step_name: '', id_role: '' })
+  rows.value.push({ step_order: nextStepOrder(), step_name: "", id_role: "" });
 }
 
 function removeStep(index: number) {
-  if (rows.value.length <= 1) return
-  rows.value.splice(index, 1)
+  if (rows.value.length <= 1) return;
+  rows.value.splice(index, 1);
 }
 
 function moveStepUp(index: number) {
-  if (index <= 0) return
-  swapStepContent(index, index - 1)
+  if (index <= 0) return;
+  swapStepContent(index, index - 1);
 }
 
 function moveStepDown(index: number) {
-  if (index >= rows.value.length - 1) return
-  swapStepContent(index, index + 1)
+  if (index >= rows.value.length - 1) return;
+  swapStepContent(index, index + 1);
 }
 
 function swapStepContent(a: number, b: number) {
-  const rowA = rows.value[a]
-  const rowB = rows.value[b]
+  const rowA = rows.value[a];
+  const rowB = rows.value[b];
 
-  const tempName = rowA.step_name
-  const tempRole = rowA.id_role
+  const tempName = rowA.step_name;
+  const tempRole = rowA.id_role;
 
-  rowA.step_name = rowB.step_name
-  rowA.id_role = rowB.id_role
+  rowA.step_name = rowB.step_name;
+  rowA.id_role = rowB.id_role;
 
-  rowB.step_name = tempName
-  rowB.id_role = tempRole
+  rowB.step_name = tempName;
+  rowB.id_role = tempRole;
 }
 
 function isRoleMissing(idRole: number | string) {
-  if (!idRole) return false
-  return !roles.value.some(r => r.id === Number(idRole))
+  if (!idRole) return false;
+  return !roles.value.some((r) => r.id === Number(idRole));
 }
 
 function getFieldError(field: keyof typeof serverErrors) {
-  return serverErrors[field] || v$.value[field].$errors[0]?.$message?.toString() || ''
+  return serverErrors[field] || v$.value[field].$errors[0]?.$message?.toString() || "";
 }
 
 function resetErrors() {
-  formError.value = null
-  v$.value.$reset()
-  Object.assign(serverErrors, { code: '', name: '' })
+  formError.value = null;
+  v$.value.$reset();
+  Object.assign(serverErrors, { code: "", name: "" });
 }
 
 function validateSteps(): string | null {
   if (rows.value.length === 0) {
-    return 'Minimal harus ada 1 step approval.'
+    return "Minimal harus ada 1 step approval.";
   }
 
-  const hasEmptyField = rows.value.some(row => !row.step_name.trim() || !row.id_role)
+  const hasEmptyField = rows.value.some((row) => !row.step_name.trim() || !row.id_role);
   if (hasEmptyField) {
-    return 'Nama step dan role wajib diisi untuk setiap baris.'
+    return "Nama step dan role wajib diisi untuk setiap baris.";
   }
 
-  const orders = rows.value.map(row => row.step_order)
-  const hasDuplicateOrder = new Set(orders).size !== orders.length
+  const orders = rows.value.map((row) => row.step_order);
+  const hasDuplicateOrder = new Set(orders).size !== orders.length;
   if (hasDuplicateOrder) {
-    return 'step_order tidak boleh duplikat dalam satu template.'
+    return "step_order tidak boleh duplikat dalam satu template.";
   }
 
-  return null
+  return null;
 }
 
 function buildPayload() {
@@ -195,75 +179,84 @@ function buildPayload() {
     code: form.code,
     name: form.name,
     is_active: form.is_active,
-    steps: rows.value.map(row => ({
+    steps: rows.value.map((row) => ({
       step_order: row.step_order,
       step_name: row.step_name,
       id_role: Number(row.id_role),
     })),
-  }
+  };
 }
 
 async function submitForm() {
-  resetErrors()
+  resetErrors();
 
-  const isValid = await v$.value.$validate()
-  const stepsError = validateSteps()
+  const isValid = await v$.value.$validate();
+  const stepsError = validateSteps();
 
   if (!isValid || stepsError) {
-    notifyError('Gagal', stepsError ?? 'Periksa kembali data yang wajib diisi')
-    return
+    notifyError("Gagal", stepsError ?? "Periksa kembali data yang wajib diisi");
+    return;
   }
 
-  loading.value = true
+  loading.value = true;
 
   try {
-    const payload = buildPayload()
+    const payload = buildPayload();
 
-    if (mode.value === 'create') {
-      await approvalTemplateApi.store(payload)
+    if (mode.value === "create") {
+      await approvalTemplateApi.store(payload);
     } else {
-      await approvalTemplateApi.update(templateId.value, payload)
+      await approvalTemplateApi.update(templateId.value, payload);
     }
 
     success(
-      'Berhasil',
-      mode.value === 'create'
-        ? 'Approval template berhasil ditambahkan'
-        : 'Approval template berhasil diperbarui',
-    )
+      "Berhasil",
+      mode.value === "create" ? "Approval template berhasil ditambahkan" : "Approval template berhasil diperbarui",
+    );
   } catch (e: any) {
-    const status = e.response?.status
-    const errors = e.response?.data?.errors
+    const status = e.response?.status;
+    const errors = e.response?.data?.errors;
 
     if (status === 422 && errors) {
       Object.entries(errors).forEach(([key, value]: [string, any]) => {
         if (key in serverErrors) {
-          serverErrors[key as keyof typeof serverErrors] = value?.[0] || ''
+          serverErrors[key as keyof typeof serverErrors] = value?.[0] || "";
         }
-      })
-      formError.value = Object.values(errors).map((value: any) => value?.[0]).filter(Boolean).join('\n')
+      });
+      formError.value = Object.values(errors)
+        .map((value: any) => value?.[0])
+        .filter(Boolean)
+        .join("\n");
     } else if (status === 409) {
-      // Conflict: step removal diblokir karena sudah dipakai di document_approval_steps historis.
-      formError.value = e.response?.data?.message ?? 'Perubahan step ditolak karena sudah dipakai di riwayat approval.'
+      formError.value = e.response?.data?.message ?? "Perubahan step ditolak karena sudah dipakai di riwayat approval.";
     } else {
-      formError.value = e.response?.data?.message ?? 'Terjadi kesalahan saat menyimpan data'
+      formError.value = e.response?.data?.message ?? "Terjadi kesalahan saat menyimpan data";
     }
 
-    notifyError('Gagal menyimpan', formError.value ?? undefined)
+    notifyError("Gagal menyimpan", formError.value ?? undefined);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 function cancel() {
-  if (loading.value) return
-  router.push({ name: 'approval-templates' })
+  if (loading.value) return;
+  router.push({ name: "approval-templates" });
 }
 </script>
 
 <template>
-  <FormPage :title="pageTitle" :description="pageDescription" size="lg" :loading="loading || pageLoading"
-    :error="formError" :submit-text="submitText" submit-icon="Save" @cancel="cancel" @submit="submitForm">
+  <FormPage
+    :title="pageTitle"
+    :description="pageDescription"
+    size="lg"
+    :loading="loading || pageLoading"
+    :error="formError"
+    :submit-text="submitText"
+    submit-icon="Save"
+    @cancel="cancel"
+    @submit="submitForm"
+  >
     <template #action>
       <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2" @click="cancel">
         <Lucide icon="ArrowLeft" class="h-4 w-4" />
@@ -274,21 +267,31 @@ function cancel() {
     <div class="space-y-5">
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <FormLabel htmlFor="template-code">Kode Template
+          <FormLabel htmlFor="template-code"
+            >Kode Template
             <RequiredAsterisk />
           </FormLabel>
-          <FormInput id="template-code" v-model="form.code" placeholder="mis. customer_verification"
-            :class="getFieldError('code') ? 'border-rose-500' : ''" />
-          <small v-if="getFieldError('code')" class="text-caption !text-rose-600">{{ getFieldError('code') }}</small>
+          <FormInput
+            id="template-code"
+            v-model="form.code"
+            placeholder="mis. customer_verification"
+            :class="getFieldError('code') ? 'border-danger-border' : ''"
+          />
+          <small v-if="getFieldError('code')" class="text-caption !text-danger-text">{{ getFieldError("code") }}</small>
         </div>
 
         <div>
-          <FormLabel htmlFor="template-name">Nama Template
+          <FormLabel htmlFor="template-name"
+            >Nama Template
             <RequiredAsterisk />
           </FormLabel>
-          <FormInput id="template-name" v-model="form.name" placeholder="mis. Verifikasi Data Customer"
-            :class="getFieldError('name') ? 'border-rose-500' : ''" />
-          <small v-if="getFieldError('name')" class="text-caption !text-rose-600">{{ getFieldError('name') }}</small>
+          <FormInput
+            id="template-name"
+            v-model="form.name"
+            placeholder="mis. Verifikasi Data Customer"
+            :class="getFieldError('name') ? 'border-danger-border' : ''"
+          />
+          <small v-if="getFieldError('name')" class="text-caption !text-danger-text">{{ getFieldError("name") }}</small>
         </div>
       </div>
 
@@ -299,12 +302,12 @@ function cancel() {
             <FormSwitch.Input id="template-status" v-model="form.is_active" type="checkbox" />
           </FormSwitch>
           <span class="text-body">
-            {{ form.is_active ? 'Active' : 'Inactive' }}
+            {{ form.is_active ? "Active" : "Inactive" }}
           </span>
         </div>
       </div>
 
-      <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 class="text-section-title">Urutan Step Approval</h3>
           <p class="text-body mt-1">
@@ -318,9 +321,9 @@ function cancel() {
         </Button>
       </div>
 
-      <div class="overflow-x-auto rounded-lg border border-slate-200">
-        <table class="min-w-full divide-y divide-slate-200">
-          <thead class="bg-slate-50">
+      <div class="overflow-x-auto rounded-lg border border-line">
+        <table class="min-w-full divide-y divide-line">
+          <thead class="bg-subtle">
             <tr>
               <th class="w-16 px-4 py-3 text-form-label text-center">Urutan</th>
               <th class="px-4 py-3 text-form-label text-left">
@@ -335,16 +338,16 @@ function cancel() {
             </tr>
           </thead>
 
-          <tbody class="divide-y divide-slate-200 bg-white">
+          <tbody class="divide-y divide-line bg-surface">
             <tr v-if="rows.length === 0">
               <td colspan="4" class="px-4 py-8 text-center text-body">
                 Belum ada step. Klik "Tambah Step" untuk menambahkan.
               </td>
             </tr>
 
-            <tr v-for="(row, index) in rows" :key="`${row.step_order}`" class="transition hover:bg-slate-50">
+            <tr v-for="(row, index) in rows" :key="`${row.step_order}`" class="transition hover:bg-subtle">
               <td class="px-4 py-3 text-center align-top">
-                <span class="num-sm inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100">
+                <span class="num-sm inline-flex h-7 w-7 items-center justify-center rounded-full bg-muted">
                   {{ index + 1 }}
                 </span>
               </td>
@@ -360,23 +363,44 @@ function cancel() {
                     {{ role.name }}
                   </option>
                 </FormSelect>
-                <small v-if="isRoleMissing(row.id_role)" class="text-caption !text-rose-600">
+                <small v-if="isRoleMissing(row.id_role)" class="text-caption !text-danger-text">
                   Role tidak ditemukan
                 </small>
               </td>
 
               <td class="px-4 py-3 align-top">
                 <div class="flex items-center justify-center gap-1.5">
-                  <Button type="button" variant="outline-secondary" rounded class="!h-8 !w-8 !p-0 !shadow-none"
-                    title="Naikkan urutan" :disabled="index === 0" @click="moveStepUp(index)">
+                  <Button
+                    type="button"
+                    variant="outline-secondary"
+                    rounded
+                    class="!h-8 !w-8 !p-0 !shadow-none"
+                    title="Naikkan urutan"
+                    :disabled="index === 0"
+                    @click="moveStepUp(index)"
+                  >
                     <Lucide icon="ArrowUp" class="h-4 w-4" />
                   </Button>
-                  <Button type="button" variant="outline-secondary" rounded class="!h-8 !w-8 !p-0 !shadow-none"
-                    title="Turunkan urutan" :disabled="index === rows.length - 1" @click="moveStepDown(index)">
+                  <Button
+                    type="button"
+                    variant="outline-secondary"
+                    rounded
+                    class="!h-8 !w-8 !p-0 !shadow-none"
+                    title="Turunkan urutan"
+                    :disabled="index === rows.length - 1"
+                    @click="moveStepDown(index)"
+                  >
                     <Lucide icon="ArrowDown" class="h-4 w-4" />
                   </Button>
-                  <Button type="button" variant="soft-danger" rounded class="!h-8 !w-8 !p-0 !shadow-none" title="Hapus"
-                    :disabled="rows.length <= 1" @click="removeStep(index)">
+                  <Button
+                    type="button"
+                    variant="soft-danger"
+                    rounded
+                    class="!h-8 !w-8 !p-0 !shadow-none"
+                    title="Hapus"
+                    :disabled="rows.length <= 1"
+                    @click="removeStep(index)"
+                  >
                     <Lucide icon="Trash2" class="h-4 w-4" />
                   </Button>
                 </div>

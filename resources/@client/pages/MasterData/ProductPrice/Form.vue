@@ -9,19 +9,19 @@
     </template>
 
     <template #header>
-      <div class="gap-4 grid grid-cols-12">
-        <div class="col-span-4">
+      <div class="gap-4 grid grid-cols-1 md:grid-cols-12">
+        <div class="md:col-span-4">
           <FormLabel class="block !mb-1 text-form-label">Periode Harga</FormLabel>
           <DateRangeInline v-model="periodRange" :error="periodRangeError" :auto-default="false"
             :disabled="!canSetCogs" />
         </div>
 
-        <div class="col-span-4">
+        <div class="md:col-span-4">
           <FormLabel class="block !mb-1 text-form-label">Catatan Periode</FormLabel>
           <FormTextarea v-model="period.notes" rows="4" placeholder="Catatan untuk periode ini (opsional)" />
         </div>
 
-        <div class="col-span-4">
+        <div class="md:col-span-4">
           <FormLabel class="block !mb-1 text-form-label">Lampiran</FormLabel>
           <FileUploadField :model-value="newAttachments" multiple :existing-files="existingAttachmentsForUpload"
             accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5" choose-text="Pilih lampiran" empty-text="Belum ada lampiran"
@@ -51,9 +51,9 @@
         </div>
       </div>
 
-      <div class="border border-slate-200 rounded-lg overflow-x-auto">
-        <table class="divide-y divide-slate-200 min-w-full">
-          <thead class="bg-slate-50">
+      <div class="border border-line rounded-lg overflow-x-auto">
+        <table class="divide-y divide-line min-w-full">
+          <thead class="bg-subtle">
             <tr>
               <th v-if="showRowNumber" class="px-4 py-3 w-14 text-form-label text-left">
                 No
@@ -87,34 +87,34 @@
             </tr>
           </thead>
 
-          <tbody class="bg-white divide-y divide-slate-200">
-            <tr v-for="(row, index) in rows" :key="index" class="hover:bg-slate-50 transition">
+          <tbody class="bg-surface divide-y divide-line">
+            <tr v-for="(row, index) in rows" :key="index" class="hover:bg-subtle transition">
               <td v-if="showRowNumber" class="px-4 py-3 num-sm align-top">
                 {{ index + 1 }}.
               </td>
 
               <td class="px-4 py-3 align-top">
                 <FormSelect :id="`cabang-${index}`" v-model="row.branch_id" class="min-w-[180px]"
-                  :class="getRowFieldError(index, 'branch_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
+                  :class="getRowFieldError(index, 'branch_id') ? 'border-danger-border' : ''" :disabled="!canSetCogs">
                   <option disabled value="">-- Pilih Cabang --</option>
                   <option v-for="cabang in cabangOptions" :key="cabang.id_cabang" :value="cabang.id_cabang">
                     {{ cabang.nama_cabang }}
                   </option>
                 </FormSelect>
-                <small v-if="getRowFieldError(index, 'branch_id')" class="text-caption !text-rose-600">
+                <small v-if="getRowFieldError(index, 'branch_id')" class="text-caption !text-danger-text">
                   {{ getRowFieldError(index, 'branch_id') }}
                 </small>
               </td>
 
               <td class="px-4 py-3 align-top">
                 <FormSelect :id="`produk-${index}`" v-model="row.product_id" class="min-w-[280px]"
-                  :class="getRowFieldError(index, 'product_id') ? 'border-rose-500' : ''" :disabled="!canSetCogs">
+                  :class="getRowFieldError(index, 'product_id') ? 'border-danger-border' : ''" :disabled="!canSetCogs">
                   <option disabled value="">-- Pilih Produk --</option>
                   <option v-for="produk in produks" :key="produk.id_produk" :value="produk.id_produk">
                     {{ produk.nama_produk }} ({{ produk.ukuran?.nama_ukuran }} {{ produk.ukuran?.satuan?.nama_satuan }})
                   </option>
                 </FormSelect>
-                <small v-if="getRowFieldError(index, 'product_id')" class="text-caption !text-rose-600">
+                <small v-if="getRowFieldError(index, 'product_id')" class="text-caption !text-danger-text">
                   {{ getRowFieldError(index, 'product_id') }}
                 </small>
               </td>
@@ -137,7 +137,7 @@
                         <FormCheck.Label :htmlFor="`cogs-basis-franco-${index}`">Franco</FormCheck.Label>
                       </FormCheck>
                     </div>
-                    <small v-if="getRowFieldError(index, 'cogs_basis')" class="text-caption !text-rose-600">
+                    <small v-if="getRowFieldError(index, 'cogs_basis')" class="text-caption !text-danger-text">
                       {{ getRowFieldError(index, 'cogs_basis') }}
                     </small>
                   </div>
@@ -228,7 +228,7 @@
                   class="!shadow-none !p-0 !w-8 !h-8" title="Hapus" @click="removeRow(index)">
                   <Lucide icon="Trash2" class="w-4 h-4" />
                 </Button>
-                <span v-else class="text-slate-300">-</span>
+                <span v-else class="text-ink-disabled">-</span>
               </td>
             </tr>
           </tbody>

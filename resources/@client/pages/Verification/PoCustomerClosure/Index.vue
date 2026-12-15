@@ -4,12 +4,11 @@
       <PageHeader variant="index" title="PO Customer Closure"
         description="Pengajuan penutupan sisa PO Customer yang menunggu keputusan Anda." />
 
-      <DataList v-model:per-page="perPage" :loading="loading" :empty="closures.length === 0" min-width="1280px" :colspan="8"
+      <DataTable v-model:per-page="perPage" :loading="loading" :empty="closures.length === 0" min-width="1280px" numbered :colspan="8"
         :show-footer="true" :show-toolbar="false" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" loading-text="Memuat antrean penutupan..."
         empty-description="Tidak ada pengajuan penutupan yang menunggu keputusan Anda." @page-change="goToPage">
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th class="w-44">No. PO customer</Table.Th>
           <Table.Th class="w-64">Customer</Table.Th>
           <Table.Th class="w-32">Brand</Table.Th>
@@ -20,10 +19,8 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in closures" :key="row.id" class="transition hover:bg-slate-50">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in closures" :key="row.id" class="transition hover:bg-subtle">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td class="whitespace-nowrap text-body-strong font-mono">
               {{ row.po_customer?.customer_po_number || '-' }}
@@ -31,7 +28,7 @@
 
             <Table.Td>
               <div class="text-body-strong font-mono">{{ row.po_customer?.customer?.customer_code || '-' }}</div>
-              <div class="text-slate-500">
+              <div class="text-ink-secondary">
                 <span class="line-clamp-2" :title="row.po_customer?.customer?.company_name || '-'">{{ row.po_customer?.customer?.company_name || '-' }}</span>
               </div>
             </Table.Td>
@@ -46,7 +43,7 @@
 
             <Table.Td class="whitespace-nowrap">
               <div>{{ row.creator?.name ?? '-' }}</div>
-              <div class="text-slate-500">{{ formatDateTime(row.created_at) ?? '-' }}</div>
+              <div class="text-ink-secondary">{{ formatDateTime(row.created_at) ?? '-' }}</div>
             </Table.Td>
 
             <Table.Td>
@@ -59,7 +56,17 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in closures" :key="row.id" :title="row.po_customer?.customer_po_number || '-'"
+            :subtitle="row.po_customer?.customer?.company_name || '-'" :fields="cardFields(row)">
+            <template #actions>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-customers.show', params: { id: row.po_customer_id } } }"
+                :actions="[]" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -69,7 +76,9 @@ import { onMounted, ref, watch } from 'vue'
 import axios from 'axios'
 
 import Table from '@/components/Base/Table'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -111,6 +120,16 @@ async function fetchData(page = 1): Promise<void> {
 function goToPage(page: number): void {
   if (page < 1 || page > totalPages.value) return
   fetchData(page)
+}
+
+function cardFields(row: PoCustomerClosure): DataCardField[] {
+  return [
+    { label: 'Kode customer', value: row.po_customer?.customer?.customer_code || '-' },
+    { label: 'Brand', value: brandLabel(row.po_customer?.brand) },
+    { label: 'Diajukan', value: `${row.creator?.name ?? '-'} · ${formatDateTime(row.created_at) ?? '-'}`, wide: true },
+    { label: 'Step aktif', value: activeStepName(row), wide: true },
+    { label: 'Alasan', value: row.reason, wide: true },
+  ]
 }
 
 function activeStepName(row: PoCustomerClosure): string {

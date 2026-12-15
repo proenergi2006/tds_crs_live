@@ -10,7 +10,7 @@
         </template>
       </PageHeader>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
+      <DataTable numbered v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="roles.length === 0"
         min-width="760px" :colspan="5" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Cari role..." loading-text="Memuat data role..."
         empty-description="Belum ada role untuk ditampilkan." @page-change="goToPage">
@@ -19,7 +19,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th class="w-60">Nama Role</Table.Th>
           <Table.Th>Deskripsi</Table.Th>
           <Table.Th class="w-28 text-center">Status</Table.Th>
@@ -27,29 +26,41 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(item, idx) in roles" :key="item.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(item, idx) in roles" :key="item.id" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
             <Table.Td>
               <span class="line-clamp-2" :title="item.name">{{ item.name }}</span>
             </Table.Td>
-            <Table.Td class="text-slate-600">
+            <Table.Td>
               <span class="line-clamp-2" :title="item.role_desc || '-'">{{ item.role_desc || '-' }}</span>
             </Table.Td>
             <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+              <Badge size="sm" :variant="statusBadgeVariant(item.is_active)">
                 {{ item.is_active ? 'Active' : 'Inactive' }}
-              </span>
+              </Badge>
             </Table.Td>
             <Table.Td class="text-center">
               <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
-                :actions="[{ key: 'deactivate', label: 'Nonaktifkan', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                :actions="roleActions(item)" />
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="item in roles" :key="item.id" :title="item.name" :fields="roleFields(item)">
+            <template #status>
+              <Badge size="sm" :variant="statusBadgeVariant(item.is_active)">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </Badge>
+            </template>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                :actions="roleActions(item)" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
 
       <RoleFormModal :open="formModal" :mode="formMode" :item="selectedRole" @close="formModal = false"
         @success="handleFormSuccess" />
@@ -69,9 +80,12 @@ import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import ActionMenu from "@/components/SystemDesign/Data/ActionMenu.vue";
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
-import type { RowAction } from "@/components/SystemDesign/Data/RowActions.vue";
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import RoleFormModal from './Form.vue'
@@ -158,6 +172,18 @@ function goToPage(page: number) {
 
 function resetToFirstPage() {
   currentPage.value = 1
+}
+
+function statusBadgeVariant(isActive: boolean): BadgeVariant {
+  return isActive ? 'soft-success' : 'soft-secondary'
+}
+
+function roleFields(item: any): DataCardField[] {
+  return [{ label: 'Deskripsi', value: item.role_desc || '-', wide: true }]
+}
+
+function roleActions(item: any): RowAction[] {
+  return [{ key: 'deactivate', label: 'Nonaktifkan', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]
 }
 
 function openCreate() {

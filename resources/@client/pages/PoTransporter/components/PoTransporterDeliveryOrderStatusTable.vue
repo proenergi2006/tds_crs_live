@@ -5,12 +5,12 @@
     </template>
 
     <template #action>
-      <DataListTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
+      <DataTableTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
     </template>
 
-    <div v-if="editable && checkedIds.length > 0" class="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-2.5 border-slate-200 border-b">
+    <div v-if="editable && checkedIds.length > 0" class="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-2.5 border-line border-b">
       <span class="text-body-strong">{{ checkedIds.length }} DO dipilih</span>
-      <button type="button" class="ml-auto px-2 text-body !text-slate-500 hover:!text-slate-700" @click="selectedIds = []">Batal pilih</button>
+      <button type="button" class="ml-auto px-2 text-body !text-ink-secondary hover:!text-ink" @click="selectedIds = []">Batal pilih</button>
       <Button type="button" variant="primary" class="!h-8 !px-3" @click="emit('bulk-schedule', checkedIds)">Atur jadwal</Button>
     </div>
 
@@ -51,20 +51,20 @@
           <span v-if="row.deliveryOrder.estimated_loading_at" class="num-sm" :title="formatDateTime(row.deliveryOrder.estimated_loading_at)">
             {{ formatScheduleMoment(row.deliveryOrder.estimated_loading_at) }}
           </span>
-          <span v-else class="text-body !text-slate-400">Belum diatur</span>
+          <span v-else class="text-body !text-ink-tertiary">Belum diatur</span>
         </td>
         <td class="whitespace-nowrap">
           <span v-if="row.deliveryOrder.estimated_arrival_at" class="num-sm" :title="formatDateTime(row.deliveryOrder.estimated_arrival_at)">
             {{ formatScheduleMoment(row.deliveryOrder.estimated_arrival_at) }}
           </span>
-          <span v-else class="text-body !text-slate-400">Belum diatur</span>
+          <span v-else class="text-body !text-ink-tertiary">Belum diatur</span>
         </td>
         <td v-if="editable" class="text-right whitespace-nowrap">
           <Button v-if="isScheduleEditable(row.deliveryOrder)" type="button" variant="outline-secondary" class="!h-8 !px-3"
             @click="emit('edit-delivery-order', row)">
             {{ hasAnyEstimate(row.deliveryOrder) ? "Ubah" : "Atur jadwal" }}
           </Button>
-          <span v-else-if="isDeparted(row.deliveryOrder)" class="inline-flex items-center gap-1.5 text-body !text-slate-500">
+          <span v-else-if="isDeparted(row.deliveryOrder)" class="inline-flex items-center gap-1.5 text-body !text-ink-secondary">
             <Lucide icon="Truck" class="w-4 h-4" />
             Berangkat
           </span>
@@ -88,7 +88,7 @@ import { computed } from "vue";
 
 import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
-import DataListTabs from "@/components/SystemDesign/Data/DataListTabs.vue";
+import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
 import { deliveryProductLabel } from "@/utils/delivery-product";
@@ -122,7 +122,7 @@ const emit = defineEmits<{
 }>();
 
 const CHECKBOX_CLASS =
-  "h-4 w-4 cursor-pointer rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60";
+  "h-4 w-4 cursor-pointer rounded border-line-input text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60";
 
 const EMPTY_TEXT: Record<PoTransporterDeliveryOrderTab, string> = {
   all: "Belum ada Delivery Order.",
@@ -239,17 +239,17 @@ function isDeparted(deliveryOrder: PoTransporterTrip): boolean {
 }
 
 function statusDot(deliveryOrder: PoTransporterTrip): { dot: string; label: string } {
-  if (isDeparted(deliveryOrder)) return { dot: "bg-sky-500", label: "Berangkat" };
+  if (isDeparted(deliveryOrder)) return { dot: "bg-info", label: "Berangkat" };
 
   if (props.status === "draft") {
-    if (deliveryOrder.status === "planned" || deliveryOrder.status === "rejected") return { dot: "bg-slate-300", label: "Belum dialokasikan" };
+    if (deliveryOrder.status === "planned" || deliveryOrder.status === "rejected") return { dot: "bg-line-strong", label: "Belum dialokasikan" };
 
-    return isFullyScheduled(deliveryOrder) ? { dot: "bg-emerald-500", label: "Siap" } : { dot: "bg-amber-500", label: "Belum terjadwal" };
+    return isFullyScheduled(deliveryOrder) ? { dot: "bg-success", label: "Siap" } : { dot: "bg-warning", label: "Belum terjadwal" };
   }
 
   return deliveryOrder.status === "ready"
-    ? { dot: "bg-emerald-500", label: "Siap berangkat" }
-    : { dot: "bg-slate-300", label: deliveryOrder.status_label };
+    ? { dot: "bg-success", label: "Siap berangkat" }
+    : { dot: "bg-line-strong", label: deliveryOrder.status_label };
 }
 
 function lockedTitle(deliveryOrder: PoTransporterTrip): string | undefined {

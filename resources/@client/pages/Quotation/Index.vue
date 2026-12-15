@@ -12,13 +12,13 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="5" />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1380px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1380px"
         :empty="quotations.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
         :empty-description="emptyDescription" @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="filterStatus" :tabs="STATUS_TABS" />
+          <DataTableTabs v-model="filterStatus" :tabs="STATUS_TABS" />
         </template>
 
         <template #filters>
@@ -58,16 +58,16 @@
 
         <template #head>
           <Table.Th class="w-14 text-center">No</Table.Th>
-          <DataListSortTh sort-key="nomor_penawaran" label="Nomor Penawaran" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="nomor_penawaran" label="Nomor Penawaran" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
-          <DataListSortTh sort-key="customer" label="Customer" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="customer" label="Customer" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
           <Table.Th class="min-w-64">Titik Serah Terima</Table.Th>
-          <DataListSortTh sort-key="created_at" label="Tanggal" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="created_at" label="Tanggal" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-64" @sort="changeSort" />
-          <DataListSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
+          <DataTableSortTh sort-key="display_status" label="Status" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-48 text-center" @sort="changeSort" />
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-36 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-36 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
@@ -88,9 +88,9 @@
                         <span class="text-form-label text-slate-500 truncate tracking-wide">Daftar Produk
                           Penawaran</span>
                       </div>
-                      <span class="bg-slate-100 px-2 py-0.5 rounded-full text-caption text-slate-600 shrink-0">
+                      <Badge variant="soft-secondary" size="sm" class="shrink-0">
                         {{ pen.items?.length || 0 }} Item{{ (pen.items?.length || 0) > 1 ? 's' : '' }}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div v-if="!pen.items || pen.items.length === 0" class="text-caption text-slate-500">
@@ -151,13 +151,36 @@
                 </Badge>
               </div>
             </Table.Td>
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white w-28 text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-28 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }" />
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="pen in quotations" :key="pen.id" :title="pen.nomor_penawaran ?? '-'"
+            :subtitle="pen.customer?.company_name || '-'" :fields="cardFields(pen)">
+            <template #status>
+              <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <Badge :variant="quotationDisplayStatusBadgeVariant(pen.display_status)" size="sm"
+                  class="whitespace-nowrap">
+                  {{ pen.display_status_label }}
+                </Badge>
+                <Badge v-if="pen.period_status === 'expired'" :variant="QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT"
+                  size="sm" class="whitespace-nowrap" :title="expiredBadgeHint(pen)">
+                  {{ QUOTATION_PERIOD_EXPIRED_LABEL }}
+                </Badge>
+              </div>
+            </template>
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -174,14 +197,15 @@ import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import TippyContent from '@/components/Base/TippyContent'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
-import DataListSortTh from '@/components/SystemDesign/Data/DataListSortTh.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
+import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SummaryStrip, { type SummaryStripItem } from '@/components/SystemDesign/Page/SummaryStrip.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useDataListSort } from '@/composables/useDataListSort'
+import { useDataTableSort } from '@/composables/useDataTableSort'
 import { useAuthStore } from '@/stores/auth'
 import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { formatDate } from '@/utils/format'
@@ -213,7 +237,7 @@ const approvalBadge = useApprovalBadgeStore()
 
 type QuotationSortKey = 'nomor_penawaran' | 'created_at' | 'customer' | 'display_status'
 
-const sort = useDataListSort<QuotationSortKey>()
+const sort = useDataTableSort<QuotationSortKey>()
 
 const QUOTATION_API_BASE = '/api/quotations'
 
@@ -331,6 +355,15 @@ async function fetchData(page = 1) {
   } finally {
     loading.value = false;
   }
+}
+
+function cardFields(row: QuotationIndexRow): DataCardField[] {
+  return [
+    { label: 'Dibuat', value: formatDate(row.created_at) },
+    { label: 'Berlaku hingga', value: formatDate(row.sampai_dengan) },
+    { label: 'Total volume', value: `${Number(row.total_volume ?? 0).toLocaleString('id-ID')} m³` },
+    { label: 'Titik serah terima', value: row.keterangan || '-', wide: true },
+  ]
 }
 
 function changeSort(key: string) {

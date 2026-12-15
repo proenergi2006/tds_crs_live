@@ -16,7 +16,7 @@
       <slot />
     </div>
 
-    <div v-if="$slots.secondary" class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 mt-3.5 pt-3 border-slate-900/10 border-t">
+    <div v-if="$slots.secondary" class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 mt-3.5 pt-3 border-ink/10 border-t">
       <slot name="secondary" />
     </div>
   </section>

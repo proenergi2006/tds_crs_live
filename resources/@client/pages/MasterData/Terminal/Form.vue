@@ -9,8 +9,8 @@
             <RequiredAsterisk />
           </FormLabel>
           <FormInput id="terminal-nama" v-model="form.nama_terminal" placeholder="Nama Terminal"
-            :class="fieldError('nama_terminal') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('nama_terminal')" class="text-caption !text-rose-600">{{ fieldError('nama_terminal') }}</small>
+            :class="fieldError('nama_terminal') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('nama_terminal')" class="text-caption !text-danger-text">{{ fieldError('nama_terminal') }}</small>
         </div>
 
         <div>
@@ -19,13 +19,13 @@
             <RequiredAsterisk />
           </FormLabel>
           <FormSelect id="terminal-cabang" v-model="form.id_cabang"
-            :class="fieldError('id_cabang') ? 'border-rose-500' : ''">
+            :class="fieldError('id_cabang') ? 'border-danger-border' : ''">
             <option value="">-- Pilih Cabang --</option>
             <option v-for="cabang in cabangs" :key="cabang.id_cabang" :value="cabang.id_cabang">
               {{ cabang.nama_cabang }}
             </option>
           </FormSelect>
-          <small v-if="fieldError('id_cabang')" class="text-caption !text-rose-600">{{ fieldError('id_cabang') }}</small>
+          <small v-if="fieldError('id_cabang')" class="text-caption !text-danger-text">{{ fieldError('id_cabang') }}</small>
         </div>
 
         <div>
@@ -34,54 +34,54 @@
             <RequiredAsterisk />
           </FormLabel>
           <FormSelect id="terminal-kategori" v-model="form.kategori_terminal"
-            :class="fieldError('kategori_terminal') ? 'border-rose-500' : ''">
+            :class="fieldError('kategori_terminal') ? 'border-danger-border' : ''">
             <option value="">-- Pilih Kategori --</option>
             <option v-for="category in CATEGORY_OPTIONS" :key="category" :value="category">{{ category }}</option>
           </FormSelect>
-          <small v-if="fieldError('kategori_terminal')" class="text-caption !text-rose-600">{{ fieldError('kategori_terminal') }}</small>
+          <small v-if="fieldError('kategori_terminal')" class="text-caption !text-danger-text">{{ fieldError('kategori_terminal') }}</small>
         </div>
 
         <div>
           <FormLabel htmlFor="terminal-inisial">Inisial</FormLabel>
           <FormInput id="terminal-inisial" v-model="form.inisial" placeholder="Inisial (opsional)"
-            :class="fieldError('inisial') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('inisial')" class="text-caption !text-rose-600">{{ fieldError('inisial') }}</small>
+            :class="fieldError('inisial') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('inisial')" class="text-caption !text-danger-text">{{ fieldError('inisial') }}</small>
         </div>
 
         <div>
           <FormLabel htmlFor="terminal-lokasi">Lokasi</FormLabel>
           <FormInput id="terminal-lokasi" v-model="form.lokasi" placeholder="Lokasi (opsional)"
-            :class="fieldError('lokasi') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('lokasi')" class="text-caption !text-rose-600">{{ fieldError('lokasi') }}</small>
+            :class="fieldError('lokasi') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('lokasi')" class="text-caption !text-danger-text">{{ fieldError('lokasi') }}</small>
         </div>
 
         <div>
           <FormLabel htmlFor="terminal-telp">Telepon</FormLabel>
           <FormInput id="terminal-telp" v-model="form.telp_terminal" placeholder="Telepon (opsional)"
-            :class="fieldError('telp_terminal') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('telp_terminal')" class="text-caption !text-rose-600">{{ fieldError('telp_terminal') }}</small>
+            :class="fieldError('telp_terminal') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('telp_terminal')" class="text-caption !text-danger-text">{{ fieldError('telp_terminal') }}</small>
         </div>
 
         <div>
           <FormLabel htmlFor="terminal-fax">Fax</FormLabel>
           <FormInput id="terminal-fax" v-model="form.fax" placeholder="Fax (opsional)"
-            :class="fieldError('fax') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('fax')" class="text-caption !text-rose-600">{{ fieldError('fax') }}</small>
+            :class="fieldError('fax') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('fax')" class="text-caption !text-danger-text">{{ fieldError('fax') }}</small>
         </div>
 
         <div>
           <FormLabel htmlFor="terminal-pic">PIC</FormLabel>
           <FormInput id="terminal-pic" v-model="form.pic" placeholder="Person In Charge (opsional)"
-            :class="fieldError('pic') ? 'border-rose-500' : ''" />
-          <small v-if="fieldError('pic')" class="text-caption !text-rose-600">{{ fieldError('pic') }}</small>
+            :class="fieldError('pic') ? 'border-danger-border' : ''" />
+          <small v-if="fieldError('pic')" class="text-caption !text-danger-text">{{ fieldError('pic') }}</small>
         </div>
       </div>
 
       <div>
         <FormLabel htmlFor="terminal-alamat">Alamat</FormLabel>
         <FormTextarea id="terminal-alamat" v-model="form.alamat" rows="3" placeholder="Alamat (opsional)"
-          :class="fieldError('alamat') ? 'border-rose-500' : ''" />
-        <small v-if="fieldError('alamat')" class="text-caption !text-rose-600">{{ fieldError('alamat') }}</small>
+          :class="fieldError('alamat') ? 'border-danger-border' : ''" />
+        <small v-if="fieldError('alamat')" class="text-caption !text-danger-text">{{ fieldError('alamat') }}</small>
       </div>
     </div>
   </FormModal>

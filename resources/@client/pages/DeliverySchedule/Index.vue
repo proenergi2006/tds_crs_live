@@ -15,13 +15,13 @@
         <Button type="button" variant="outline-secondary" size="sm" @click="clearSelection">Batal pilih</Button>
       </div>
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" class="[&_td]:!px-3 [&_th]:!px-3"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" class="[&_td]:!px-3 [&_th]:!px-3"
         :loading="loading" min-width="1250px" :empty="rows.length === 0" :colspan="9" :show-footer="true"
         :show-toolbar="true" :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
         :active-filter-count="activeFilterCount" search-placeholder="Cari nomor DO, PO Transporter, DP, PO Customer, atau customer"
         loading-text="Memuat Delivery Schedule..." @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="activeTab" :tabs="tabs" />
+          <DataTableTabs v-model="activeTab" :tabs="tabs" />
         </template>
 
         <template #filters>
@@ -53,7 +53,7 @@
               </TomSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -64,8 +64,8 @@
 
         <template #empty>
           <div v-if="loadError" class="flex flex-col items-center gap-3">
-            <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
-              <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
+            <div class="flex justify-center items-center bg-danger-subtle rounded-full w-14 h-14">
+              <Lucide icon="AlertTriangle" class="w-7 h-7 text-danger-text" />
             </div>
 
             <div class="text-body-strong">Gagal memuat Delivery Schedule</div>
@@ -93,7 +93,7 @@
 
         <template #head>
           <Table.Th class="w-10 text-center">
-            <input type="checkbox" class="border-slate-300 rounded w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
+            <input type="checkbox" class="border-line-input rounded w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
               :checked="isPageSelected" :indeterminate="isPagePartiallySelected" :disabled="printableIds.length === 0"
               aria-label="Pilih semua Delivery Order yang bisa dicetak di halaman ini" @change="togglePage" />
           </Table.Th>
@@ -104,14 +104,14 @@
           <Table.Th class="w-44 2xl:w-[200px]">Muatan</Table.Th>
           <Table.Th class="w-40 2xl:w-[190px]">Angkutan</Table.Th>
           <Table.Th class="w-40">Status</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-[200px] text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-[200px] text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
-          <Table.Tr v-for="row in rows" :key="row.id" class="group hover:bg-slate-50 align-top transition">
+          <Table.Tr v-for="row in rows" :key="row.id" class="group hover:bg-subtle align-top transition">
             <Table.Td class="text-center">
               <input v-if="row.abilities.print_delivery_order" type="checkbox"
-                class="border-slate-300 rounded w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
+                class="border-line-input rounded w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
                 :checked="selectedIds.includes(row.id)" :disabled="isSelectionBlocked(row.id)"
                 :title="isSelectionBlocked(row.id) ? `Maksimal ${MAX_PRINT_ORDERS} Delivery Order sekali cetak` : undefined"
                 :aria-label="`Pilih ${row.number}`" @change="toggleRow(row.id)" />
@@ -164,7 +164,7 @@
                 :title="row.stock_allocation.supplier.name">
                 asal: {{ row.stock_allocation.supplier.name }}
               </div>
-              <div v-if="row.stock_allocation?.supplier?.address_missing" class="text-caption !text-rose-600">
+              <div v-if="row.stock_allocation?.supplier?.address_missing" class="text-caption !text-danger-text">
                 Alamat supplier belum diisi
               </div>
             </Table.Td>
@@ -180,14 +180,14 @@
             </Table.Td>
 
             <Table.Td>
-              <Badge :variant="deliveryOrderStatusBadgeVariant(row.status)">{{ row.status_label }}</Badge>
-              <div v-if="proofState(row) === 'draft'" class="mt-1 text-caption !text-amber-700">Draft POD</div>
-              <div v-if="isShrinkageOverTolerance(row)" class="mt-1 text-caption !text-amber-700">
+              <Badge size="sm" :variant="deliveryOrderStatusBadgeVariant(row.status)">{{ row.status_label }}</Badge>
+              <div v-if="proofState(row) === 'draft'" class="mt-1 text-caption !text-warning-text">Draft POD</div>
+              <div v-if="isShrinkageOverTolerance(row)" class="mt-1 text-caption !text-warning-text">
                 Di atas toleransi {{ row.pod.shrinkage_tolerance_percent }}%
               </div>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface">
               <div class="flex justify-end items-center gap-1.5">
                 <RowActions v-if="primaryAction(row)" :primary="primaryAction(row)" compact />
                 <Button v-if="row.abilities.print_delivery_order" type="button" variant="soft-secondary"
@@ -201,7 +201,44 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id" :title="row.number" :subtitle="row.delivery_plan.number"
+            :fields="cardFields(row)">
+            <template #status>
+              <Badge size="sm" :variant="deliveryOrderStatusBadgeVariant(row.status)">{{ row.status_label }}</Badge>
+            </template>
+
+            <div v-if="row.stock_allocation?.supplier?.address_missing" class="text-caption !text-danger-text">
+              Alamat supplier belum diisi
+            </div>
+
+            <div v-if="proofState(row) === 'draft' || isShrinkageOverTolerance(row)" class="flex flex-col gap-1">
+              <div v-if="proofState(row) === 'draft'" class="text-caption !text-warning-text">Draft POD</div>
+              <div v-if="isShrinkageOverTolerance(row)" class="text-caption !text-warning-text">
+                Di atas toleransi {{ row.pod.shrinkage_tolerance_percent }}%
+              </div>
+            </div>
+
+            <label v-if="row.abilities.print_delivery_order" class="flex items-center gap-2 text-body">
+              <input type="checkbox" class="border-line-input rounded w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
+                :checked="selectedIds.includes(row.id)" :disabled="isSelectionBlocked(row.id)"
+                :aria-label="`Pilih ${row.number}`" @change="toggleRow(row.id)" />
+              Pilih untuk cetak
+            </label>
+
+            <template #actions>
+              <RowActions v-if="primaryAction(row)" :primary="primaryAction(row)" />
+              <Button v-if="row.abilities.print_delivery_order" type="button" variant="soft-secondary"
+                class="!shadow-none !p-0 !w-8 !h-8" title="Cetak Surat Jalan" aria-label="Cetak Surat Jalan"
+                @click="printOne(row)">
+                <Lucide icon="Printer" class="w-4 h-4" />
+              </Button>
+              <ActionMenu :actions="menuActions(row)" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
 
     <DeliveryOrderDispatchDialog :key="dispatchDialog.row.value?.id ?? 0" :open="dispatchDialog.isOpen.value"
@@ -236,8 +273,9 @@ import Table from '@/components/Base/Table'
 import TomSelect from '@/components/Base/TomSelect'
 import ActionMenu from '@/components/SystemDesign/Data/ActionMenu.vue'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import type { RowAction, RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'
@@ -631,6 +669,34 @@ function momentOf(row: DeliveryScheduleListRow): string | null {
   if (loadedTab.value === 'done') return row.pod.received_at
 
   return row.transport.planned_loading_at
+}
+
+function cardFields(row: DeliveryScheduleListRow): DataCardField[] {
+  const moment = momentOf(row)
+  const momentValue = moment ? `${formatDateShort(moment)} · ${timeLabel(moment)}` : '-'
+  const cargo = `${deliveryProductLabel(row.product)} · ${formatVolume(row.planned_volume)}`
+  const destination = [row.customer?.company_name, row.destination?.site_name].filter(Boolean).join(' · ')
+  const fleet = [row.transport.transporter?.name, fleetCaption(row)].filter(Boolean).join(' · ')
+
+  const fields: DataCardField[] = [
+    { label: MOMENT_COLUMN_TITLE[loadedTab.value], value: momentValue },
+    { label: 'Cabang', value: row.branch?.name ?? '-' },
+    { label: 'Tujuan', value: destination || '-', wide: true },
+    { label: 'Muatan', value: cargo, wide: true },
+    { label: 'Angkutan', value: fleet || '-', wide: true },
+  ]
+
+  const poNumber = row.transport.po_transporter?.number
+  if (poNumber) fields.push({ label: 'PO Transporter', value: poNumber })
+
+  if (loadedTab.value === 'done') {
+    if (row.pod.received_volume !== null) fields.push({ label: 'Terima', value: formatVolume(row.pod.received_volume) })
+    if (row.pod.shrinkage_volume !== null) fields.push({ label: 'Susut', value: formatVolume(row.pod.shrinkage_volume) })
+  } else if (row.stock_allocation?.supplier) {
+    fields.push({ label: 'Asal', value: row.stock_allocation.supplier.name })
+  }
+
+  return fields
 }
 
 function fleetCaption(row: DeliveryScheduleListRow): string {

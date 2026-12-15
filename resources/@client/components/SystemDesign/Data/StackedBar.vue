@@ -1,20 +1,20 @@
 <template>
-  <div class="flex w-full" :class="[SIZE_CLASS[size], segmented ? 'gap-0.5' : 'overflow-hidden rounded-full bg-slate-100']">
+  <div class="flex w-full" :class="[SIZE_CLASS[size], segmented ? 'gap-0.5' : 'overflow-hidden rounded-full bg-muted']">
     <template v-for="(segment, index) in segments" :key="segment.id">
       <div v-if="!segmented || widths[index] > 0"
         class="flex h-full items-center justify-center overflow-hidden whitespace-nowrap transition-[width] duration-200"
         :class="[
           segment.class,
-          !segmented && size === 'lg' ? 'border-r-2 border-white last:border-r-0' : '',
-          highlightId === segment.id ? 'ring-2 ring-inset ring-slate-800' : '',
+          !segmented && size === 'lg' ? 'border-r-2 border-surface last:border-r-0' : '',
+          highlightId === segment.id ? 'ring-2 ring-inset ring-ink' : '',
         ]"
         :style="{ width: `${widths[index]}%`, ...(segmented ? { borderRadius: edgeRadius(index) } : {}) }" :title="segment.title" @mouseenter="emit('hover', segment.id)"
         @mouseleave="emit('hover', null)">
-        <span v-if="segment.label" class="px-1 text-caption !text-white">{{ segment.label }}</span>
+        <span v-if="segment.label" class="px-1 text-caption !text-ink-on-solid">{{ segment.label }}</span>
       </div>
     </template>
 
-    <div v-if="hasRemainder" class="h-full flex-1 bg-slate-200" :style="{ borderRadius: edgeRadius(segments.length) }"></div>
+    <div v-if="hasRemainder" class="h-full flex-1 bg-muted" :style="{ borderRadius: edgeRadius(segments.length) }"></div>
 
     <div v-if="gapLabel" class="flex h-full flex-1 items-center justify-center" :class="GAP_CLASS">
       <span class="px-1 text-caption">{{ gapLabel }}</span>
@@ -43,7 +43,7 @@ const emit = defineEmits<{ (e: 'hover', id: number | string | null): void }>()
 
 const SIZE_CLASS = { sm: 'h-1.5', md: 'h-2.5', lg: 'h-6' }
 const GAP_CLASS =
-  'bg-[repeating-linear-gradient(135deg,theme(colors.slate.100)_0_7px,theme(colors.slate.200)_7px_14px)]'
+  'bg-[repeating-linear-gradient(135deg,rgb(var(--c-muted))_0_7px,rgb(var(--c-line))_7px_14px)]'
 
 const widths = computed(() => {
   let left = 100
@@ -60,7 +60,6 @@ const remainderWidth = computed(() => 100 - widths.value.reduce((sum, width) => 
 
 const hasRemainder = computed(() => props.segmented && remainderWidth.value > 0.01)
 
-// Mode segmented: hanya ujung luar bar yang membulat penuh, ujung antar-segmen dibuat lebih kotak.
 const visibleIndexes = computed(() => {
   const indexes = widths.value.flatMap((width, index) => (width > 0 ? [index] : []))
   return hasRemainder.value ? [...indexes, props.segments.length] : indexes
@@ -69,7 +68,6 @@ const visibleIndexes = computed(() => {
 const OUTER_RADIUS = '5px'
 const INNER_RADIUS = '2px'
 
-// Radius disamakan dengan bar di SummaryStrip.
 function edgeRadius(index: number): string {
   const position = visibleIndexes.value.indexOf(index)
   const left = position === 0 ? OUTER_RADIUS : INNER_RADIUS

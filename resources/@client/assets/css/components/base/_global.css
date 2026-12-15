@@ -12,7 +12,7 @@ html {
         }
     }
     body {
-        letter-spacing: theme("letterSpacing.wide");
+        letter-spacing: theme("letterSpacing.normal");
         font-size: theme("fontSize.sm");
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;

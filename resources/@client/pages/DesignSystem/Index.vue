@@ -1,107 +1,125 @@
 <script setup lang="ts">
-import { computed } from "vue";
-
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
-import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
+import SearchBox from "@/components/SystemDesign/Form/SearchBox.vue";
 import { useDarkModeStore } from "@/stores/dark-mode";
-
-import Badges from "./sections/Badges.vue";
-import Buttons from "./sections/Buttons.vue";
-import CardSections from "./sections/CardSections.vue";
-import Colors from "./sections/Colors.vue";
-import DataDisplay from "./sections/DataDisplay.vue";
-import Feedback from "./sections/Feedback.vue";
-import Forms from "./sections/Forms.vue";
-import Icons from "./sections/Icons.vue";
-import Spacing from "./sections/Spacing.vue";
-import States from "./sections/States.vue";
-import Typography from "./sections/Typography.vue";
+import { catalogSections, filterSections, sectionsByGroup } from "./catalog";
 
 const darkModeStore = useDarkModeStore();
+const searchQuery = ref("");
+const activeId = ref("");
+let observer: IntersectionObserver | null = null;
 
-const isDark = computed(() => darkModeStore.darkMode);
+const hasSections = catalogSections.length > 0;
+const visibleSections = computed(() => filterSections(searchQuery.value));
+const visibleGroups = computed(() => sectionsByGroup(visibleSections.value));
 
 function toggleDarkMode() {
-  const next = !darkModeStore.darkMode;
-  darkModeStore.setDarkMode(next);
-
-  const el = document.documentElement;
-  next ? el.classList.add("dark") : el.classList.remove("dark");
+  darkModeStore.setDarkMode(!darkModeStore.darkModeValue);
 }
 
-const navGroups = [
-  {
-    title: "Foundations",
-    items: [
-      { id: "colors", label: "Colors" },
-      { id: "typography", label: "Typography" },
-      { id: "spacing", label: "Spacing, Radius & Shadow" },
-      { id: "icons", label: "Icons" },
-    ],
-  },
-  {
-    title: "Components",
-    items: [
-      { id: "buttons", label: "Button" },
-      { id: "badges", label: "Badge" },
-      { id: "forms", label: "Form Components" },
-      { id: "feedback", label: "Feedback" },
-      { id: "data-display", label: "Data Display" },
-      { id: "card-section", label: "Card Section" },
-    ],
-  },
-  {
-    title: "States",
-    items: [{ id: "states", label: "States" }],
-  },
-];
-
-function scrollTo(id: string) {
+function goToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+function onSelectChange(event: Event) {
+  goToSection((event.target as HTMLSelectElement).value);
+}
+
+function observeSections() {
+  observer?.disconnect();
+
+  observer = new IntersectionObserver(
+    (entries) => {
+      const visibleEntry = entries.find((entry) => entry.isIntersecting);
+      if (visibleEntry) activeId.value = visibleEntry.target.id;
+    },
+    { rootMargin: "-80px 0px -70% 0px" },
+  );
+
+  visibleSections.value.forEach((section) => {
+    const element = document.getElementById(section.id);
+    if (element) observer?.observe(element);
+  });
+}
+
+onMounted(() => {
+  observeSections();
+  activeId.value = catalogSections[0]?.id ?? "";
+});
+
+onBeforeUnmount(() => observer?.disconnect());
+
+watch(searchQuery, async () => {
+  await nextTick();
+  observeSections();
+});
 </script>
 
 <template>
-  <div class="space-y-4 p-4">
-    <PageHeader title="Design System"
-      description="Referensi visual komponen & design token yang benar-benar dipakai aplikasi ini." variant="flat">
-      <template #action>
-        <Button variant="outline-secondary" class="inline-flex items-center gap-2" @click="toggleDarkMode">
-          <Lucide :icon="isDark ? 'Sun' : 'Moon'" class="w-4 h-4" />
-          {{ isDark ? "Light Mode" : "Dark Mode" }}
+  <div class="min-h-screen bg-canvas text-ink-secondary">
+    <header class="sticky top-0 z-header flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2.5">
+      <h1 class="text-section-title text-primary-text">Design System</h1>
+      <span class="rounded-full bg-warning-subtle px-2 py-0.5 text-overline text-warning-text">DEV ONLY</span>
+
+      <div class="ml-auto flex items-center gap-2">
+        <SearchBox v-model="searchQuery" placeholder="Cari komponen atau token…" class="w-72 max-w-full" />
+        <Button variant="outline-secondary" type="button" @click="toggleDarkMode">
+          <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="mr-2 h-4 w-4" />
+          Mode gelap
         </Button>
-      </template>
-    </PageHeader>
-
-    <div class="items-start gap-6 grid grid-cols-1 lg:grid-cols-[220px_1fr]">
-      <nav class="top-24 lg:sticky p-4 box">
-        <div v-for="group in navGroups" :key="group.title" class="mb-4 last:mb-0">
-          <p class="mb-2 text-overline">{{ group.title }}</p>
-          <ul class="space-y-1">
-            <li v-for="item in group.items" :key="item.id">
-              <button type="button" class="hover:bg-slate-50 px-2 py-1 rounded-md w-full text-body text-left"
-                @click="scrollTo(item.id)">
-                {{ item.label }}
-              </button>
-            </li>
-          </ul>
-        </div>
-      </nav>
-
-      <div class="space-y-6">
-        <Colors />
-        <Typography />
-        <Spacing />
-        <Icons />
-        <Buttons />
-        <Badges />
-        <Forms />
-        <Feedback />
-        <DataDisplay />
-        <CardSections />
-        <States />
       </div>
+    </header>
+
+    <div class="border-b border-line bg-surface px-5 py-2 lg:hidden">
+      <select
+        class="w-full rounded-md border border-line-input bg-transparent px-3 py-2 text-body"
+        :value="activeId"
+        @change="onSelectChange"
+      >
+        <optgroup v-for="entry in visibleGroups" :key="entry.group" :label="entry.group">
+          <option v-for="section in entry.sections" :key="section.id" :value="section.id">
+            {{ section.label }}
+          </option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="mx-auto grid max-w-[1280px] gap-6 p-5 lg:grid-cols-[240px_1fr]">
+      <aside
+        class="sticky top-16 hidden max-h-[calc(100vh-5.5rem)] self-start overflow-auto rounded-lg border border-line bg-surface p-3 lg:block"
+      >
+        <p v-if="!visibleGroups.length" class="px-2 text-caption">Tidak ada item.</p>
+
+        <div v-for="entry in visibleGroups" :key="entry.group" class="mb-3 last:mb-0">
+          <h4 class="mb-1 px-2 text-overline">{{ entry.group }}</h4>
+          <a
+            v-for="section in entry.sections"
+            :key="section.id"
+            :href="`#${section.id}`"
+            :class="[
+              'flex items-center justify-between rounded-md px-2 py-1 text-body',
+              activeId === section.id ? 'bg-primary text-ink-on-solid' : 'hover:bg-muted',
+            ]"
+            @click.prevent="goToSection(section.id)"
+          >
+            <span>{{ section.label }}</span>
+            <small v-if="section.usage !== undefined" class="text-caption opacity-60">{{ section.usage }}</small>
+          </a>
+        </div>
+      </aside>
+
+      <main class="min-w-0">
+        <div
+          v-if="!hasSections"
+          class="rounded-lg border border-dashed border-line-strong bg-surface p-8 text-center text-body text-ink-tertiary"
+        >
+          Belum ada section yang terdaftar di katalog.
+        </div>
+
+        <component :is="section.component" v-for="section in visibleSections" :key="section.id" />
+      </main>
     </div>
   </div>
 </template>

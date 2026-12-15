@@ -4,13 +4,13 @@
       <PageHeader variant="index" title="PO Transporter"
         description="Pesanan angkutan ke transportir. PO dibuat dari jadwal pengiriman di Delivery Plan." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1280px"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1280px"
         :empty="rows.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor PO Transporter, DP, PO Customer, atau customer"
         loading-text="Memuat PO Transporter..." @page-change="goToPage">
         <template #tabs>
-          <DataListTabs v-model="statusFilter" :tabs="tabs" />
+          <DataTableTabs v-model="statusFilter" :tabs="tabs" />
         </template>
 
         <template #filters>
@@ -36,7 +36,7 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -47,8 +47,8 @@
 
         <template #empty>
           <div v-if="loadError" class="flex flex-col items-center gap-3">
-            <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
-              <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
+            <div class="flex justify-center items-center bg-danger-subtle rounded-full w-14 h-14">
+              <Lucide icon="AlertTriangle" class="w-7 h-7 text-danger-text" />
             </div>
 
             <div class="text-body-strong">Gagal memuat PO Transporter</div>
@@ -81,11 +81,11 @@
           <Table.Th class="w-48">Asal</Table.Th>
           <Table.Th class="w-56">Tujuan</Table.Th>
           <Table.Th class="w-48">Referensi</Table.Th>
-          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-slate-50 w-40 text-center">Aksi</Table.Th>
+          <Table.Th class="table-frozen-edge right-0 z-10 sticky bg-subtle w-40 text-center">Aksi</Table.Th>
         </template>
 
         <template #body>
-          <Table.Tr v-for="row in rows" :key="row.key" class="group hover:bg-slate-50 transition">
+          <Table.Tr v-for="row in rows" :key="row.key" class="group hover:bg-subtle transition">
             <Table.Td>
               <div class="text-body whitespace-nowrap">{{ formatDateShort(row.planned_date) }}</div>
             </Table.Td>
@@ -128,7 +128,7 @@
               <div class="text-caption">{{ deliveryOrderCount(row) }} Delivery Order</div>
             </Table.Td>
 
-            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-white text-center">
+            <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface text-center">
               <Button v-if="row.kind === 'candidate'" type="button" variant="primary" size="sm"
                 class="inline-flex items-center gap-2 whitespace-nowrap" @click="openCreatePage(row)">
                 <Lucide icon="FilePlus2" class="w-4 h-4" />
@@ -138,7 +138,25 @@
             </Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.key" :title="row.number ?? 'Belum ada nomor'"
+            :subtitle="cardSubtitle(row)" :fields="cardFields(row)">
+            <template #status>
+              <PoTransporterStatusBadge :status="row.status" :label="row.status_label" />
+            </template>
+
+            <template #actions>
+              <Button v-if="row.kind === 'candidate'" type="button" variant="primary" size="sm"
+                class="inline-flex items-center gap-2 whitespace-nowrap" @click="openCreatePage(row)">
+                <Lucide icon="FilePlus2" class="w-4 h-4" />
+                Buat PO
+              </Button>
+              <RowActions v-else :primary="rowPrimary(row)" />
+            </template>
+          </DataCard>
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -153,8 +171,9 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import type { RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DateRangeField from '@/components/SystemDesign/Form/DateRangeField.vue'
@@ -285,6 +304,26 @@ function rowPrimary(row: PoTransporterWorklistRow): RowPrimaryAction {
 
 function deliveryOrderCount(row: PoTransporterWorklistRow): number {
   return row.kind === 'candidate' ? (row.pending_trips_count ?? 0) : row.trips_count
+}
+
+function cardSubtitle(row: PoTransporterWorklistRow): string | undefined {
+  if (row.kind !== 'po') return undefined
+  return `${row.transporter?.name ?? '-'} · ${transportTypeLabel(row.transport_type)}`
+}
+
+function cardFields(row: PoTransporterWorklistRow): DataCardField[] {
+  const origin = originSummary(row)
+
+  return [
+    { label: 'Tanggal kirim', value: formatDateShort(row.planned_date) },
+    { label: 'Referensi', value: `${row.delivery_plan.number} · ${deliveryOrderCount(row)} DO` },
+    { label: 'Asal', value: origin.extra > 0 ? `${origin.first} +${origin.extra} lainnya` : origin.first, wide: true },
+    {
+      label: 'Tujuan',
+      value: [row.destination.customer ?? '-', row.destination.site_name].filter(Boolean).join(' · '),
+      wide: true,
+    },
+  ]
 }
 
 function originSummary(row: PoTransporterWorklistRow): { first: string; extra: number; all: string } {

@@ -3,17 +3,9 @@ import "quill/dist/quill.snow.css";
 import Quill from "quill";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-const props = withDefaults(
-  defineProps<{
-    modelValue: string;
-    disabled?: boolean;
-  }>(),
-  { disabled: false }
-);
+const props = withDefaults(defineProps<{ modelValue: string; disabled?: boolean }>(), { disabled: false });
 
-const emit = defineEmits<{
-  (e: "update:modelValue", value: string): void;
-}>();
+const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 
 const toolbarRef = ref<HTMLDivElement>();
 const editorRef = ref<HTMLDivElement>();
@@ -84,12 +76,12 @@ watch(
 
     lastEmitted = value;
     setContent(value);
-  }
+  },
 );
 
 watch(
   () => props.disabled,
-  (value) => quill?.enable(!value)
+  (value) => quill?.enable(!value),
 );
 
 onBeforeUnmount(() => {
@@ -130,11 +122,11 @@ onBeforeUnmount(() => {
 .quill-editor .ql-editor {
   font-weight: 400;
   line-height: 1.5;
-  color: theme("colors.slate.800");
+  color: theme("colors.ink.DEFAULT");
 }
 
 .quill-editor .ql-editor.ql-blank::before {
   font-style: normal;
-  color: theme("colors.slate.400");
+  color: theme("colors.ink.tertiary");
 }
 </style>

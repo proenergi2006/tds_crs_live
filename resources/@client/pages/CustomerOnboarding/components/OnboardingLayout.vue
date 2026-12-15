@@ -4,7 +4,7 @@
       <slot name="sidebar" />
     </div>
 
-    <div class="relative min-h-0 max-h-screen rounded-xl overflow-y-auto bg-slate-50 px-5 py-8 md:px-10">
+    <div class="relative min-h-0 md:max-h-screen rounded-xl md:overflow-y-auto bg-slate-50 px-5 py-8 md:px-10">
       <slot name="content" />
     </div>
   </div>

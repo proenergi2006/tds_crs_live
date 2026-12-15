@@ -3,8 +3,8 @@
     <div class="flex flex-col gap-4 intro-y">
       <PageHeader variant="index" title="Document Numbering" description="Posisi nomor urut setiap jenis dokumen." />
 
-      <DataList v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
-        :loading="loading" :empty="rows.length === 0" :colspan="7" show-toolbar show-footer :total="totalRecords"
+      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :per-page-options="PER_PAGE_OPTIONS"
+        :loading="loading" :empty="rows.length === 0" :colspan="7" numbered show-toolbar show-footer :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         min-width="1080px" search-placeholder="Cari jenis dokumen, cabang, atau supplier" loading-text="Memuat penomoran dokumen..."
         :empty-title="emptyTitle" :empty-description="emptyDescription" @page-change="goToPage">
@@ -27,7 +27,7 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -37,7 +37,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th class="w-52">Jenis Dokumen</Table.Th>
           <Table.Th>Cakupan</Table.Th>
           <Table.Th class="w-24">Tahun</Table.Th>
@@ -47,10 +46,8 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in rows" :key="row.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center num-sm">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in rows" :key="row.id" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <span class="line-clamp-2" :title="row.document_type_label">{{ row.document_type_label }}</span>
@@ -69,7 +66,12 @@
             <Table.Td>{{ formatDateTime(row.updated_at) ?? '-' }}</Table.Td>
           </Table.Tr>
         </template>
-      </DataList>
+
+        <template #cards>
+          <DataCard v-for="row in rows" :key="row.id" :title="row.document_type_label" :subtitle="row.scope_label"
+            :fields="sequenceFields(row)" />
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
@@ -84,7 +86,9 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 
@@ -208,6 +212,15 @@ async function fetchData(page = 1): Promise<void> {
 function goToPage(page: number): void {
   if (page < 1 || page > totalPages.value) return
   fetchData(page)
+}
+
+function sequenceFields(row: DocumentSequenceRow): DataCardField[] {
+  return [
+    { label: 'Tahun', value: row.year },
+    { label: 'Terakhir berubah', value: formatDateTime(row.updated_at) ?? '-' },
+    { label: 'Nomor terakhir', value: row.last_number },
+    { label: 'Nomor berikutnya', value: row.next_number },
+  ]
 }
 
 function resetFilters(): void {

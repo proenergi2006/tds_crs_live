@@ -4,10 +4,10 @@
 
       <PageHeader variant="index" title="Application Logs" description="Log terbaru dari aplikasi">
         <template #action>
-          <div class="flex items-center gap-2">
+          <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <TomSelect :model-value="selectedFile" @update:model-value="(val) => selectedFile = val as string"
               :options="{ placeholder: 'Cari file log...', dropdownParent: 'body' }"
-              class="!box w-full min-w-[16rem] [&_.ts-control]:!min-h-[36px] [&_.ts-control]:!py-0">
+              class="!box w-full sm:min-w-[16rem] [&_.ts-control]:!min-h-[36px] [&_.ts-control]:!py-0">
               <option v-for="file in logFiles" :key="file.filename" :value="file.filename">
                 {{ file.filename }}
               </option>
@@ -22,17 +22,16 @@
       </PageHeader>
 
       <div>
-        <DataList v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-          :empty="paginatedLogs.length === 0" :colspan="5" :show-footer="true" :show-toolbar="true"
+        <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
+          :empty="paginatedLogs.length === 0" :colspan="5" numbered :show-footer="true" :show-toolbar="true"
           :total="totalRecords" :current-page="currentPage" :total-pages="totalPages"
           search-placeholder="Cari pesan atau keyword..." loading-text="Memuat log aplikasi..."
           empty-description="Tidak ada log yang sesuai dengan filter." @page-change="goToPage">
           <template #tabs>
-            <DataListTabs v-model="filterLevel" :tabs="levelTabs" />
+            <DataTableTabs v-model="filterLevel" :tabs="levelTabs" />
           </template>
 
           <template #head>
-            <Table.Th class="w-16 text-center">No</Table.Th>
             <Table.Th class="w-44">Waktu</Table.Th>
             <Table.Th class="w-36">Level</Table.Th>
             <Table.Th class="w-24">Env</Table.Th>
@@ -42,45 +41,62 @@
           <template #body>
             <template v-for="(log, idx) in paginatedLogs" :key="log.id">
 
-              <Table.Tr class="transition hover:bg-slate-50" :class="log.trace ? 'cursor-pointer' : ''"
+              <Table.Tr class="transition hover:bg-subtle" :class="log.trace ? 'cursor-pointer' : ''"
                 @click="log.trace ? openTraceModal(log) : undefined">
-                <Table.Td class="text-center text-slate-400">
-                  {{ (currentPage - 1) * perPage + idx + 1 }}.
-                </Table.Td>
-                <Table.Td class="text-caption whitespace-nowrap text-slate-500">
+                <DataTableNumberCell :index="idx" />
+                <Table.Td class="text-caption whitespace-nowrap">
                   {{ log.timestamp ?? '-' }}
                 </Table.Td>
                 <Table.Td>
-                  <span class="inline-block rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wide"
-                    :class="levelClass(log.level)">
+                  <Badge size="sm" :variant="levelBadgeVariant(log.level)" class="uppercase">
                     {{ log.level ?? '-' }}
-                  </span>
+                  </Badge>
                 </Table.Td>
-                <Table.Td class="text-caption text-slate-400">
+                <Table.Td class="text-caption">
                   {{ log.environment ?? '-' }}
                 </Table.Td>
                 <Table.Td>
                   <div class="flex items-start justify-between gap-2">
                     <span class="text-body line-clamp-2 min-w-0" :title="log.message || '-'">{{ log.message || '-' }}</span>
-                    <Lucide v-if="log.trace" icon="FileSearch" class="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <Lucide v-if="log.trace" icon="FileSearch" class="mt-0.5 h-4 w-4 shrink-0 text-ink-tertiary" />
                   </div>
                 </Table.Td>
               </Table.Tr>
 
             </template>
           </template>
-        </DataList>
+
+          <template #cards>
+            <DataCard v-for="log in paginatedLogs" :key="log.id" :subtitle="log.timestamp ?? '-'"
+              :fields="logFields(log)">
+              <template #status>
+                <Badge size="sm" :variant="levelBadgeVariant(log.level)" class="uppercase">
+                  {{ log.level ?? '-' }}
+                </Badge>
+              </template>
+
+              <p class="line-clamp-3 break-words text-body" :title="log.message || '-'">{{ log.message || '-' }}</p>
+
+              <template v-if="log.trace" #actions>
+                <Button variant="outline-secondary" class="inline-flex items-center gap-2" @click="openTraceModal(log)">
+                  <Lucide icon="FileSearch" class="h-4 w-4" />
+                  Stacktrace
+                </Button>
+              </template>
+            </DataCard>
+          </template>
+        </DataTable>
       </div>
 
     </div>
 
     <Dialog :open="traceModalOpen" size="xl" @close="closeTraceModal">
       <Dialog.Panel>
-        <div class="p-6">
-          <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-            <div>
+        <div class="p-4 sm:p-6">
+          <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
+            <div class="min-w-0">
               <h3 class="text-section-title">Stacktrace</h3>
-              <p class="text-caption mt-1 text-slate-500">
+              <p class="text-caption mt-1">
                 {{ activeTraceLog?.timestamp ?? '-' }}
                 <span class="mx-1">&middot;</span>
                 {{ activeTraceLog?.level ?? '-' }}
@@ -89,11 +105,13 @@
             </div>
           </div>
 
-          <pre
-            class="mt-4 max-h-[60vh] overflow-x-auto whitespace-pre-wrap break-all rounded bg-slate-50 px-4 py-3 text-caption text-xs leading-relaxed text-slate-600">{{ activeTraceLog?.trace }}</pre>
+          <div class="relative mt-4 overflow-x-auto">
+            <pre
+              class="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md bg-subtle px-4 py-3 text-caption leading-relaxed text-ink-secondary">{{ activeTraceLog?.trace }}</pre>
+          </div>
         </div>
 
-        <div class="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+        <div class="flex justify-end gap-3 border-t border-line px-4 py-4 sm:px-6">
           <Button variant="outline-secondary" @click="closeTraceModal">Tutup</Button>
         </div>
       </Dialog.Panel>
@@ -111,8 +129,12 @@ import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import TomSelect from '@/components/Base/TomSelect'
 import { Dialog } from '@/components/Base/Headless'
-import DataList from '@/components/SystemDesign/Data/DataList.vue'
-import DataListTabs from '@/components/SystemDesign/Data/DataListTabs.vue'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
+import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 
@@ -238,22 +260,24 @@ function closeTraceModal() {
   traceModalOpen.value = false
 }
 
-function levelClass(level: string | null): string {
+function levelBadgeVariant(level: string | null): BadgeVariant {
   switch (level) {
     case 'EMERGENCY':
     case 'ALERT':
     case 'CRITICAL':
     case 'ERROR':
-      return 'bg-red-100 text-red-700'
+      return 'soft-danger'
     case 'WARNING':
-      return 'bg-amber-100 text-amber-700'
+      return 'soft-warning'
     case 'NOTICE':
     case 'INFO':
-      return 'bg-blue-100 text-blue-700'
-    case 'DEBUG':
-      return 'bg-slate-100 text-slate-500'
+      return 'soft-info'
     default:
-      return 'bg-slate-100 text-slate-500'
+      return 'soft-secondary'
   }
+}
+
+function logFields(log: LogEntry): DataCardField[] {
+  return [{ label: 'Env', value: log.environment ?? '-' }]
 }
 </script>

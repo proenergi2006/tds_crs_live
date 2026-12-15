@@ -1,68 +1,59 @@
 .text-screen-title {
-    font-size: 1.875rem;
+    font-size: 1.625rem;
     font-weight: 700;
     line-height: 1.2;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .text-section-title {
     font-size: theme("fontSize.xl");
     font-weight: 700;
     line-height: 1.25;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .text-card-title {
     font-size: theme("fontSize.base");
     font-weight: 600;
     line-height: 1.3;
-    color: theme("colors.slate.800");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .text-overline {
-    font-size: 0.6875rem;
+    font-size: 0.65625rem;
     font-weight: 700;
     line-height: 1.4;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: theme("colors.slate.500");
+    color: theme("colors.ink.tertiary");
 }
 
 .text-form-label {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.4;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: theme("colors.slate.500");
+    color: theme("colors.ink.secondary");
 }
 
 .text-body-lg {
     font-size: theme("fontSize.base");
     font-weight: 400;
     line-height: 1.6;
-    color: theme("colors.slate.700");
+    color: theme("colors.ink.secondary");
 }
 
 .text-body {
     font-size: theme("fontSize.sm");
     font-weight: 400;
     line-height: 1.5;
-    color: theme("colors.slate.800");
-}
-
-.text-body-medium {
-    font-size: theme("fontSize.sm");
-    font-weight: 500;
-    line-height: 1.5;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .text-body-strong {
     font-size: theme("fontSize.sm");
     font-weight: 600;
     line-height: 1.5;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .text-link {
@@ -75,7 +66,7 @@
     font-size: theme("fontSize.xs");
     font-weight: 400;
     line-height: 1.4;
-    color: theme("colors.slate.500");
+    color: theme("colors.ink.tertiary");
 }
 
 .num-micro,
@@ -88,19 +79,19 @@
 }
 
 .num-micro {
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: 0.02em;
-    color: theme("colors.slate.500");
+    color: theme("colors.ink.tertiary");
 }
 
 .num-sm {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: 0.01em;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .num-md {
@@ -108,23 +99,23 @@
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: 0;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .num-lg {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.01em;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .num-xl {
-    font-size: 1.75rem;
+    font-size: 1.5625rem;
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.015em;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }
 
 .num-display {
@@ -132,5 +123,5 @@
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: theme("colors.slate.900");
+    color: theme("colors.ink.DEFAULT");
 }

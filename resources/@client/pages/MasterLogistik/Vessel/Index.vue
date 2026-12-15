@@ -11,8 +11,8 @@
       </PageHeader>
 
       <div>
-        <DataList min-width="1200px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="7" :show-footer="true"
+        <DataTable min-width="1200px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
+          :loading="table.loading.value" :empty="paginatedRows.length === 0" numbered :colspan="7" :show-footer="true"
           :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
           :active-filter-count="activeFilterCount" search-placeholder="Cari vessel..."
           loading-text="Memuat data vessel..." empty-description="Belum ada vessel untuk ditampilkan."
@@ -30,7 +30,7 @@
                 </TomSelect>
               </div>
 
-              <div class="pt-3 border-slate-100 border-t">
+              <div class="pt-3 border-line border-t">
                 <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                   @click="resetFilters">
                   Clear Filter
@@ -40,7 +40,6 @@
           </template>
 
           <template #head>
-            <Table.Th class="w-16 text-center">No</Table.Th>
             <Table.Th>Nama Kapal</Table.Th>
             <Table.Th class="w-72">Transporter</Table.Th>
             <Table.Th class="w-40">Kapasitas Maks</Table.Th>
@@ -50,16 +49,15 @@
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
-              <Table.Td class="num-sm text-center">{{ (table.currentPage.value - 1) * table.perPage.value + idx + 1
-                }}.</Table.Td>
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-subtle transition">
+              <DataTableNumberCell :index="idx" />
               <Table.Td><span class="line-clamp-2" :title="item.name">{{ item.name }}</span></Table.Td>
               <Table.Td><span class="line-clamp-2" :title="item.transporter?.company_name ?? ''">{{ item.transporter?.company_name ?? "-" }}</span></Table.Td>
               <Table.Td class="num-sm">{{ item.max_capacity != null ? formatNumber(item.max_capacity) : "-" }}
               </Table.Td>
               <Table.Td><span class="line-clamp-2" :title="item.type ?? ''">{{ item.type ?? "-" }}</span></Table.Td>
               <Table.Td class="text-center">
-                <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
                   {{ item.is_active ? "Active" : "Inactive" }}
                 </Badge>
               </Table.Td>
@@ -70,7 +68,25 @@
               </Table.Td>
             </Table.Tr>
           </template>
-        </DataList>
+
+          <template #cards>
+            <DataCard v-for="item in paginatedRows" :key="item.id" :title="item.name"
+              :subtitle="item.transporter?.company_name ?? '-'"
+              :fields="vesselFields(item)">
+              <template #status>
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                  {{ item.is_active ? "Active" : "Inactive" }}
+                </Badge>
+              </template>
+
+              <template #actions>
+                <RowActions
+                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+              </template>
+            </DataCard>
+          </template>
+        </DataTable>
       </div>
 
       <VesselFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value" :item="formModal.selectedItem.value"
@@ -91,7 +107,9 @@ import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
-import DataList from "@/components/SystemDesign/Data/DataList.vue";
+import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
+import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
@@ -258,5 +276,12 @@ async function submitDelete() {
     deleteDialog.isLoading.value = false;
     deleteDialog.targetId.value = null;
   }
+}
+
+function vesselFields(item: Vessel): DataCardField[] {
+  return [
+    { label: "Tipe", value: item.type ?? "-" },
+    { label: "Kapasitas maks", value: item.max_capacity != null ? formatNumber(item.max_capacity) : "-" },
+  ];
 }
 </script>

@@ -1,7 +1,7 @@
 <template>
   <Menu v-if="visibleActions.length > 0">
     <Menu.Button :as="Button" :variant="triggerVariant"
-      :class="isLabeled ? '' : '!h-8 !w-8 !p-0 !shadow-none'" :title="title">
+      :class="isLabeled ? '' : '!h-8 !w-8 max-md:!h-10 max-md:!w-10 !p-0 !shadow-none'" :title="title">
       <template v-if="isLabeled">
         Aksi
         <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />
@@ -17,7 +17,7 @@
           :class="{ 'animate-spin': action.loading }" />
         <span v-if="action.hint" class="flex flex-col">
           {{ action.label }}
-          <span class="text-caption !text-slate-500">{{ action.hint }}</span>
+          <span class="text-caption !text-ink-tertiary">{{ action.hint }}</span>
         </span>
         <template v-else>{{ action.label }}</template>
       </Menu.Item>
@@ -26,13 +26,13 @@
 
       <Menu.Item v-for="action in dangerActions" :key="action.key"
         :as="action.to && !isInactive(action) ? RouterLink : 'a'" :to="isInactive(action) ? undefined : action.to"
-        :class="['!text-danger', inactiveItemClass(action)]" :disabled="isInactive(action)"
+        :class="['!text-danger-text', inactiveItemClass(action)]" :disabled="isInactive(action)"
         :aria-disabled="isInactive(action) || undefined" @click="!isInactive(action) && action.onClick?.()">
         <Lucide :icon="action.loading ? 'Loader2' : action.icon" class="mr-2 w-4 h-4"
           :class="{ 'animate-spin': action.loading }" />
         <span v-if="action.hint" class="flex flex-col">
           {{ action.label }}
-          <span class="text-caption !text-slate-500">{{ action.hint }}</span>
+          <span class="text-caption !text-ink-tertiary">{{ action.hint }}</span>
         </span>
         <template v-else>{{ action.label }}</template>
       </Menu.Item>
@@ -40,7 +40,7 @@
   </Menu>
 
   <Button v-else-if="!hideWhenEmpty" type="button" :variant="triggerVariant"
-    :class="isLabeled ? '' : '!h-8 !w-8 !p-0 !shadow-none'" disabled title="Tidak ada aksi lain">
+    :class="isLabeled ? '' : '!h-8 !w-8 max-md:!h-10 max-md:!w-10 !p-0 !shadow-none'" disabled title="Tidak ada aksi lain">
     <template v-if="isLabeled">
       Aksi
       <Lucide icon="ChevronDown" class="ml-2 w-4 h-4" />

@@ -20,7 +20,6 @@ withDefaults(
     loading?: boolean;
     confirmDisabled?: boolean;
     showCancel?: boolean;
-    // diteruskan ke Dialog dasar — klik luar/ESC gak nutup dialog kalau true
     staticBackdrop?: boolean;
   }>(),
   {
@@ -29,7 +28,7 @@ withDefaults(
     confirmText: 'Ya, lanjutkan',
     cancelText: 'Batal',
     icon: 'AlertCircle',
-    iconClass: 'bg-primary/10 text-primary',
+    iconClass: 'bg-primary-subtle text-primary-text',
     variant: 'primary',
     loading: false,
     confirmDisabled: false,
@@ -45,7 +44,7 @@ defineEmits<{
 </script>
 
 <template>
-  <Dialog :open="open" :staticBackdrop="staticBackdrop" @close="$emit('close')" :initialFocus="confirmButtonRef">
+  <Dialog :open="open" position="center" :staticBackdrop="staticBackdrop" @close="$emit('close')" :initialFocus="confirmButtonRef">
     <Dialog.Panel>
       <div class="p-6 text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full" :class="iconClass">
@@ -65,15 +64,14 @@ defineEmits<{
         </div>
       </div>
 
-      <div class="flex justify-center gap-3 border-t border-slate-200 px-6 py-4">
-        <!-- showCancel=false dipakai dialog yang cuma boleh ditutup lewat tombol konfirmasi -->
+      <div class="flex justify-center gap-3 border-t border-line px-6 py-4 max-md:flex-col-reverse">
         <template v-if="showCancel">
-          <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
+          <Button variant="outline-secondary" class="max-md:w-full max-md:min-h-10" :disabled="loading" @click="$emit('close')">
             {{ cancelText }}
           </Button>
         </template>
 
-        <Button ref="confirmButtonRef" :variant="variant" :disabled="loading || confirmDisabled" @click="$emit('confirm')">
+        <Button ref="confirmButtonRef" :variant="variant" class="max-md:w-full max-md:min-h-10" :disabled="loading || confirmDisabled" @click="$emit('confirm')">
           <Lucide v-if="loading" icon="Loader2" class="mr-1 h-4 w-4 animate-spin" />
           {{ confirmText }}
         </Button>

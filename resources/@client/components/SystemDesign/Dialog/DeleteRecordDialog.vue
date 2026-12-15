@@ -34,11 +34,11 @@ defineEmits<{
 </script>
 
 <template>
-  <Dialog :open="open" @close="$emit('close')" :initialFocus="confirmButtonRef">
+  <Dialog :open="open" position="center" @close="$emit('close')" :initialFocus="confirmButtonRef">
     <Dialog.Panel>
       <div class="p-6 text-center">
-        <div class="flex justify-center items-center bg-red-100 mx-auto rounded-full w-16 h-16">
-          <Lucide icon="Trash2" class="w-8 h-8 text-red-600" />
+        <div class="flex justify-center items-center bg-danger-subtle mx-auto rounded-full w-16 h-16">
+          <Lucide icon="Trash2" class="w-8 h-8 text-danger-text" />
         </div>
 
         <h3 class="mt-5 text-section-title">
@@ -53,13 +53,13 @@ defineEmits<{
         </slot>
       </div>
 
-      <div class="flex justify-center gap-3 px-6 py-4 border-slate-200 border-t">
-        <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
+      <div class="flex justify-center gap-3 px-6 py-4 border-line border-t max-md:flex-col-reverse">
+        <Button variant="outline-secondary" class="max-md:w-full max-md:min-h-10" :disabled="loading" @click="$emit('close')">
           {{ cancelText }}
         </Button>
 
         <template v-if="showConfirm">
-          <Button ref="confirmButtonRef" variant="danger" :disabled="loading" @click="$emit('confirm')">
+          <Button ref="confirmButtonRef" variant="danger" class="max-md:w-full max-md:min-h-10" :disabled="loading" @click="$emit('confirm')">
             <Lucide v-if="loading" icon="Loader2" class="mr-1 w-4 h-4 animate-spin" />
             {{ confirmText }}
           </Button>

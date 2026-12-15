@@ -1,10 +1,7 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
-export interface PanelProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosurePanel> {
+export interface PanelProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosurePanel> {
   as?: string | object;
 }
 </script>
@@ -12,20 +9,14 @@ export interface PanelProps
 <script setup lang="ts">
 import _ from "lodash";
 import { twMerge } from "@/utils/tw-merge";
-import {
-  DisclosurePanel as HeadlessDisclosurePanel,
-  TransitionRoot,
-} from "@headlessui/vue";
+import { DisclosurePanel as HeadlessDisclosurePanel, TransitionRoot } from "@headlessui/vue";
 import { useAttrs, computed } from "vue";
 
 const { as = "div" } = defineProps<PanelProps>();
 
 const attrs = useAttrs();
 const computedClass = computed(() =>
-  twMerge([
-    "mt-3 text-slate-700 leading-relaxed dark:text-slate-400",
-    typeof attrs.class === "string" && attrs.class,
-  ])
+  twMerge(["mt-3 text-ink-secondary leading-relaxed", typeof attrs.class === "string" && attrs.class]),
 );
 </script>
 
@@ -41,11 +32,7 @@ const computedClass = computed(() =>
     leaveTo="mt-0 max-h-0 invisible opacity-0"
   >
     <HeadlessDisclosurePanel as="template">
-      <component
-        :is="as"
-        :class="computedClass"
-        v-bind="_.omit(attrs, 'class')"
-      >
+      <component :is="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">
         <slot></slot>
       </component>
     </HeadlessDisclosurePanel>

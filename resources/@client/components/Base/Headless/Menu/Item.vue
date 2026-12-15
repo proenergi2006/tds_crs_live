@@ -1,10 +1,7 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
-export interface ItemProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessMenuItem> {
+export interface ItemProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessMenuItem> {
   as?: string | object;
 }
 </script>
@@ -20,9 +17,9 @@ const { as = "a" } = defineProps<ItemProps>();
 const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
-    "cursor-pointer flex items-center p-2 transition duration-300 ease-in-out rounded-md hover:bg-slate-200/60 dark:bg-darkmode-600 dark:hover:bg-darkmode-400",
+    "cursor-pointer flex items-center p-2 transition duration-300 ease-in-out rounded-md hover:bg-muted",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 </script>
 

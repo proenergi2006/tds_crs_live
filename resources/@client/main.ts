@@ -59,11 +59,14 @@ import axios from "axios";
 import App from "./App.vue";
 import router from "./router";
 import "@fontsource-variable/sora";
-import "./assets/css/fonts/courier-prime.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/700.css";
 import "./assets/css/app.css";
 import "sweetalert2/dist/sweetalert2.min.css";
 import Vue3SignaturePad from "vue3-signature-pad";
 import { installAuthInterceptor } from "./utils/httpAuthInterceptor";
+import { installRevealGate } from "./utils/revealGate";
+import { useDarkModeClass } from "./composables/useDarkModeClass";
 
 // ganti sesuai URL Laravel Anda
 axios.defaults.baseURL =
@@ -75,12 +78,14 @@ if (token) {
 
 // interceptor 401 di-extract ke sini biar main.ts & resourceApi.ts share logic yang sama
 installAuthInterceptor(axios);
+installRevealGate(axios);
 
 const app = createApp(App);
 app.config.globalProperties.$axios = axios;
 
 const pinia = createPinia();
 app.use(pinia);
+useDarkModeClass();
 //app.use(createPinia());
 app.use(router);
 

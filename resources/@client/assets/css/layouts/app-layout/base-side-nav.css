@@ -1,0 +1,171 @@
+@import "@left4code/tw-starter/dist/css/mixins/_media.css";
+
+.app-layout {
+    .side-nav {
+        width: 260px;
+        overflow: hidden;
+        position: relative;
+        @include media-breakpoint-down(xl) {
+            width: 85px;
+        }
+        @include media-breakpoint-down(md) {
+            display: none;
+        }
+        .side-nav__divider {
+            width: 100%;
+            height: 1px;
+            background: theme("colors.ink.on-solid" / 8%);
+            z-index: 10;
+            position: relative;
+        }
+        .side-nav__brand {
+            display: flex;
+            align-items: center;
+            height: 62px;
+            flex: none;
+            padding-top: theme("spacing.2");
+        }
+        .side-nav__brand-tile {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 13px;
+            background-color: theme("colors.ink.on-solid" / 10%);
+            box-shadow: inset 0 0 0 1px theme("colors.white" / 18%);
+        }
+        .side-nav__brand-subtitle {
+            margin-top: 2px;
+            font-size: 10px;
+            font-weight: theme("fontWeight.medium");
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: theme("colors.ink.on-solid" / 50%);
+        }
+        .side-nav__brand-divider {
+            flex: none;
+            height: 1px;
+            margin: theme("spacing.3") theme("spacing.2") 0;
+            background: linear-gradient(
+                to right,
+                theme("colors.emerald.400" / 60%),
+                theme("colors.ink.on-solid" / 2%)
+            );
+        }
+        .side-nav__brand-divider--collapsed {
+            margin-left: theme("spacing.2");
+            margin-right: theme("spacing.4");
+        }
+        .side-nav__item {
+            position: relative;
+        }
+        .side-nav__body {
+            padding-right: theme("spacing.5");
+            direction: rtl;
+            > * {
+                direction: ltr;
+            }
+            &::-webkit-scrollbar {
+                width: 4px;
+            }
+            &::-webkit-scrollbar-button {
+                display: none;
+                width: 0;
+                height: 0;
+            }
+            &::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            &::-webkit-scrollbar-thumb {
+                background-color: theme("colors.ink.on-solid" / 15%);
+                border-radius: 99px;
+            }
+            &::-webkit-scrollbar-thumb:hover {
+                background-color: theme("colors.ink.on-solid" / 35%);
+            }
+        }
+        &.side-nav--collapsed {
+            width: 116px;
+            z-index: 60;
+            overflow: visible;
+            .side-nav__body {
+                padding-right: 16px;
+            }
+            .side-menu {
+                justify-content: center;
+                padding-left: 0;
+                .side-menu__title {
+                    display: none;
+                }
+                &:not(.side-menu--active) .side-menu__icon:before {
+                    display: none;
+                }
+            }
+        }
+        .side-menu {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            padding-left: theme("spacing.5");
+            color: theme("colors.ink.on-solid");
+            margin-bottom: theme("spacing.1");
+            position: relative;
+            border-radius: theme("borderRadius.full");
+            .side-menu__title {
+                width: 100%;
+                margin-left: theme("spacing.3");
+                display: flex;
+                align-items: center;
+                overflow: hidden;
+                .side-menu__sub-icon {
+                    margin-left: auto;
+                    margin-right: theme("spacing.5");
+                    transition-property: theme("transitionProperty.DEFAULT");
+                    transition-timing-function: theme(
+                        "transitionTimingFunction.in"
+                    );
+                    transition-duration: theme("transitionDelay.100");
+                    svg {
+                        width: theme("spacing.4");
+                        height: theme("spacing.4");
+                    }
+                    @include media-breakpoint-down(xl) {
+                        display: none;
+                    }
+                }
+                @include media-breakpoint-down(xl) {
+                    display: none;
+                }
+            }
+        }
+    }
+}
+
+.app-layout {
+    .content-area-scroll {
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+}
+
+@keyframes intro-divider-animation {
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes intro-menu-animation {
+    100% {
+        opacity: 1;
+        transform: translateX(0px);
+    }
+}
+
+@keyframes intro-active-menu-animation {
+    100% {
+        z-index: 10;
+    }
+}

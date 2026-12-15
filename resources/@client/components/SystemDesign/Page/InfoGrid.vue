@@ -1,12 +1,12 @@
 <template>
   <dl
-    class="gap-px grid bg-slate-100 overflow-hidden"
+    class="gap-px grid bg-muted overflow-hidden"
     :class="[
-      direction === 'vertical' ? 'grid-cols-1' : 'grid-cols-2 md:[grid-template-columns:var(--info-grid-cols)]',
-      flush ? 'border-t border-slate-100' : 'shadow-sm border border-slate-200 rounded-xl',
+      direction === 'vertical' ? 'grid-cols-1' : 'grid-cols-1 md:[grid-template-columns:var(--info-grid-cols)]',
+      flush ? 'border-t border-line' : 'shadow-sm border border-line rounded-xl max-md:border-0 max-md:shadow-none max-md:rounded-md',
     ]"
     :style="{ '--info-grid-cols': template }">
-    <div v-for="item in items" :key="item.key" class="bg-white px-5 py-3 min-w-0">
+    <div v-for="item in items" :key="item.key" class="bg-surface px-5 py-3 min-w-0">
       <dt class="text-overline">{{ item.label }}</dt>
       <dd class="mt-0.5 min-w-0">
         <slot :name="`cell-${item.key}`" :item="item">

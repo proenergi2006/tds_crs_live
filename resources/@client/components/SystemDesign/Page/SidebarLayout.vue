@@ -36,13 +36,13 @@ const props = withDefaults(
 
 const GRID_CLASS: Record<SidebarWidth, string> = {
   narrow: 'grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]',
-  default: 'grid grid-cols-1 gap-6 xl:grid-cols-3',
+  default: 'grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-3',
   wide: 'grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]',
 }
 
 const MAIN_CLASS: Record<SidebarWidth, string> = {
   narrow: 'min-w-0 space-y-4',
-  default: 'space-y-6 xl:col-span-2',
+  default: 'space-y-4 md:space-y-6 xl:col-span-2',
   wide: 'min-w-0 space-y-4',
 }
 
@@ -66,13 +66,13 @@ const ASIDE_STICKY_CLASS: Record<SidebarWidth, string> = {
 
 const INNER_STICKY_CLASS: Record<SidebarWidth, string> = {
   narrow: '',
-  default: 'sticky top-6',
+  default: 'xl:sticky xl:top-6',
   wide: '',
 }
 
 const INNER_CLASS: Record<SidebarWidth, string> = {
   narrow: 'space-y-4',
-  default: 'space-y-6',
+  default: 'space-y-4 md:space-y-6',
   wide: 'space-y-4',
 }
 

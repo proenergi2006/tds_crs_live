@@ -8,25 +8,25 @@
             <RequiredAsterisk />
           </FormLabel>
           <FormInput id="permission-name" v-model="form.name" placeholder="produk-harga.create"
-            :class="v$.name.$error ? 'border-rose-500' : ''" />
-          <small class="text-caption text-slate-500">
+            :class="v$.name.$error ? 'border-danger-border' : ''" />
+          <small class="text-caption text-ink-tertiary">
             Format: module.action — huruf kecil, angka, dan tanda hubung saja.
           </small>
-          <small v-if="v$.name.$error" class="text-caption !text-rose-600 block">{{ getFieldError('name') }}</small>
+          <small v-if="v$.name.$error" class="text-caption !text-danger-text block">{{ getFieldError('name') }}</small>
         </div>
       </template>
 
       <template v-else>
         <div>
           <FormLabel htmlFor="edit-permission-name">Name</FormLabel>
-          <div id="edit-permission-name" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-slate-600">
+          <div id="edit-permission-name" class="rounded-md border border-line bg-subtle px-3 py-2 num-sm text-ink-secondary">
             {{ form.name }}
           </div>
         </div>
 
         <div>
           <FormLabel htmlFor="edit-permission-guard">Guard Name</FormLabel>
-          <div id="edit-permission-guard" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 num-sm text-slate-600">
+          <div id="edit-permission-guard" class="rounded-md border border-line bg-subtle px-3 py-2 num-sm text-ink-secondary">
             {{ form.guard_name || '-' }}
           </div>
         </div>
@@ -37,21 +37,21 @@
           <RequiredAsterisk />
         </FormLabel>
         <TomSelect id="permission-module" v-model="form.module" class="w-full"
-          :class="v$.module.$error ? 'border-rose-500' : ''" :options="{
+          :class="v$.module.$error ? 'border-danger-border' : ''" :options="{
             create: true,
             placeholder: 'Pilih atau ketik module baru...',
             dropdownParent: 'body' as const,
           }">
           <option v-for="m in moduleOptions" :key="m" :value="m">{{ m }}</option>
         </TomSelect>
-        <small v-if="v$.module.$error" class="text-caption !text-rose-600">{{ getFieldError('module') }}</small>
+        <small v-if="v$.module.$error" class="text-caption !text-danger-text">{{ getFieldError('module') }}</small>
       </div>
 
       <div>
         <FormLabel htmlFor="permission-description">Deskripsi</FormLabel>
         <FormTextarea id="permission-description" v-model="form.description" placeholder="Deskripsi"
-          :class="v$.description.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.description.$error" class="text-caption !text-rose-600">{{ getFieldError('description') }}</small>
+          :class="v$.description.$error ? 'border-danger-border' : ''" />
+        <small v-if="v$.description.$error" class="text-caption !text-danger-text">{{ getFieldError('description') }}</small>
       </div>
     </div>
   </FormModal>
@@ -74,16 +74,6 @@ const { success, error } = useNotification()
 
 const NAME_FORMAT_REGEX = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
 
-/**
- * Create mode (item = null): `name` and `module` are editable — `name` must
- * follow the `module.action` kebab-case format, `guard_name` is never sent
- * (the backend forces it to `web`).
- *
- * Edit mode (item set): only `module` and `description` are editable.
- * `name` and `guard_name` are shown read-only for reference — they are
- * technical keys referenced elsewhere (e.g. router.meta.permission) and
- * must never be changed through this form.
- */
 const props = withDefaults(
   defineProps<{
     open: boolean

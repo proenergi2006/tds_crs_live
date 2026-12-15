@@ -1,10 +1,7 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 
-export interface DisclosureProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosure> {
+export interface DisclosureProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessDisclosure> {
   index?: number;
 }
 </script>
@@ -25,11 +22,10 @@ const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
     "py-4 first:-mt-4 last:-mb-4",
-    "[&:not(:last-child)]:border-b [&:not(:last-child)]:border-slate-200/60 [&:not(:last-child)]:dark:border-darkmode-400",
-    group?.value.variant == "boxed" &&
-      "p-4 first:mt-0 last:mb-0 border border-slate-200/60 mt-3 dark:border-darkmode-400",
+    "[&:not(:last-child)]:border-b [&:not(:last-child)]:border-line",
+    group?.value.variant == "boxed" && "p-4 first:mt-0 last:mb-0 border border-line mt-3",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 </script>
 

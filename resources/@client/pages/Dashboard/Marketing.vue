@@ -156,7 +156,7 @@ onMounted(async () => {
         <template #meta>
           <span class="text-caption">Akses cepat ke aktivitas harian kamu</span>
         </template>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button v-for="action in quickActions" :key="action.routeName" type="button"
             class="box flex items-center gap-3 p-4 text-left transition hover:shadow-md"
             @click="goToQuickAction(action.routeName)">

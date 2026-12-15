@@ -1,7 +1,7 @@
 <template>
   <Dialog :open="open" :size="dialogSize" @close="handleClose">
-    <Dialog.Panel :class="['overflow-hidden p-0', sizeClass]">
-      <Dialog.Title class="px-6 py-5 border-slate-200 border-b">
+    <Dialog.Panel :class="['overflow-hidden p-0', sizeClass, PHONE_FULL_PANEL]">
+      <Dialog.Title class="px-6 py-5 max-md:pr-14 border-line border-b" :class="PHONE_FULL_HEADER">
         <div>
           <h2 class="text-section-title">
             {{ title }}
@@ -11,41 +11,42 @@
             {{ description }}
           </p>
         </div>
-        <div class="top-0 right-0 absolute mt-5 mr-6">
-          <button type="button" class="hover:bg-slate-100 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
-            @click="handleClose">
+        <div class="top-0 right-0 absolute mt-5 mr-6" :class="PHONE_CLOSE_OFFSET">
+          <button type="button" aria-label="Tutup"
+            class="hover:bg-muted p-1 rounded-lg text-ink-tertiary hover:text-ink-secondary transition"
+            :class="PHONE_CLOSE_BUTTON" @click="handleClose">
             <Lucide icon="X" class="w-5 h-5" />
           </button>
         </div>
       </Dialog.Title>
 
-      <Dialog.Description class="px-6 py-5 max-h-[70vh] overflow-y-auto">
-        <div v-if="error" class="bg-rose-50 mb-4 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+      <Dialog.Description class="px-6 py-5 max-h-[70vh] overflow-y-auto" :class="PHONE_FULL_BODY">
+        <div v-if="error" class="bg-danger-subtle mb-4 px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text">
           {{ error }}
         </div>
 
         <slot />
       </Dialog.Description>
 
-      <Dialog.Footer class="flex items-center gap-2 px-6 py-4 border-slate-200 border-t">
-        <div v-if="isBlocked" class="flex flex-1 items-center gap-1.5 min-w-0 text-caption text-left" aria-live="polite">
-          <Lucide icon="Info" class="w-4 h-4 text-slate-400 shrink-0" />
+      <Dialog.Footer class="flex items-center gap-2 max-md:flex-wrap px-6 py-4 border-line border-t" :class="PHONE_FULL_FOOTER">
+        <div v-if="isBlocked" class="flex flex-1 items-center gap-1.5 min-w-0 max-md:basis-full text-caption text-left" aria-live="polite">
+          <Lucide icon="Info" class="w-4 h-4 text-ink-tertiary shrink-0" />
           <span class="truncate">{{ submitBlockers[0] }}</span>
           <Tippy v-if="submitBlockers.length > 1" :content="blockerTooltip" as="span"
-            class="inline-flex text-slate-400 hover:text-slate-600 cursor-help shrink-0">
+            class="inline-flex text-ink-tertiary hover:text-ink-secondary cursor-help shrink-0">
             <Lucide icon="HelpCircle" class="w-4 h-4" />
           </Tippy>
         </div>
-        <div v-else class="flex-1" />
+        <div v-else class="flex-1 max-md:hidden" />
 
-        <Button type="button" variant="outline-secondary" class="inline-flex items-center gap-2"
-          :disabled="loading" @click="handleClose">
+        <Button type="button" variant="outline-secondary" class="inline-flex items-center max-md:justify-center gap-2 max-md:flex-1"
+          :class="PHONE_TOUCH_BUTTON" :disabled="loading" @click="handleClose">
           <Lucide icon="X" class="w-4 h-4" />
           {{ cancelText }}
         </Button>
 
-        <Button type="button" variant="primary" class="inline-flex items-center gap-2"
-          :disabled="loading || submitDisabled || isBlocked"
+        <Button type="button" variant="primary" class="inline-flex items-center max-md:justify-center gap-2 max-md:flex-1"
+          :class="PHONE_TOUCH_BUTTON" :disabled="loading || submitDisabled || isBlocked"
           @click="$emit('submit')">
           <Lucide v-if="loading" icon="Loader2" class="w-4 h-4 animate-spin" />
           <Lucide v-else :icon="submitIcon" class="w-4 h-4" />
@@ -64,6 +65,15 @@ import Lucide from '@/components/Base/Lucide';
 import Tippy from '@/components/Base/Tippy';
 import { Dialog } from '@/components/Base/Headless';
 import { Icon } from '@/components/Base/Lucide/Lucide.vue';
+import {
+  PHONE_CLOSE_BUTTON,
+  PHONE_CLOSE_OFFSET,
+  PHONE_FULL_BODY,
+  PHONE_FULL_FOOTER,
+  PHONE_FULL_HEADER,
+  PHONE_FULL_PANEL,
+  PHONE_TOUCH_BUTTON,
+} from '@/components/SystemDesign/Dialog/phoneFullScreen';
 
 type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 

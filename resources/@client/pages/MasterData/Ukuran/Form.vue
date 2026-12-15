@@ -197,32 +197,29 @@ async function submitForm() {
   <FormModal :open="open" :title="modalTitle" :description="modalDescription" :loading="loading" :error="formError"
     :submit-text="submitText" :submit-icon="submitIcon" @close="$emit('close')" @submit="submitForm">
     <div class="space-y-3">
-      <!-- Nama Ukuran (required) -->
       <div>
         <FormLabel htmlFor="edit-nama">Nama Ukuran
           <RequiredAsterisk />
         </FormLabel>
         <FormInput id="edit-nama" v-model="form.nama_ukuran" placeholder="Nama Ukuran"
-          :class="v$.nama_ukuran.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.nama_ukuran.$error" class="text-caption !text-rose-600">{{ getFieldError('nama_ukuran')
+          :class="v$.nama_ukuran.$error ? 'border-danger-border' : ''" />
+        <small v-if="v$.nama_ukuran.$error" class="text-caption !text-danger-text">{{ getFieldError('nama_ukuran')
           }}</small>
       </div>
 
-      <!-- Satuan (required) -->
       <div>
         <FormLabel htmlFor="edit-satuan">Satuan
           <RequiredAsterisk />
         </FormLabel>
-        <FormSelect id="edit-satuan" v-model="form.id_satuan" :class="v$.id_satuan.$error ? 'border-rose-500' : ''">
+        <FormSelect id="edit-satuan" v-model="form.id_satuan" :class="v$.id_satuan.$error ? 'border-danger-border' : ''">
           <option disabled value="">-- Pilih Satuan --</option>
           <option v-for="s in satuans" :key="s.id_satuan" :value="s.id_satuan">
             {{ s.nama_satuan }}
           </option>
         </FormSelect>
-        <small v-if="v$.id_satuan.$error" class="text-caption !text-rose-600">{{ getFieldError('id_satuan') }}</small>
+        <small v-if="v$.id_satuan.$error" class="text-caption !text-danger-text">{{ getFieldError('id_satuan') }}</small>
       </div>
 
-      <!-- Updated By -->
       <div v-if="props.mode === 'edit'">
         <p class="text-caption text-right mt-6">
           <i>* {{ updatedByInfo }}</i>

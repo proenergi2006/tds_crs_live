@@ -64,14 +64,14 @@ const rangeParts = computed(() => {
     </FormLabel>
 
     <div
-      class="relative overflow-hidden rounded-xl border bg-white p-4 shadow-sm transition"
+      class="relative overflow-hidden rounded-xl border bg-surface p-4 shadow-sm transition"
       :class="[
-        error ? 'input-error' : 'border-slate-200 hover:border-primary/40',
+        error ? 'input-error' : 'border-line-input hover:border-primary-text',
         disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer',
       ]"
     >
       <div class="pointer-events-none flex items-center gap-3">
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary-text">
           <Lucide icon="CalendarRange" class="h-5 w-5" />
         </div>
 
@@ -88,7 +88,7 @@ const rangeParts = computed(() => {
               </div>
             </div>
 
-            <Lucide icon="ArrowRight" class="hidden h-4 w-4 text-slate-400 sm:block" />
+            <Lucide icon="ArrowRight" class="hidden h-4 w-4 text-ink-tertiary sm:block" />
 
             <div>
               <div class="text-caption">Sampai</div>
