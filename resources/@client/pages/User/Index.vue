@@ -11,12 +11,11 @@
         </template>
       </PageHeader>
 
-      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="users.length === 0"
+      <DataTable numbered v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" :empty="users.length === 0"
         min-width="960px" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords" :current-page="currentPage"
         :total-pages="totalPages" search-placeholder="Search name, email, role..." loading-text="Loading users..."
         empty-description="No users found." @page-change="goToPage">
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th>User</Table.Th>
           <Table.Th class="w-36">No Telepon</Table.Th>
           <Table.Th class="w-32">Cabang</Table.Th>
@@ -26,22 +25,20 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(user, idx) in users" :key="user.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(user, idx) in users" :key="user.id" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div class="flex items-center gap-3">
                 <div :data-identity-row-avatar="user.id"
-                  class="flex justify-center items-center bg-primary/10 rounded-full w-10 h-10 font-semibold text-primary">
+                  class="flex justify-center items-center bg-primary-subtle rounded-full w-10 h-10 font-semibold text-primary-text shrink-0">
                   {{ getInitials(user.name) }}
                 </div>
                 <div class="min-w-0">
-                  <div class="font-medium text-slate-800">
+                  <div class="text-body-strong">
                     <span class="line-clamp-2" :title="user.name">{{ user.name }}</span>
                   </div>
-                  <div class="text-slate-500 text-sm">
+                  <div class="text-caption break-words">
                     <span class="line-clamp-2" :title="user.email">{{ user.email }}</span>
                   </div>
                 </div>
@@ -57,10 +54,9 @@
             </Table.Td>
 
             <Table.Td class="text-center">
-              <span class="inline-flex px-3 py-1 rounded-full text-form-label"
-                :class="user.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'">
+              <Badge size="sm" :variant="statusBadgeVariant(user.is_active)">
                 {{ user.is_active ? 'Active' : 'Inactive' }}
-              </span>
+              </Badge>
             </Table.Td>
 
             <Table.Td class="text-center">
@@ -69,37 +65,53 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="user in users" :key="user.id" :title="user.name" :subtitle="user.email"
+            :fields="userFields(user)">
+            <template #status>
+              <Badge size="sm" :variant="statusBadgeVariant(user.is_active)">
+                {{ user.is_active ? 'Active' : 'Inactive' }}
+              </Badge>
+            </template>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(user) }"
+                :actions="userActions(user)" />
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
     </div>
 
     <Dialog v-model:open="createModal">
       <Dialog.Panel class="p-0 w-full max-w-lg overflow-hidden">
-        <div class="bg-slate-50 px-6 py-4 border-slate-200 border-b">
-          <h3 class="font-semibold text-slate-800 text-lg">
+        <div class="bg-subtle px-6 py-4 border-line border-b">
+          <h3 class="text-section-title">
             {{ isEdit ? 'Edit User' : 'Add New User' }}
           </h3>
-          <p class="mt-1 text-slate-500 text-sm">
+          <p class="mt-1 text-body">
             Lengkapi data user di bawah ini.
           </p>
         </div>
 
         <div class="p-6">
-          <p v-if="formError" class="bg-rose-50 mb-4 px-3 py-2 rounded-lg text-rose-600 text-sm">
+          <p v-if="formError" class="bg-danger-subtle mb-4 px-3 py-2 rounded-lg text-danger-text text-body">
             {{ formError }}
           </p>
 
           <div class="space-y-4">
             <div>
               <FormInput v-model="form.name" placeholder="Name"
-                :class="getFieldError('name') ? 'border-rose-500' : ''" />
-              <small v-if="getFieldError('name')" class="text-caption !text-rose-600">{{ getFieldError('name')
+                :class="getFieldError('name') ? 'border-danger-border' : ''" />
+              <small v-if="getFieldError('name')" class="text-caption !text-danger-text">{{ getFieldError('name')
                 }}</small>
             </div>
 
             <div>
               <FormInput v-model="form.email" placeholder="Email"
-                :class="getFieldError('email') ? 'border-rose-500' : ''" />
-              <small v-if="getFieldError('email')" class="text-caption !text-rose-600">{{ getFieldError('email')
+                :class="getFieldError('email') ? 'border-danger-border' : ''" />
+              <small v-if="getFieldError('email')" class="text-caption !text-danger-text">{{ getFieldError('email')
                 }}</small>
             </div>
 
@@ -107,54 +119,54 @@
 
             <div v-if="!isEdit">
               <FormInput v-model="form.password" type="password" placeholder="Password"
-                :class="getFieldError('password') ? 'border-rose-500' : ''" />
-              <small v-if="getFieldError('password')" class="text-caption !text-rose-600">{{ getFieldError('password')
+                :class="getFieldError('password') ? 'border-danger-border' : ''" />
+              <small v-if="getFieldError('password')" class="text-caption !text-danger-text">{{ getFieldError('password')
                 }}</small>
             </div>
 
             <div>
-              <FormSelect v-model="form.id_cabang" :class="getFieldError('id_cabang') ? 'border-rose-500' : ''">
+              <FormSelect v-model="form.id_cabang" :class="getFieldError('id_cabang') ? 'border-danger-border' : ''">
                 <option disabled value="">— Select Cabang —</option>
                 <option v-for="c in cabangOptions" :key="c.id_cabang" :value="c.id_cabang">
                   {{ c.nama_cabang }}
                 </option>
               </FormSelect>
-              <small v-if="getFieldError('id_cabang')" class="text-caption !text-rose-600">{{ getFieldError('id_cabang')
+              <small v-if="getFieldError('id_cabang')" class="text-caption !text-danger-text">{{ getFieldError('id_cabang')
                 }}</small>
             </div>
 
             <div>
-              <label class="block mb-1 text-form-label text-slate-700">Roles</label>
+              <label class="block mb-1 text-form-label">Roles</label>
               <TomSelect v-model="form.role_ids" multiple class="w-full"
                 :options="{ placeholder: 'Pilih satu atau lebih role...', dropdownParent: 'body', onDelete: () => true }"
-                :class="getFieldError('role_ids') ? 'border-rose-500' : ''">
+                :class="getFieldError('role_ids') ? 'border-danger-border' : ''">
                 <option v-for="r in rolesList" :key="r.id" :value="String(r.id)">
                   {{ r.name }}
                 </option>
               </TomSelect>
-              <small v-if="getFieldError('role_ids')" class="text-caption !text-rose-600">{{ getFieldError('role_ids')
+              <small v-if="getFieldError('role_ids')" class="text-caption !text-danger-text">{{ getFieldError('role_ids')
                 }}</small>
             </div>
 
             <div v-if="form.role_ids.length > 1">
-              <label class="block mb-1 text-form-label text-slate-700">Role Utama</label>
+              <label class="block mb-1 text-form-label">Role Utama</label>
               <FormSelect v-model="form.primary_role_id">
                 <option v-for="r in primaryRoleOptions" :key="r.id" :value="String(r.id)">
                   {{ r.name }}
                 </option>
               </FormSelect>
-              <small class="block text-caption text-slate-400">Menentukan brand & tab dashboard default untuk user
+              <small class="block text-caption">Menentukan brand & tab dashboard default untuk user
                 ini.</small>
             </div>
 
-            <label class="flex items-center px-3 py-3 border border-slate-200 rounded-lg">
+            <label class="flex items-center px-3 py-3 border border-line rounded-lg">
               <FormCheck.Input v-model="form.is_active" type="checkbox" class="mr-3" />
-              <span class="text-slate-700 text-sm">Active User</span>
+              <span class="text-body">Active User</span>
             </label>
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 bg-white px-6 py-4 border-slate-200 border-t">
+        <div class="flex justify-end gap-2 bg-surface px-6 py-4 border-line border-t">
           <Button variant="outline-secondary" @click="cancelModal">Cancel</Button>
           <Button variant="primary" :loading="formLoading" @click="isEdit ? submitEdit() : submitCreate()">
             {{ isEdit ? 'Save Changes' : 'Create User' }}
@@ -165,11 +177,11 @@
 
     <Dialog v-model:open="resetModal">
       <Dialog.Panel class="p-0 w-full max-w-md overflow-hidden">
-        <div class="bg-slate-50 px-6 py-4 border-slate-200 border-b">
-          <h3 class="font-semibold text-slate-800 text-lg">Reset Password</h3>
-          <p class="mt-1 text-slate-500 text-sm">
+        <div class="bg-subtle px-6 py-4 border-line border-b">
+          <h3 class="text-section-title">Reset Password</h3>
+          <p class="mt-1 text-body">
             Reset password untuk user:
-            <span class="font-medium text-slate-700">{{ resetForm.name }}</span>
+            <span class="text-body-strong">{{ resetForm.name }}</span>
           </p>
         </div>
 
@@ -182,12 +194,12 @@
             </Button>
           </div>
 
-          <div class="bg-amber-50 px-3 py-2 rounded-lg text-amber-700 text-sm">
+          <div class="bg-warning-subtle px-3 py-2 rounded-lg text-warning-text text-body">
             Password baru akan langsung menggantikan password lama user.
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 bg-white px-6 py-4 border-slate-200 border-t">
+        <div class="flex justify-end gap-2 bg-surface px-6 py-4 border-line border-t">
           <Button variant="outline-secondary" @click="resetModal = false">Cancel</Button>
           <Button variant="primary" :loading="resetLoading" @click="submitResetPassword">
             Reset Password
@@ -196,7 +208,7 @@
       </Dialog.Panel>
     </Dialog>
 
-    <ConfirmDialog :open="impersonateModal" icon="UserCog" icon-class="bg-amber-100 text-amber-600" variant="primary"
+    <ConfirmDialog :open="impersonateModal" icon="UserCog" icon-class="bg-warning-subtle text-warning-text" variant="primary"
       :title="`Masuk sebagai ${impersonateTarget?.name}?`"
       :description="`Anda akan melihat dan bertindak dengan akses ${impersonateTarget?.name}. Sesi ini berlaku 2 jam dan bisa diakhiri kapan saja lewat tombol Kembali ke Admin.`"
       confirm-text="Ya, masuk sebagai" :loading="impersonateLoading" @close="cancelImpersonate"
@@ -225,7 +237,10 @@ import Lucide from '@/components/Base/Lucide'
 import { FormInput, FormSelect, FormCheck } from '@/components/Base/Form'
 import TomSelect from '@/components/Base/TomSelect'
 import { Dialog } from '@/components/Base/Headless'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
@@ -233,6 +248,7 @@ import { useNotification } from '@/components/SystemDesign/Notification/useNotif
 import { useAuthStore } from '@/stores/auth'
 import { useIdentitySwitchStore } from '@/stores/identitySwitch'
 import { createResourceApi } from '@/utils/resourceApi.js'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
 import type { BranchListOption } from '@/types'
 
 interface Role {
@@ -569,6 +585,18 @@ async function submitActive() {
 
 function isImpersonateBlocked(user: User): boolean {
   return user.primary_role?.id === 1 || !user.is_active || Number(user.id) === Number(auth.user?.id)
+}
+
+function statusBadgeVariant(isActive: boolean): BadgeVariant {
+  return isActive ? 'soft-success' : 'soft-danger'
+}
+
+function userFields(user: User): DataCardField[] {
+  return [
+    { label: 'No Telepon', value: user.no_telepon || '-' },
+    { label: 'Cabang', value: user.cabang?.nama_cabang || '-' },
+    { label: 'Role', value: user.primary_role?.name || '-', wide: true },
+  ]
 }
 
 function userActions(user: User): RowAction[] {

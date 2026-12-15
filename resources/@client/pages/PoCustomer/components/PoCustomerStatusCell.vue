@@ -1,18 +1,17 @@
 <template>
   <div class="flex flex-col items-start gap-1">
-    <span
-      class="inline-flex items-center rounded-full px-3 py-1 text-form-label whitespace-nowrap"
-      :class="poCustomerStatusBadgeClass(row.status_key)"
-    >
+    <Badge :variant="poCustomerStatusBadgeVariant(row.status_key)" size="sm" class="whitespace-nowrap">
       {{ row.status_label }}
-    </span>
+    </Badge>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { PoCustomerIndexRow } from "@/types";
 
-import { poCustomerStatusBadgeClass } from "../status";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+
+import { poCustomerStatusBadgeVariant } from "../status";
 
 defineProps<{
   row: Pick<PoCustomerIndexRow, "status_key" | "status_label">;

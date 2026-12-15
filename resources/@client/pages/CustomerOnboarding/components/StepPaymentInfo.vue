@@ -24,8 +24,7 @@ watch(() => props.form.payment.term, (val) => {
     <h2 class="text-section-title text-xl">Payment Info</h2>
     <p class="text-caption">Lengkapi metode dan termin pembayaran, serta data rekening bank yang digunakan.</p>
 
-    <div class="grid grid-cols-2 gap-6">
-      <!-- Payment Method -->
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-3 border-b border-slate-100 pb-2">PAYMENT METHOD</div>
         <div class="space-y-2">
@@ -43,7 +42,6 @@ watch(() => props.form.payment.term, (val) => {
         </div>
       </div>
 
-      <!-- Payment Term -->
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-3 border-b border-slate-100 pb-2">PAYMENT TERM</div>
         <div class="space-y-2">
@@ -75,7 +73,6 @@ watch(() => props.form.payment.term, (val) => {
       </div>
     </div>
 
-    <!-- Bank -->
     <div class="rounded-lg bg-white p-6 shadow-sm">
       <div class="text-overline mb-1 border-b border-slate-100 pb-2">BANK</div>
       <p class="text-caption mb-3">Rekening bank yang digunakan perusahaan untuk menerima pembayaran/refund.</p>
@@ -99,8 +96,7 @@ watch(() => props.form.payment.term, (val) => {
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-6">
-      <!-- Credit Facility -->
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-2">Have Credit Facility or Bank Loan?</div>
         <p class="text-caption mb-3">Informasi ini membantu proses evaluasi kredit oleh tim finance kami.</p>
@@ -120,7 +116,6 @@ watch(() => props.form.payment.term, (val) => {
           placeholder="Credit or Loan Provider Name" />
       </div>
 
-      <!-- Tax & Remarks -->
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <FormCheck class="mb-4">
           <FormCheck.Input id="invoice-tax" type="checkbox" v-model="form.payment.invoice_tax" />

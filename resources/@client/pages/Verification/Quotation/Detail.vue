@@ -20,14 +20,14 @@
         </template>
       </PageHeader>
 
-      <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-slate-500">
+      <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-ink-secondary">
         <Lucide icon="Loader" class="w-6 h-6 animate-spin" />
         <span class="text-body">Memuat data penawaran...</span>
       </div>
 
       <div v-else-if="loadFailed" class="flex flex-col justify-center items-center gap-2 min-h-[320px] text-center">
-        <div class="flex justify-center items-center bg-rose-50 rounded-full w-14 h-14">
-          <Lucide icon="AlertTriangle" class="w-7 h-7 text-rose-500" />
+        <div class="flex justify-center items-center bg-danger-subtle rounded-full w-14 h-14">
+          <Lucide icon="AlertTriangle" class="w-7 h-7 text-danger-text" />
         </div>
         <h3 class="text-section-title">Gagal memuat data penawaran</h3>
         <p class="text-body">Muat ulang halaman atau kembali ke halaman sebelumnya.</p>
@@ -102,7 +102,7 @@
                   </div>
                 </template>
 
-                <p v-else class="bg-white/70 px-3 py-2 rounded-lg break-words whitespace-pre-line text-body">
+                <p v-else class="bg-surface/70 px-3 py-2 rounded-lg break-words whitespace-pre-line text-body">
                   {{ decisionNote }}
                 </p>
               </template>

@@ -12,7 +12,7 @@
 
       <div>
         <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-          :empty="ukurans.length === 0" :colspan="canManage ? 4 : 3" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+          :empty="ukurans.length === 0" numbered :colspan="canManage ? 4 : 3" :show-footer="true" :show-toolbar="true" :total="totalRecords"
           :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
           search-placeholder="Cari ukuran..." loading-text="Memuat data ukuran..."
           empty-description="Belum ada ukuran untuk ditampilkan." @page-change="goToPage">
@@ -25,7 +25,7 @@
               <div class="space-y-1">
                 <button type="button"
                   class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
-                  :class="filterSatuan === '' ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
+                  :class="filterSatuan === '' ? 'bg-primary-subtle font-semibold text-primary-text' : 'text-ink-secondary hover:bg-subtle'"
                   @click="setFilterSatuan(''); close()">
                   Semua Satuan
                   <Lucide v-if="filterSatuan === ''" icon="Check" class="w-4 h-4" />
@@ -33,7 +33,7 @@
 
                 <button v-for="satuan in satuanOptions" :key="satuan.id" type="button"
                   class="flex justify-between items-center px-3 py-2 rounded-md w-full text-body text-left transition"
-                  :class="filterSatuan === satuan.id ? 'bg-primary/10 font-semibold text-primary' : 'text-slate-600 hover:bg-slate-50'"
+                  :class="filterSatuan === satuan.id ? 'bg-primary-subtle font-semibold text-primary-text' : 'text-ink-secondary hover:bg-subtle'"
                   @click="setFilterSatuan(satuan.id); close()">
                   {{ satuan.name }}
                   <Lucide v-if="filterSatuan === satuan.id" icon="Check" class="w-4 h-4" />
@@ -43,21 +43,18 @@
           </template>
 
           <template #head>
-            <Table.Th class="w-16 text-center">No</Table.Th>
             <Table.Th>Nama Ukuran</Table.Th>
             <Table.Th class="w-36">Satuan</Table.Th>
             <Table.Th v-if="canManage" class="w-36 text-center">Aksi</Table.Th>
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in ukurans" :key="item.id_ukuran" class="hover:bg-slate-50 transition">
-              <Table.Td class="text-center">
-                {{ (currentPage - 1) * perPage + idx + 1 }}.
-              </Table.Td>
+            <Table.Tr v-for="(item, idx) in ukurans" :key="item.id_ukuran" class="hover:bg-subtle transition">
+              <DataTableNumberCell :index="idx" />
               <Table.Td>
                 <span class="line-clamp-2" :title="item.nama_ukuran">{{ item.nama_ukuran }}</span>
               </Table.Td>
-              <Table.Td class="text-slate-600">
+              <Table.Td class="text-ink-secondary">
                 <span class="line-clamp-2" :title="item.satuan?.nama_satuan || '-'">{{ item.satuan?.nama_satuan || '-' }}</span>
               </Table.Td>
               <Table.Td v-if="canManage" class="text-center">
@@ -65,6 +62,16 @@
                   :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_ukuran) }]" />
               </Table.Td>
             </Table.Tr>
+          </template>
+
+          <template #cards>
+            <DataCard v-for="item in ukurans" :key="item.id_ukuran" :title="item.nama_ukuran"
+              :fields="[{ label: 'Satuan', value: item.satuan?.nama_satuan || '-' }]">
+              <template v-if="canManage" #actions>
+                <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id_ukuran) }]" />
+              </template>
+            </DataCard>
           </template>
         </DataTable>
       </div>
@@ -85,7 +92,9 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import DataCard from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'

@@ -49,6 +49,26 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="row in customers" :key="row.id_customer" :title="row.company_name || '-'"
+            :fields="cardFields(row)">
+            <div class="flex flex-col gap-1">
+              <span class="text-caption">Kelengkapan</span>
+              <CompletenessBar :status="row.tab_status" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-caption">Dipakai di</span>
+              <UsageSummary :quotations="row.quotation_count ?? 0" :po-customers="row.po_customer_count ?? 0" />
+            </div>
+
+            <template #actions>
+              <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openReview(row.id_customer) }"
+                :actions="buildCustomerRowActions(row, { remove: (record) => confirmDelete(record.id_customer) })" />
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
 
       <CustomerCreateModal :open="createModalOpen" @close="createModalOpen = false" @saved="handleCreated" />
@@ -67,6 +87,7 @@ import { debounce } from 'lodash'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
@@ -123,6 +144,10 @@ async function fetchData(page = currentPage.value) {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(row: any): DataCardField[] {
+  return [{ label: 'Alamat', value: getFullAddress(row), wide: true }]
 }
 
 function goToPage(page: number) {

@@ -186,8 +186,8 @@ async function submitForm() {
           <RequiredAsterisk />
         </FormLabel>
         <FormInput id="role-nama" v-model="form.name" placeholder="Nama Role"
-          :class="v$.name.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.name.$error" class="text-caption !text-rose-600">{{ getFieldError('name') }}</small>
+          :class="v$.name.$error ? 'border-danger-border' : ''" />
+        <small v-if="v$.name.$error" class="text-caption !text-danger-text">{{ getFieldError('name') }}</small>
       </div>
 
       <div>
@@ -195,8 +195,8 @@ async function submitForm() {
           <RequiredAsterisk />
         </FormLabel>
         <FormTextarea id="role-deskripsi" v-model="form.role_desc" placeholder="Deskripsi Role"
-          :class="v$.role_desc.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.role_desc.$error" class="text-caption !text-rose-600">{{ getFieldError('role_desc') }}</small>
+          :class="v$.role_desc.$error ? 'border-danger-border' : ''" />
+        <small v-if="v$.role_desc.$error" class="text-caption !text-danger-text">{{ getFieldError('role_desc') }}</small>
       </div>
 
       <div>

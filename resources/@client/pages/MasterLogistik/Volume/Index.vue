@@ -12,7 +12,7 @@
 
       <div>
         <DataTable min-width="760px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="5" :show-footer="true"
+          :loading="table.loading.value" :empty="paginatedRows.length === 0" numbered :colspan="5" :show-footer="true"
           :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
           :active-filter-count="activeFilterCount" search-placeholder="Cari volume..."
           loading-text="Memuat data volume..." empty-description="Belum ada volume untuk ditampilkan."
@@ -30,7 +30,7 @@
                 </TomSelect>
               </div>
 
-              <div class="pt-3 border-slate-100 border-t">
+              <div class="pt-3 border-line border-t">
                 <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                   @click="resetFilters">
                   Clear Filter
@@ -40,7 +40,6 @@
           </template>
 
           <template #head>
-            <Table.Th class="w-16 text-center">No</Table.Th>
             <Table.Th>Volume</Table.Th>
             <Table.Th class="w-48">Satuan</Table.Th>
             <Table.Th class="w-36 text-center">Status</Table.Th>
@@ -48,13 +47,12 @@
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
-              <Table.Td class="num-sm text-center">{{ (table.currentPage.value - 1) * table.perPage.value + idx + 1
-              }}.</Table.Td>
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-subtle transition">
+              <DataTableNumberCell :index="idx" />
               <Table.Td class="num-sm">{{ formatNumber(item.volume) }}</Table.Td>
               <Table.Td><span class="line-clamp-2" :title="item.satuan?.nama_satuan ?? ''">{{ item.satuan?.nama_satuan ?? "-" }}</span></Table.Td>
               <Table.Td class="text-center">
-                <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
                   {{ item.is_active ? "Active" : "Inactive" }}
                 </Badge>
               </Table.Td>
@@ -64,6 +62,23 @@
                   :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
               </Table.Td>
             </Table.Tr>
+          </template>
+
+          <template #cards>
+            <DataCard v-for="item in paginatedRows" :key="item.id" :title="formatNumber(item.volume)"
+              :subtitle="item.satuan?.nama_satuan ?? '-'">
+              <template #status>
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                  {{ item.is_active ? "Active" : "Inactive" }}
+                </Badge>
+              </template>
+
+              <template #actions>
+                <RowActions
+                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+              </template>
+            </DataCard>
           </template>
         </DataTable>
       </div>
@@ -86,7 +101,9 @@ import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import DataCard from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";

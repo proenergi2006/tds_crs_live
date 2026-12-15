@@ -1,19 +1,20 @@
+import type { BadgeVariant } from "@/components/SystemDesign/Data/badge";
 import type {
   DeliveryPlanningFilter,
   PoCustomerDisplayStatus,
   PoCustomerIndexRow,
 } from "@/types";
 
-export function poCustomerDisplayStatusBadgeClass(
+export function poCustomerDisplayStatusBadgeVariant(
   status: PoCustomerDisplayStatus | null | undefined,
-): string {
+): BadgeVariant {
   switch (status) {
     case "in_review":
-      return "bg-amber-100 text-amber-700";
+      return "soft-warning";
     case "approved":
-      return "bg-emerald-100 text-emerald-700";
+      return "soft-success";
     default:
-      return "bg-slate-100 text-slate-700";
+      return "soft-secondary";
   }
 }
 
@@ -57,21 +58,17 @@ export const DELIVERY_PLANNING_FILTER_OPTIONS: readonly {
   { value: "complete", label: "Selesai" },
 ];
 
-export function poCustomerStatusBadgeClass(
+export function poCustomerStatusBadgeVariant(
   key: string | null | undefined,
-): string {
+): BadgeVariant {
   switch (key) {
-    case "draft":
-      return "bg-slate-100 text-slate-700";
     case "blocked":
-      return "bg-rose-100 text-rose-700";
+      return "soft-danger";
     case "in_progress":
-      return "bg-amber-100 text-amber-700";
+      return "soft-warning";
     case "approved":
-      return "bg-emerald-100 text-emerald-700";
-    case "closed":
-      return "bg-slate-200 text-slate-700";
+      return "soft-success";
     default:
-      return "bg-slate-100 text-slate-700";
+      return "soft-secondary";
   }
 }

@@ -12,10 +12,10 @@
         <template #toolbar>
           <div class="flex items-center gap-2">
             <span class="text-form-label whitespace-nowrap">Periode</span>
-            <FormSelect v-model.number="selectedPeriodId" class="w-72">
+            <FormSelect v-model.number="selectedPeriodId" class="w-full sm:w-72">
               <option v-for="p in periods" :key="p.id" :value="p.id">{{ periodLabel(p) }}</option>
             </FormSelect>
-            <Badge v-if="selectedPeriod?.is_ended" variant="soft-secondary">Periode berakhir</Badge>
+            <Badge v-if="selectedPeriod?.is_ended" size="sm" variant="soft-secondary">Periode berakhir</Badge>
           </div>
         </template>
 
@@ -39,12 +39,12 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="row in paginatedRows" :key="row.id" class="hover:bg-slate-50 transition">
+          <Table.Tr v-for="row in paginatedRows" :key="row.id" class="hover:bg-subtle transition">
             <Table.Td class="text-body"><span class="line-clamp-2" :title="row.branch.name">{{ row.branch.name }}</span></Table.Td>
             <Table.Td>
               <span class="text-body-strong">{{ row.product.nama_produk }}</span>
               <span v-if="row.product.ukuran"
-                class="inline-block bg-slate-50 ml-2 px-1.5 py-0.5 border border-slate-300 rounded-md text-slate-600 num-micro">
+                class="inline-block bg-subtle ml-2 px-1.5 py-0.5 border border-line-strong rounded-md text-ink-secondary num-micro">
                 {{ row.product.ukuran }}
               </span>
             </Table.Td>
@@ -74,6 +74,28 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="row in paginatedRows" :key="row.id" :title="row.product.nama_produk"
+            :subtitle="[row.branch.name, row.product.ukuran].filter(Boolean).join(' · ')" :fields="marginFields(row)">
+            <div>
+              <div class="mb-1 text-caption">
+                Margin Transport
+                <InfoTip :content="PRICE_FIELD_HINTS.margin_transport_amount" />
+              </div>
+              <NumberField format="currency" :model-value="drafts[row.id]" :readonly="row.is_ended"
+                placeholder="Belum diisi" @update:model-value="(v) => { drafts[row.id] = v }" />
+            </div>
+
+            <template v-if="!row.is_ended" #actions>
+              <Button variant="soft-secondary" rounded class="!h-8 !w-8 !p-0 !shadow-none" title="Simpan"
+                :disabled="!isDirty(row) || savingId === row.id" @click="save(row)">
+                <Lucide :icon="savingId === row.id ? 'Loader2' : 'Save'" class="w-4 h-4"
+                  :class="{ 'animate-spin': savingId === row.id }" />
+              </Button>
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
     </div>
   </div>
@@ -88,6 +110,7 @@ import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import InfoTip from '@/components/SystemDesign/Data/InfoTip.vue'
 import NumberField from '@/components/SystemDesign/Form/NumberField.vue'
@@ -193,6 +216,23 @@ async function save(row: TransportMarginRow) {
   } finally {
     savingId.value = null
   }
+}
+
+function marginFields(row: TransportMarginRow): DataCardField[] {
+  const draftPrice = draftFrancoTransportPrice(row)
+
+  return [
+    {
+      label: 'COGS Transport',
+      value: row.cogs_transport_price !== null ? formatCurrency(row.cogs_transport_price) : 'Belum diisi Procurement',
+    },
+    { label: 'Harga Transport', value: draftPrice !== null ? formatCurrency(draftPrice) : '-' },
+    {
+      label: 'Diperbarui',
+      value: row.updated_at ? `${formatDateTime(row.updated_at)} ${row.updated_by ?? ''}`.trim() : '-',
+      wide: true,
+    },
+  ]
 }
 
 function syncFilledCount() {

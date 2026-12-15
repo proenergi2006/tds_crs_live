@@ -38,10 +38,9 @@
                   </div>
                 </div>
                 <div v-if="row.missing.length" class="flex flex-wrap gap-1.5 mt-1.5">
-                  <span v-for="item in row.missing" :key="item"
-                    class="inline-flex items-center bg-rose-50 px-2 py-0.5 rounded-full !text-rose-700 text-caption">
+                  <Badge v-for="item in row.missing" :key="item" variant="soft-danger" size="sm">
                     {{ MISSING_LABELS[item] ?? item }}
-                  </span>
+                  </Badge>
                 </div>
               </div>
             </li>

@@ -12,12 +12,11 @@
 
       <div>
         <DataTable min-width="1000px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" :colspan="6" :show-footer="true"
+          :loading="table.loading.value" :empty="paginatedRows.length === 0" numbered :colspan="6" :show-footer="true"
           :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
           search-placeholder="Cari transport area..." loading-text="Memuat data transport area..."
           empty-description="Belum ada transport area untuk ditampilkan." @page-change="goToPage">
           <template #head>
-            <Table.Th class="w-16 text-center">No</Table.Th>
             <Table.Th class="w-48">Nama Area</Table.Th>
             <Table.Th class="w-64">Provinsi</Table.Th>
             <Table.Th>Kabupaten/Kota</Table.Th>
@@ -26,14 +25,13 @@
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-slate-50 transition">
-              <Table.Td class="num-sm text-center">{{ (table.currentPage.value - 1) * table.perPage.value + idx + 1
-                }}.</Table.Td>
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-subtle transition">
+              <DataTableNumberCell :index="idx" />
               <Table.Td><span class="line-clamp-2" :title="item.name">{{ item.name }}</span></Table.Td>
               <Table.Td><span class="line-clamp-2" :title="item.province?.name || item.provinsi?.nama_provinsi || ''">{{ item.province?.name || item.provinsi?.nama_provinsi || "-" }}</span></Table.Td>
               <Table.Td><span class="line-clamp-2" :title="item.regency?.name || item.kabupaten?.nama_kabupaten || ''">{{ item.regency?.name || item.kabupaten?.nama_kabupaten || "-" }}</span></Table.Td>
               <Table.Td class="text-center">
-                <Badge :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
                   {{ item.is_active ? "Active" : "Inactive" }}
                 </Badge>
               </Table.Td>
@@ -43,6 +41,23 @@
                   :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
               </Table.Td>
             </Table.Tr>
+          </template>
+
+          <template #cards>
+            <DataCard v-for="item in paginatedRows" :key="item.id" :title="item.name"
+              :fields="areaFields(item)">
+              <template #status>
+                <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
+                  {{ item.is_active ? "Active" : "Inactive" }}
+                </Badge>
+              </template>
+
+              <template #actions>
+                <RowActions
+                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+              </template>
+            </DataCard>
           </template>
         </DataTable>
       </div>
@@ -76,7 +91,9 @@ import Button from "@/components/Base/Button";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
@@ -231,5 +248,12 @@ function closeDeleteDialog() {
   deleteDialog.isOpen.value = false;
   deleteDialog.conflict.value = null;
   deleteDialog.targetId.value = null;
+}
+
+function areaFields(item: TransportArea): DataCardField[] {
+  return [
+    { label: "Provinsi", value: item.province?.name || item.provinsi?.nama_provinsi || "-" },
+    { label: "Kabupaten/Kota", value: item.regency?.name || item.kabupaten?.nama_kabupaten || "-" },
+  ];
 }
 </script>

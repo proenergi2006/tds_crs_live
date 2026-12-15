@@ -51,8 +51,7 @@
         <td>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-body-strong">{{ item.product?.name || '-' }}</span>
-            <span v-if="isNotTaken(item)" class="inline-block bg-slate-100 px-2 rounded-full text-caption">Tidak
-              diambil</span>
+            <Badge v-if="isNotTaken(item)" variant="soft-secondary" size="sm">Tidak diambil</Badge>
           </div>
           <div v-if="productMeta(item)" class="text-caption">{{ productMeta(item) }}</div>
         </td>
@@ -89,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import Tippy from '@/components/Base/Tippy'
 import SegmentedProgress from '@/components/SystemDesign/Data/SegmentedProgress.vue'
 import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'

@@ -12,13 +12,13 @@
         </template>
 
         <template #body>
-          <div class="inline-flex gap-1 bg-white p-1 border border-slate-200 rounded-lg w-fit">
+          <div class="inline-flex gap-1 bg-surface p-1 border border-line rounded-lg w-fit">
             <button v-for="tab in TABS" :key="tab.value" type="button"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition"
-              :class="activeTab === tab.value ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'"
+              :class="activeTab === tab.value ? 'bg-primary text-ink-on-solid' : 'text-ink-secondary hover:bg-muted'"
               @click="activeTab = tab.value">
               {{ tab.label }}
-              <Lucide v-if="tabNeedsAction[tab.value]" icon="AlertTriangle" class="w-3.5 h-3.5 text-amber-400"
+              <Lucide v-if="tabNeedsAction[tab.value]" icon="AlertTriangle" class="w-3.5 h-3.5 text-warning-text"
                 title="Ada periode yang belum lengkap, perlu tindakan" />
             </button>
           </div>
@@ -26,11 +26,11 @@
       </PageHeader>
       <template v-if="isSinglePeriodTab">
         <div v-if="!focusPeriode" class="flex flex-col items-center gap-2 px-6 py-12 text-center box">
-          <span class="inline-flex justify-center items-center bg-slate-100 rounded-full w-12 h-12 text-slate-400">
+          <span class="inline-flex justify-center items-center bg-muted rounded-full w-12 h-12 text-ink-tertiary">
             <Lucide icon="CalendarDays" class="w-6 h-6" />
           </span>
           <p class="text-body-strong">{{ emptyStateText.title }}</p>
-          <p class="text-body text-slate-500">
+          <p class="text-body text-ink-tertiary">
             {{ emptyStateText.desc }}
             <template v-if="canManagePeriode"> Buat periode baru untuk mulai mengisi harga.</template>
           </p>
@@ -40,45 +40,42 @@
           <div class="flex flex-col gap-3 p-4 box">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-section-title">{{ focusPeriode.label }}</span>
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap"
-                :class="focusPeriode.category === 'active' ? 'bg-success/10 text-success' : 'bg-blue-50 text-blue-600'">
+              <Badge size="sm" :variant="categoryBadgeVariant(focusPeriode.category)" class="whitespace-nowrap">
                 {{ TAB_META[focusPeriode.category].label }}
-              </span>
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="focusPeriode.status === 'lengkap'
-                ? 'bg-success/10 text-success'
-                : 'bg-amber-100 text-amber-600'">
+              </Badge>
+              <Badge size="sm" :variant="completenessBadgeVariant(focusPeriode.status)" class="whitespace-nowrap">
                 {{ focusPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-              </span>
+              </Badge>
               <button v-if="canEditPeriodeNow" type="button" title="Edit Periode"
-                class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
+                class="hover:bg-muted ml-1 p-1 rounded-full text-ink-tertiary hover:text-ink-secondary transition"
                 @click="openEditPeriodModal">
                 <Lucide icon="Pencil" class="w-4 h-4" />
               </button>
             </div>
 
             <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+              <div class="bg-subtle p-3 border border-line rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-ink-tertiary">
                   <Lucide icon="StickyNote" class="w-4 h-4" />
                   Catatan
                 </div>
-                <p class="text-body text-slate-700">
+                <p class="text-body text-ink">
                   {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
                 </p>
               </div>
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+              <div class="bg-subtle p-3 border border-line rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-ink-tertiary">
                   <Lucide icon="Paperclip" class="w-4 h-4" />
                   Lampiran
                 </div>
-                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
-                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
+                <div v-if="periodeDetailLoading" class="text-body text-ink-tertiary">Memuat...</div>
+                <div v-else-if="periodeAttachments.length === 0" class="text-body text-ink-tertiary">
                   Belum ada lampiran
                 </div>
                 <ul v-else class="space-y-1">
                   <li v-for="(att, idx) in periodeAttachments" :key="idx">
                     <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
-                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
+                      class="flex items-center gap-1.5 text-body text-info-text hover:underline">
                       <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
                       <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
                     </a>
@@ -89,7 +86,7 @@
           </div>
 
           <div v-if="incompleteNotice"
-            class="flex items-start gap-2 bg-amber-50 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
+            class="flex items-start gap-2 bg-warning-subtle px-4 py-3 border border-warning-border rounded-lg text-body text-warning-text">
             <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
             <div class="flex-1 space-y-1">
               <p v-if="incompleteNotice.unfilled > 0">
@@ -115,7 +112,7 @@
         </template>
       </template>
       <DataTable v-else min-width="960px" v-model:search="periodeSearch" v-model:per-page="periodePerPage" :loading="periodeLoading"
-        :empty="filteredPeriode.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true"
+        :empty="filteredPeriode.length === 0" numbered :colspan="6" :show-footer="true" :show-toolbar="true"
         :total="filteredPeriode.length" :current-page="periodeCurrentPage" :total-pages="periodeTotalPages"
         search-placeholder="Cari periode..." loading-text="Memuat data periode..."
         :empty-description="`Tidak ada periode pada kategori ${activeCategoryMeta.label}.`"
@@ -130,12 +127,13 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="row in paginatedPeriode" :key="row.id" class="hover:bg-slate-50 transition cursor-pointer"
-            @click="openSlideover(row)">
+          <Table.Tr v-for="(row, idx) in paginatedPeriode" :key="row.id"
+            class="hover:bg-subtle transition cursor-pointer" @click="openSlideover(row)">
+            <DataTableNumberCell :index="idx" />
             <Table.Td>
               <div class="flex items-center gap-2">
                 <span
-                  class="inline-flex flex-shrink-0 justify-center items-center bg-slate-100 rounded-lg w-8 h-8 text-slate-500">
+                  class="inline-flex flex-shrink-0 justify-center items-center bg-muted rounded-lg w-8 h-8 text-ink-tertiary">
                   <Lucide icon="CalendarDays" class="w-4 h-4" />
                 </span>
                 <span class="text-body-strong line-clamp-2" :title="row.label">{{ row.label }}</span>
@@ -144,11 +142,9 @@
 
             <Table.Td>
               <div class="flex justify-between items-center gap-2">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-form-label whitespace-nowrap" :class="row.status === 'lengkap'
-                  ? 'bg-success/10 text-success'
-                  : 'bg-amber-100 text-amber-600'">
+                <Badge size="sm" :variant="completenessBadgeVariant(row.status)" class="whitespace-nowrap">
                   {{ row.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-                </span>
+                </Badge>
                 <span v-if="row.status === 'belum_lengkap'" class="text-caption whitespace-nowrap">
                   ({{ row.jumlah_belum_lengkap }}/{{ row.jumlah_data }})
                 </span>
@@ -172,11 +168,29 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="row in paginatedPeriode" :key="row.id" :title="row.label"
+            :subtitle="`Diupdate ${formatDateTime(row.terakhir_diupdate)}`" :fields="periodeFields(row)"
+            class="cursor-pointer" @click="openSlideover(row)">
+            <template #status>
+              <Badge size="sm" :variant="completenessBadgeVariant(row.status)" class="whitespace-nowrap">
+                {{ row.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
+              </Badge>
+            </template>
+
+            <template #actions>
+              <div @click.stop>
+                <RowActions :primary="{ label: 'Detail', icon: 'Eye', onClick: () => openSlideover(row) }" />
+              </div>
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
       <Slideover size="xl" :open="slideoverOpen" @close="closeSlideover">
         <Slideover.Panel>
           <a href="#" class="top-0 right-auto left-0 absolute mt-4 -ml-12" @click.prevent="closeSlideover">
-            <Lucide icon="X" class="w-8 h-8 text-slate-400" />
+            <Lucide icon="X" class="w-8 h-8 text-ink-tertiary" />
           </a>
 
           <Slideover.Title class="p-5">
@@ -185,24 +199,16 @@
                 <h2 class="text-section-title truncate">
                   {{ selectedPeriode?.label ?? '' }}
                 </h2>
-                <span v-if="selectedPeriode"
-                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
-                  :class="selectedPeriode.category === 'active'
-                    ? 'bg-success/10 text-success'
-                    : selectedPeriode.category === 'upcoming'
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'bg-slate-100 text-slate-500'">
+                <Badge v-if="selectedPeriode" size="sm" :variant="categoryBadgeVariant(selectedPeriode.category)"
+                  class="flex-shrink-0 whitespace-nowrap">
                   {{ TAB_META[selectedPeriode.category].label }}
-                </span>
-                <span v-if="selectedPeriode"
-                  class="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-form-label whitespace-nowrap"
-                  :class="selectedPeriode.status === 'lengkap'
-                    ? 'bg-success/10 text-success'
-                    : 'bg-amber-100 text-amber-600'">
+                </Badge>
+                <Badge v-if="selectedPeriode" size="sm" :variant="completenessBadgeVariant(selectedPeriode.status)"
+                  class="flex-shrink-0 whitespace-nowrap">
                   {{ selectedPeriode.status === 'lengkap' ? 'Lengkap' : 'Belum Lengkap' }}
-                </span>
+                </Badge>
                 <button v-if="canEditPeriodeNow && selectedPeriode" type="button" title="Edit Periode"
-                  class="hover:bg-slate-100 ml-1 p-1 rounded-full text-slate-400 hover:text-slate-600 transition"
+                  class="hover:bg-muted ml-1 p-1 rounded-full text-ink-tertiary hover:text-ink-secondary transition"
                   @click="openEditPeriodModal">
                   <Lucide icon="Pencil" class="w-4 h-4" />
                 </button>
@@ -215,28 +221,28 @@
 
           <Slideover.Description class="p-5">
             <div class="gap-3 grid grid-cols-1 sm:grid-cols-2 mb-4">
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+              <div class="bg-subtle p-3 border border-line rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-ink-tertiary">
                   <Lucide icon="StickyNote" class="w-4 h-4" />
                   Catatan
                 </div>
-                <p class="text-body text-slate-700">
+                <p class="text-body text-ink">
                   {{ periodeDetailLoading ? 'Memuat...' : (periodeNotes || '-') }}
                 </p>
               </div>
-              <div class="bg-slate-50 p-3 border border-slate-200 rounded-lg">
-                <div class="flex items-center gap-1.5 mb-1 text-overline text-slate-500">
+              <div class="bg-subtle p-3 border border-line rounded-lg">
+                <div class="flex items-center gap-1.5 mb-1 text-overline text-ink-tertiary">
                   <Lucide icon="Paperclip" class="w-4 h-4" />
                   Lampiran
                 </div>
-                <div v-if="periodeDetailLoading" class="text-body text-slate-400">Memuat...</div>
-                <div v-else-if="periodeAttachments.length === 0" class="text-body text-slate-400">
+                <div v-if="periodeDetailLoading" class="text-body text-ink-tertiary">Memuat...</div>
+                <div v-else-if="periodeAttachments.length === 0" class="text-body text-ink-tertiary">
                   Belum ada lampiran
                 </div>
                 <ul v-else class="space-y-1">
                   <li v-for="(att, idx) in periodeAttachments" :key="idx">
                     <a :href="`/storage/${att.path}`" target="_blank" rel="noopener"
-                      class="flex items-center gap-1.5 text-body text-blue-600 hover:underline">
+                      class="flex items-center gap-1.5 text-body text-info-text hover:underline">
                       <Lucide icon="FileText" class="flex-shrink-0 w-3.5 h-3.5" />
                       <span class="flex-1 min-w-0 truncate">{{ att.original_filename }}</span>
                     </a>
@@ -246,7 +252,7 @@
             </div>
 
             <div v-if="incompleteNotice"
-              class="flex items-start gap-2 bg-amber-50 mb-4 px-4 py-3 border border-amber-200 rounded-lg text-body text-amber-700">
+              class="flex items-start gap-2 bg-warning-subtle mb-4 px-4 py-3 border border-warning-border rounded-lg text-body text-warning-text">
               <Lucide icon="AlertTriangle" class="flex-shrink-0 mt-0.5 w-4 h-4" />
               <div class="flex-1 space-y-1">
                 <p v-if="incompleteNotice.unfilled > 0">
@@ -276,7 +282,7 @@
         @close="deleteModal = false" @confirm="submitDelete" />
 
       <ConfirmDialog :open="confirmAllOpen" variant="success" icon="CheckCircle2"
-        icon-class="bg-success/10 text-success" title="Konfirmasi semua harga?" confirm-text="Konfirmasi"
+        icon-class="bg-success-subtle text-success-text" title="Konfirmasi semua harga?" confirm-text="Konfirmasi"
         :description="`${selectedPeriode?.jumlah_perlu_konfirmasi ?? 0} harga di periode ${selectedPeriode?.label ?? ''} akan ditandai sudah dikonfirmasi. Pastikan harga jual sudah Anda tinjau.`"
         :loading="confirmAllLoading" @close="confirmAllOpen = false" @confirm="submitConfirmAll" />
 
@@ -300,7 +306,11 @@ import { Slideover } from '@/components/Base/Headless'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
@@ -379,6 +389,20 @@ const TAB_META: Record<PeriodeCategory, { label: string; title: string; descript
     title: 'Periode Harga Nonaktif',
     description: 'Riwayat periode harga yang masa berlakunya sudah berakhir.',
   },
+}
+
+const CATEGORY_BADGE_VARIANTS: Record<PeriodeCategory, BadgeVariant> = {
+  active: 'soft-success',
+  upcoming: 'soft-info',
+  inactive: 'soft-secondary',
+}
+
+function categoryBadgeVariant(category: PeriodeCategory): BadgeVariant {
+  return CATEGORY_BADGE_VARIANTS[category]
+}
+
+function completenessBadgeVariant(status: PeriodeRow['status']): BadgeVariant {
+  return status === 'lengkap' ? 'soft-success' : 'soft-warning'
 }
 
 const TABS = (Object.keys(TAB_META) as PeriodeCategory[]).map(value => ({
@@ -666,6 +690,19 @@ async function submitConfirmAll() {
   } finally {
     confirmAllLoading.value = false
   }
+}
+
+function periodeFields(row: PeriodeRow): DataCardField[] {
+  const fields: DataCardField[] = [
+    { label: 'Jumlah Cabang', value: row.jumlah_cabang },
+    { label: 'Jumlah Data', value: row.jumlah_data },
+  ]
+
+  if (row.status === 'belum_lengkap') {
+    fields.push({ label: 'Belum Lengkap', value: `${row.jumlah_belum_lengkap}/${row.jumlah_data}` })
+  }
+
+  return fields
 }
 
 function openSlideover(row: PeriodeRow) {

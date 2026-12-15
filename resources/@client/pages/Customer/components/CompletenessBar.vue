@@ -1,11 +1,10 @@
 <template>
-  <div class="flex items-center gap-1 whitespace-nowrap" role="group" :aria-label="ariaLabel">
-    <span v-for="segment in segments" :key="segment.key"
-      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption" :class="segment.pillClass"
-      :title="segment.title">
+  <div class="flex items-center gap-1 whitespace-nowrap max-md:flex-wrap" role="group" :aria-label="ariaLabel">
+    <Badge v-for="segment in segments" :key="segment.key" :variant="segment.variant" size="sm"
+      class="items-center gap-1" :title="segment.title">
       <Lucide :icon="segment.icon" class="w-3.5 h-3.5 shrink-0" />
       {{ segment.label }}
-    </span>
+    </Badge>
   </div>
 </template>
 
@@ -13,6 +12,8 @@
 import { computed } from "vue";
 
 import Lucide from "@/components/Base/Lucide";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import type { BadgeVariant } from "@/components/SystemDesign/Data/badge";
 import type { Icon } from "@/components/Base/Lucide/Lucide.vue";
 import type { CustomerTabState, CustomerTabStatus } from "@/types";
 
@@ -34,14 +35,12 @@ const stateIcons: Record<CustomerTabState, Icon> = {
   rejected: "XCircle",
 };
 
-const statePills: Record<CustomerTabState, string> = {
-  complete: "bg-emerald-50 text-emerald-700",
-  empty: "bg-slate-100 text-slate-500",
-  in_progress: "bg-amber-50 text-amber-700",
-  rejected: "bg-red-50 text-red-700",
+const stateVariants: Record<CustomerTabState, BadgeVariant> = {
+  complete: "soft-success",
+  empty: "soft-secondary",
+  in_progress: "soft-warning",
+  rejected: "soft-danger",
 };
-
-const unknownPill = "bg-slate-50 text-slate-500";
 
 const segmentDefinitions: { key: keyof CustomerTabStatus; label: string; name: string }[] = [
   { key: "data_customer", label: "Data", name: "Data Customer" },
@@ -59,7 +58,7 @@ const segments = computed(() =>
       key: segment.key,
       label: segment.label,
       icon: state ? stateIcons[state] : ("Circle" as Icon),
-      pillClass: state ? statePills[state] : unknownPill,
+      variant: state ? stateVariants[state] : ("soft-secondary" as BadgeVariant),
       title: `${segment.name}: ${state ? stateLabels[state] : "Belum diketahui"}`,
     };
   }),

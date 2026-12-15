@@ -22,10 +22,9 @@
               "-" }}</span>
           </div>
         </div>
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-form-label"
-          :class="poCustomerStatusBadgeClass(context.po_customer.status_key)">
+        <Badge :variant="poCustomerStatusBadgeVariant(context.po_customer.status_key)" size="sm" class="whitespace-nowrap">
           {{ context.po_customer.status_label || "-" }}
-        </span>
+        </Badge>
       </div>
 
       <div class="bg-slate-900 shadow-lg p-6 rounded-lg text-white">
@@ -120,7 +119,8 @@ import { useNotification } from "@/components/SystemDesign/Notification/useNotif
 import { useAuthStore } from "@/stores/auth";
 import { formatCurrency } from "@/utils/format";
 
-import { poCustomerStatusBadgeClass } from "@/pages/PoCustomer/status";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import { poCustomerStatusBadgeVariant } from "@/pages/PoCustomer/status";
 import { UNBLOCK_ROLE_ADMIN_FINANCE } from "../status";
 import type { ApiResponse, UnblockContext, UnblockRequest } from "@/types";
 

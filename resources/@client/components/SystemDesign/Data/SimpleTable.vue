@@ -1,5 +1,5 @@
 <template>
-  <div class="border border-line rounded-md overflow-x-auto">
+  <div class="relative border border-line rounded-md overflow-x-auto">
     <table
       class="[&_td]:px-3 [&_th]:px-3 [&_td]:py-2.5 [&_th]:py-2 divide-y divide-line w-full [&_th]:font-semibold [&_th]:text-form-label"
       :style="tableStyle">

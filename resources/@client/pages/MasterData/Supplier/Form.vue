@@ -10,8 +10,8 @@
               <RequiredAsterisk />
             </FormLabel>
             <FormInput id="supplier-name" v-model="form.name" placeholder="Nama supplier"
-              :class="fieldError('name') ? 'border-rose-500' : ''" />
-            <small v-if="fieldError('name')" class="text-caption !text-rose-600">{{ fieldError('name') }}</small>
+              :class="fieldError('name') ? 'border-danger-border' : ''" />
+            <small v-if="fieldError('name')" class="text-caption !text-danger-text">{{ fieldError('name') }}</small>
           </div>
 
           <div>
@@ -19,20 +19,20 @@
               <RequiredAsterisk />
             </FormLabel>
             <FormInput id="supplier-code" v-model="form.code" placeholder="Kode" maxlength="10"
-              :class="fieldError('code') ? 'border-rose-500' : ''" />
-            <small v-if="fieldError('code')" class="text-caption !text-rose-600">{{ fieldError('code') }}</small>
+              :class="fieldError('code') ? 'border-danger-border' : ''" />
+            <small v-if="fieldError('code')" class="text-caption !text-danger-text">{{ fieldError('code') }}</small>
           </div>
 
           <div class="md:col-span-2">
             <FormLabel htmlFor="supplier-address">Alamat</FormLabel>
             <FormTextarea id="supplier-address" v-model="form.address" rows="3" placeholder="Alamat lengkap supplier" />
-            <small v-if="fieldError('address')" class="text-caption !text-rose-600">{{ fieldError('address') }}</small>
+            <small v-if="fieldError('address')" class="text-caption !text-danger-text">{{ fieldError('address') }}</small>
           </div>
 
           <div class="md:col-span-2">
             <FormLabel htmlFor="supplier-notes">Catatan</FormLabel>
             <FormTextarea id="supplier-notes" v-model="form.notes" rows="3" placeholder="Catatan (opsional)" />
-            <small v-if="fieldError('notes')" class="text-caption !text-rose-600">{{ fieldError('notes') }}</small>
+            <small v-if="fieldError('notes')" class="text-caption !text-danger-text">{{ fieldError('notes') }}</small>
           </div>
         </div>
       </CardSection>

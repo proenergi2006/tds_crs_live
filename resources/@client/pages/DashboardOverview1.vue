@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import { computed, ref, onMounted, type Component } from "vue";
 import axios from "axios";
 import Lucide, { type Icon } from "@/components/Base/Lucide/Lucide.vue";
@@ -334,9 +335,7 @@ onMounted(async () => {
                 <div class="flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-600">
                   <Lucide icon="Clock3" class="h-6 w-6" />
                 </div>
-                <span class="rounded-full bg-orange-100 px-2 py-1 text-xs text-orange-600">
-                  Pending
-                </span>
+                <Badge variant="soft-warning" size="sm">Pending</Badge>
               </div>
               <div class="mt-4 text-sm text-slate-500">Menunggu Approval</div>
               <div class="mt-1 text-2xl font-bold">

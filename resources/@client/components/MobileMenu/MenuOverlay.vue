@@ -177,7 +177,7 @@
 
         <button
           type="button"
-          class="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-ink-on-solid hover:bg-ink-on-solid/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          class="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-ink-on-solid hover:bg-ink-on-solid/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-on-solid"
           @click="openSettings"
         >
           <span
@@ -196,7 +196,7 @@
         <div class="mt-2 flex gap-2">
           <button
             type="button"
-            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-on-solid"
             @click="toggleMode($event)"
           >
             <Lucide :icon="darkModeStore.darkModeValue ? 'Sun' : 'Moon'" class="h-4 w-4 shrink-0" />
@@ -204,7 +204,7 @@
           </button>
           <button
             type="button"
-            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-ink-on-solid/10 px-3 text-sm font-medium text-ink-on-solid hover:bg-ink-on-solid/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-on-solid"
             @click="onLogout"
           >
             <Lucide icon="LogOut" class="h-4 w-4 shrink-0" />

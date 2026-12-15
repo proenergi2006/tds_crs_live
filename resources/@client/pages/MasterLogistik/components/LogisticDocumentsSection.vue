@@ -1,24 +1,24 @@
 <template>
-  <div class="p-4 border border-slate-200 rounded-lg">
+  <div class="p-4 border border-line rounded-lg">
     <h3 class="mb-3 text-overline">Dokumen Pendukung</h3>
 
     <p v-if="!isParentSaved" class="mb-4 text-body">
       Dokumen yang ditambahkan akan ikut tersimpan bersama data {{ parentLabel }} ini.
     </p>
 
-    <div class="gap-4 grid grid-cols-2">
+    <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
       <div>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
           <div>
             <FormLabel>Jenis Dokumen</FormLabel>
             <FormSelect v-model="documentForm.document_type"
-              :class="getDocumentFieldError('document_type') ? 'border-rose-500' : ''">
+              :class="getDocumentFieldError('document_type') ? 'border-danger-border' : ''">
               <option disabled value="">-- Pilih Jenis Dokumen --</option>
               <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
             </FormSelect>
-            <small v-if="getDocumentFieldError('document_type')" class="text-caption !text-rose-600">
+            <small v-if="getDocumentFieldError('document_type')" class="text-caption !text-danger-text">
               {{ getDocumentFieldError("document_type") }}
             </small>
           </div>
@@ -34,7 +34,7 @@
         </div>
 
         <div v-if="documentFormState.error.value"
-          class="bg-rose-50 mt-4 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+          class="bg-danger-subtle mt-4 px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text">
           {{ documentFormState.error.value }}
         </div>
 
@@ -60,7 +60,7 @@
           </template>
 
           <template #body>
-            <Table.Tr v-for="doc in documentList.rows.value" :key="doc.id" class="hover:bg-slate-50 transition">
+            <Table.Tr v-for="doc in documentList.rows.value" :key="doc.id" class="hover:bg-subtle transition">
               <Table.Td>
                 <span class="line-clamp-2" :title="doc.document_type.label">{{ doc.document_type.label }}</span>
               </Table.Td>
@@ -85,6 +85,23 @@
               </Table.Td>
             </Table.Tr>
           </template>
+
+          <template #cards>
+            <DataCard v-for="doc in documentList.rows.value" :key="doc.id" :title="doc.document_type.label"
+              :fields="savedDocumentFields(doc)">
+              <a v-if="doc.file_url" :href="doc.file_url" target="_blank"
+                class="break-words text-body !text-primary underline">
+                {{ doc.file_name }}
+              </a>
+
+              <template #actions>
+                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
+                  @click="confirmDeleteDocument(doc.id)">
+                  <Lucide icon="Trash2" class="w-4 h-4" />
+                </Button>
+              </template>
+            </DataCard>
+          </template>
         </DataTable>
 
         <DataTable v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
@@ -97,13 +114,13 @@
           </template>
 
           <template #body>
-            <Table.Tr v-for="(doc, index) in modelValue" :key="index" class="hover:bg-slate-50 transition">
+            <Table.Tr v-for="(doc, index) in modelValue" :key="index" class="hover:bg-subtle transition">
               <Table.Td>
                 <span class="line-clamp-2" :title="documentTypeLabel(doc.document_type)">{{ documentTypeLabel(doc.document_type) }}</span>
               </Table.Td>
               <Table.Td>
                 <span class="line-clamp-2" :title="doc.file.name">{{ doc.file.name }}</span>
-                <Badge variant="soft-pending" class="ml-2">Belum diunggah</Badge>
+                <Badge variant="soft-pending" size="sm" class="ml-2">Belum diunggah</Badge>
               </Table.Td>
               <Table.Td>{{ doc.valid_until ? formatDate(doc.valid_until) : "-" }}</Table.Td>
               <Table.Td class="text-center">
@@ -115,6 +132,22 @@
                 </div>
               </Table.Td>
             </Table.Tr>
+          </template>
+
+          <template #cards>
+            <DataCard v-for="(doc, index) in modelValue" :key="index" :title="documentTypeLabel(doc.document_type)"
+              :subtitle="doc.file.name" :fields="[{ label: 'Berlaku s/d', value: doc.valid_until ? formatDate(doc.valid_until) : '-' }]">
+              <template #status>
+                <Badge variant="soft-pending" size="sm">Belum diunggah</Badge>
+              </template>
+
+              <template #actions>
+                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
+                  @click="removeStagedDocument(index)">
+                  <Lucide icon="Trash2" class="w-4 h-4" />
+                </Button>
+              </template>
+            </DataCard>
           </template>
         </DataTable>
       </div>
@@ -135,6 +168,7 @@ import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import { FormLabel, FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import DateField from "@/components/SystemDesign/Form/DateField.vue";
@@ -254,6 +288,13 @@ function getDocumentFieldError(field: keyof typeof documentServerErrors) {
 
 function documentTypeLabel(value: string) {
   return props.allowedTypes.find((opt) => opt.value === value)?.label ?? value;
+}
+
+function savedDocumentFields(doc: LogisticDocument): DataCardField[] {
+  return [
+    { label: "Berlaku s/d", value: formatDate(doc.valid_until) },
+    { label: "Diunggah", value: `${doc.uploader?.name ?? "-"} · ${formatDateTime(doc.uploaded_at)}`, wide: true },
+  ];
 }
 
 async function submitDocumentForm() {

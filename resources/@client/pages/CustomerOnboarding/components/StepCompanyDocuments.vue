@@ -4,7 +4,7 @@
     <p class="text-caption">Upload dokumen legalitas perusahaan berikut untuk kelengkapan proses verifikasi KYC.</p>
 
     <div class="rounded-lg bg-white p-6 shadow-sm">
-      <div class="mb-4 flex items-center justify-between gap-4">
+      <div class="mb-4 flex max-md:flex-wrap items-center justify-between gap-4">
         <FormLabel class="text-form-label !mb-0 block">Dokumen Perusahaan</FormLabel>
         <Button type="button" size="sm" variant="outline-primary" class="inline-flex items-center gap-2"
           @click="addDokumenLainnyaRow">

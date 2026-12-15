@@ -11,7 +11,7 @@
       </PageHeader>
 
       <DataTable min-width="840px" v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-        :empty="suppliers.length === 0" :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :empty="suppliers.length === 0" numbered :colspan="6" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nama atau kode" loading-text="Memuat data supplier..."
         :empty-description="emptyDescription" @page-change="goToPage">
@@ -29,7 +29,7 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -39,7 +39,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th>Nama</Table.Th>
           <Table.Th class="w-48">NPWP</Table.Th>
           <Table.Th class="w-28 text-center">Dokumen</Table.Th>
@@ -48,14 +47,12 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in suppliers" :key="row.id" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in suppliers" :key="row.id" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div class="text-body-strong line-clamp-2" :title="row.name">{{ row.name }}</div>
-              <div class="font-mono text-slate-500">{{ row.code }}</div>
+              <div class="font-mono text-ink-tertiary">{{ row.code }}</div>
             </Table.Td>
 
             <Table.Td class="num-sm font-mono whitespace-nowrap">
@@ -67,22 +64,32 @@
             </Table.Td>
 
             <Table.Td class="text-center">
-              <Badge :variant="row.is_active ? 'soft-success' : 'soft-secondary'">
+              <Badge size="sm" :variant="supplierStatusBadgeVariant(row.is_active)">
                 {{ row.is_active ? 'Aktif' : 'Nonaktif' }}
               </Badge>
             </Table.Td>
 
             <Table.Td class="text-center">
-              <RowActions v-if="row.can_update"
-                :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(row) }"
-                :actions="rowActions(row)" />
-              <Button v-else-if="row.can_delete" type="button" variant="soft-danger" rounded
-                class="!h-8 !w-8 !p-0 !shadow-none" title="Hapus" @click="confirmDelete(row)">
-                <Lucide icon="Trash2" class="w-4 h-4" />
-              </Button>
+              <RowActions v-if="row.can_update || row.can_delete" :primary="editPrimary(row)"
+                :actions="supplierActions(row)" />
               <span v-else>-</span>
             </Table.Td>
           </Table.Tr>
+        </template>
+
+        <template #cards>
+          <DataCard v-for="row in suppliers" :key="row.id" :title="row.name" :subtitle="row.code"
+            :fields="supplierFields(row)">
+            <template #status>
+              <Badge size="sm" :variant="supplierStatusBadgeVariant(row.is_active)">
+                {{ row.is_active ? 'Aktif' : 'Nonaktif' }}
+              </Badge>
+            </template>
+
+            <template v-if="row.can_update || row.can_delete" #actions>
+              <RowActions :primary="editPrimary(row)" :actions="supplierActions(row)" />
+            </template>
+          </DataCard>
         </template>
       </DataTable>
 
@@ -115,8 +122,11 @@ import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
-import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import RowActions, { type RowAction, type RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
@@ -274,6 +284,29 @@ function rowActions(row: Supplier): RowAction[] {
       onClick: () => openActiveConfirm(row),
     },
     { key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, visible: row.can_delete, onClick: () => confirmDelete(row) },
+  ]
+}
+
+function editPrimary(row: Supplier): RowPrimaryAction | undefined {
+  if (!row.can_update) return undefined
+
+  return { label: 'Edit', icon: 'Edit', onClick: () => openEdit(row) }
+}
+
+function supplierStatusBadgeVariant(isActive: boolean): BadgeVariant {
+  return isActive ? 'soft-success' : 'soft-secondary'
+}
+
+function supplierActions(row: Supplier): RowAction[] {
+  if (row.can_update) return rowActions(row)
+
+  return [{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(row) }]
+}
+
+function supplierFields(row: Supplier): DataCardField[] {
+  return [
+    { label: 'NPWP', value: row.npwp_number ?? '-' },
+    { label: 'Dokumen', value: `${filledDocumentCount(row)} / ${DOCUMENT_TOTAL}` },
   ]
 }
 

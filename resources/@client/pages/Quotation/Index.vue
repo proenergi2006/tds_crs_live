@@ -88,9 +88,9 @@
                         <span class="text-form-label text-slate-500 truncate tracking-wide">Daftar Produk
                           Penawaran</span>
                       </div>
-                      <span class="bg-slate-100 px-2 py-0.5 rounded-full text-caption text-slate-600 shrink-0">
+                      <Badge variant="soft-secondary" size="sm" class="shrink-0">
                         {{ pen.items?.length || 0 }} Item{{ (pen.items?.length || 0) > 1 ? 's' : '' }}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div v-if="!pen.items || pen.items.length === 0" class="text-caption text-slate-500">
@@ -157,6 +157,29 @@
             </Table.Td>
           </Table.Tr>
         </template>
+
+        <template #cards>
+          <DataCard v-for="pen in quotations" :key="pen.id" :title="pen.nomor_penawaran ?? '-'"
+            :subtitle="pen.customer?.company_name || '-'" :fields="cardFields(pen)">
+            <template #status>
+              <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <Badge :variant="quotationDisplayStatusBadgeVariant(pen.display_status)" size="sm"
+                  class="whitespace-nowrap">
+                  {{ pen.display_status_label }}
+                </Badge>
+                <Badge v-if="pen.period_status === 'expired'" :variant="QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT"
+                  size="sm" class="whitespace-nowrap" :title="expiredBadgeHint(pen)">
+                  {{ QUOTATION_PERIOD_EXPIRED_LABEL }}
+                </Badge>
+              </div>
+            </template>
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'quotations.show', params: { id: pen.id } } }" />
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
     </div>
   </div>
@@ -174,6 +197,7 @@ import Lucide from '@/components/Base/Lucide'
 import { FormSelect } from '@/components/Base/Form'
 import TippyContent from '@/components/Base/TippyContent'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import DataTableSortTh from '@/components/SystemDesign/Data/DataTableSortTh.vue'
@@ -331,6 +355,15 @@ async function fetchData(page = 1) {
   } finally {
     loading.value = false;
   }
+}
+
+function cardFields(row: QuotationIndexRow): DataCardField[] {
+  return [
+    { label: 'Dibuat', value: formatDate(row.created_at) },
+    { label: 'Berlaku hingga', value: formatDate(row.sampai_dengan) },
+    { label: 'Total volume', value: `${Number(row.total_volume ?? 0).toLocaleString('id-ID')} m³` },
+    { label: 'Titik serah terima', value: row.keterangan || '-', wide: true },
+  ]
 }
 
 function changeSort(key: string) {

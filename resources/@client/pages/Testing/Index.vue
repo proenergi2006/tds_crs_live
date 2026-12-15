@@ -120,9 +120,9 @@ const numericScale = [
 ];
 
 const stats = [
-  { label: 'Total Penawaran', value: '1.284', delta: '+12% bln ini', icon: 'FileText', tone: 'text-indigo-600 bg-indigo-100' },
-  { label: 'Nilai Disetujui', value: 'Rp. 4,2 M', delta: '+8% bln ini', icon: 'Wallet', tone: 'text-emerald-600 bg-emerald-100' },
-  { label: 'Rasio Approval', value: '98,6%', delta: 'stabil', icon: 'ShieldCheck', tone: 'text-blue-600 bg-blue-100' },
+  { label: 'Total Penawaran', value: '1.284', delta: '+12% bln ini', icon: 'FileText', tone: 'text-primary-text bg-primary-subtle' },
+  { label: 'Nilai Disetujui', value: 'Rp. 4,2 M', delta: '+8% bln ini', icon: 'Wallet', tone: 'text-success-text bg-success-subtle' },
+  { label: 'Rasio Approval', value: '98,6%', delta: 'stabil', icon: 'ShieldCheck', tone: 'text-info-text bg-info-subtle' },
 ];
 </script>
 
@@ -130,13 +130,13 @@ const stats = [
   <div class="page-content-wrapper">
     <div class="flex flex-col gap-6 intro-x">
 
-      <section class="bg-white shadow-sm p-6 rounded-lg">
+      <section class="bg-surface shadow-sm p-6 rounded-lg">
         <h2 class="text-section-title">Skala Typography</h2>
         <p class="mt-1 text-body">
           Setiap baris memakai class-nya sendiri. Nama class ditandai di kanan.
         </p>
 
-        <div class="mt-5 divide-y divide-slate-100">
+        <div class="mt-5 divide-y divide-line">
           <div v-for="t in typeScale" :key="t.cls"
             class="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-1 sm:gap-6 py-3">
             <div :class="t.cls">{{ t.sample }}</div>
@@ -149,7 +149,7 @@ const stats = [
       </section>
 
       <div class="gap-4 grid grid-cols-1 sm:grid-cols-3">
-        <div v-for="s in stats" :key="s.label" class="bg-white shadow-sm p-5 rounded-lg">
+        <div v-for="s in stats" :key="s.label" class="bg-surface shadow-sm p-5 rounded-lg">
           <div class="flex justify-between items-center">
             <span class="text-form-label">{{ s.label }}</span>
             <div class="flex justify-center items-center rounded-full w-9 h-9" :class="s.tone">
@@ -161,13 +161,13 @@ const stats = [
         </div>
       </div>
 
-      <section class="bg-white shadow-sm p-6 rounded-lg">
+      <section class="bg-surface shadow-sm p-6 rounded-lg">
         <h2 class="text-section-title">Skala Angka</h2>
         <p class="mt-1 text-body">
           Khusus figur: Lexend dengan <em>tabular figures</em> agar rata di kolom.
         </p>
 
-        <div class="mt-5 divide-y divide-slate-100">
+        <div class="mt-5 divide-y divide-line">
           <div v-for="n in numericScale" :key="n.cls"
             class="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-1 sm:gap-6 py-3">
             <div :class="n.cls">{{ n.sample }}</div>
@@ -179,7 +179,7 @@ const stats = [
         </div>
       </section>
 
-      <section class="bg-white shadow-sm p-6 rounded-lg">
+      <section class="bg-surface shadow-sm p-6 rounded-lg">
         <h2 class="text-section-title">Stepper Component</h2>
         <p class="mt-1 text-body">
           <code class="cls-tag">SystemDesign/Stepper</code> — arsitektur connector-based, horizontal & vertical
@@ -187,14 +187,14 @@ const stats = [
         </p>
 
         <div class="flex flex-col gap-8 mt-6">
-          <div v-for="demo in stepperDemos" :key="demo.label" class="p-5 border border-slate-200 rounded-xl">
+          <div v-for="demo in stepperDemos" :key="demo.label" class="p-5 border border-line rounded-xl">
             <h3 class="mb-4 text-overline">{{ demo.label }} <span class="text-caption">({{ demo.steps.length }}
                 step)</span></h3>
 
             <div class="gap-8 grid grid-cols-1 lg:grid-cols-2">
               <div>
                 <p class="mb-3 text-form-label">Horizontal</p>
-                <div class="bg-slate-50 p-4 rounded-lg overflow-x-auto">
+                <div class="bg-subtle p-4 rounded-lg overflow-x-auto">
                   <div class="min-w-[560px]">
                     <Stepper :steps="demo.steps" direction="horizontal" size="sm" show-label />
                   </div>
@@ -202,19 +202,19 @@ const stats = [
               </div>
               <div>
                 <p class="mb-3 text-form-label">Vertical</p>
-                <div class="bg-slate-50 p-4 rounded-lg">
+                <div class="bg-subtle p-4 rounded-lg">
                   <Stepper :steps="demo.steps" direction="vertical" size="sm" show-label />
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="p-5 border border-slate-200 rounded-xl">
+          <div class="p-5 border border-line rounded-xl">
             <h3 class="mb-4 text-overline">Variasi Ukuran <span class="text-caption">(sm / md / lg)</span></h3>
             <div class="gap-6 grid grid-cols-1 lg:grid-cols-3">
               <div v-for="s in (['sm', 'md', 'lg'] as const)" :key="s">
                 <p class="mb-3 text-form-label">size="{{ s }}"</p>
-                <div class="bg-slate-50 p-4 rounded-lg">
+                <div class="bg-subtle p-4 rounded-lg">
                   <Stepper :steps="stepperDemos[1].steps" direction="vertical" :size="s" show-status-badge />
                 </div>
               </div>
@@ -241,10 +241,10 @@ const stats = [
 
         <div class="space-y-6 xl:col-span-2">
 
-          <section class="bg-white shadow-sm rounded-lg">
+          <section class="bg-surface shadow-sm rounded-lg">
             <div class="flex items-center gap-3 p-6">
               <div
-                class="flex justify-center items-center bg-indigo-100 rounded-full w-11 h-11 text-indigo-600 shrink-0">
+                class="flex justify-center items-center bg-primary-subtle rounded-full w-11 h-11 text-primary-text shrink-0">
                 <Lucide icon="Tag" class="w-5 h-5" />
               </div>
               <div class="flex items-center gap-2">
@@ -267,9 +267,9 @@ const stats = [
             </dl>
           </section>
 
-          <section class="bg-white shadow-sm rounded-lg">
+          <section class="bg-surface shadow-sm rounded-lg">
             <div class="flex items-center gap-3 p-6">
-              <div class="flex justify-center items-center bg-primary/10 rounded-full w-11 h-11 text-primary shrink-0">
+              <div class="flex justify-center items-center bg-primary-subtle rounded-full w-11 h-11 text-primary-text shrink-0">
                 <Lucide icon="FileText" class="w-5 h-5" />
               </div>
               <h2 class="text-section-title">Informasi Umum</h2>
@@ -277,7 +277,7 @@ const stats = [
             <hr class="mb-4" />
             <div class="space-y-6 px-6 pb-6">
               <div v-for="(group, gi) in infoGroups" :key="group.label"
-                :class="gi > 0 ? 'border-t border-slate-100 pt-6' : ''">
+                :class="gi > 0 ? 'border-t border-line pt-6' : ''">
                 <h3 class="flex items-center gap-2 mb-4 text-overline">
                   {{ group.label }}
                   <code v-if="gi === 0" class="cls-tag">.text-overline</code>
@@ -285,17 +285,17 @@ const stats = [
                 <dl class="gap-x-8 gap-y-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                   <div v-for="f in group.fields" :key="f.label" :class="(f as any).span === 2 ? 'sm:col-span-2' : ''">
                     <dt class="text-form-label">{{ f.label }}</dt>
-                    <dd class="mt-1 text-body-strong whitespace-pre-line">{{ f.value }}</dd>
+                    <dd class="mt-1 break-words text-body-strong whitespace-pre-line">{{ f.value }}</dd>
                   </div>
                 </dl>
               </div>
             </div>
           </section>
 
-          <section class="bg-white shadow-sm rounded-lg">
+          <section class="bg-surface shadow-sm rounded-lg">
             <div class="flex items-center gap-3 p-6">
               <div
-                class="flex justify-center items-center bg-emerald-100 rounded-full w-11 h-11 text-emerald-600 shrink-0">
+                class="flex justify-center items-center bg-success-subtle rounded-full w-11 h-11 text-success-text shrink-0">
                 <Lucide icon="Wallet" class="w-5 h-5" />
               </div>
               <h2 class="text-section-title">Rincian Harga</h2>
@@ -305,7 +305,7 @@ const stats = [
               <div v-for="(f, i) in hargaFields" :key="f.label">
                 <dt class="text-form-label">{{ f.label }}</dt>
                 <dd class="mt-1 num-sm"
-                  :class="f.tone === 'red' ? '!text-red-600' : f.tone === 'green' ? '!text-emerald-600' : ''">
+                  :class="f.tone === 'red' ? '!text-danger-text' : f.tone === 'green' ? '!text-success-text' : ''">
                   {{ f.value }}
                   <code v-if="i === 0" class="cls-tag">.num-sm</code>
                 </dd>
@@ -313,10 +313,10 @@ const stats = [
             </dl>
           </section>
 
-          <section class="bg-white shadow-sm rounded-lg">
+          <section class="bg-surface shadow-sm rounded-lg">
             <div class="flex items-center gap-3 p-6">
               <div
-                class="flex justify-center items-center bg-indigo-100 rounded-full w-11 h-11 text-indigo-600 shrink-0">
+                class="flex justify-center items-center bg-primary-subtle rounded-full w-11 h-11 text-primary-text shrink-0">
                 <Lucide icon="Boxes" class="w-5 h-5" />
               </div>
               <h2 class="text-section-title">Rincian Item</h2>
@@ -332,7 +332,7 @@ const stats = [
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  <Table.Tr v-for="item in items" :key="item.name" class="hover:bg-slate-50 transition">
+                  <Table.Tr v-for="item in items" :key="item.name" class="hover:bg-subtle transition">
                     <Table.Td>
                       <div class="text-body-strong">{{ item.name }}</div>
                       <div class="mt-0.5 text-caption">
@@ -347,16 +347,16 @@ const stats = [
             </div>
           </section>
 
-          <section class="bg-white shadow-sm rounded-lg">
+          <section class="bg-surface shadow-sm rounded-lg">
             <div class="flex items-center gap-3 p-6">
-              <div class="flex justify-center items-center bg-amber-100 rounded-full w-11 h-11 text-amber-600 shrink-0">
+              <div class="flex justify-center items-center bg-warning-subtle rounded-full w-11 h-11 text-warning-text shrink-0">
                 <Lucide icon="StickyNote" class="w-5 h-5" />
               </div>
               <h2 class="text-section-title">Catatan & Keterangan</h2>
             </div>
             <hr class="mb-4" />
             <div class="gap-6 grid grid-cols-1 lg:grid-cols-2 px-6 pb-6">
-              <div class="bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl">
+              <div class="bg-subtle px-4 py-3 border border-line rounded-xl">
                 <div class="text-overline">Keterangan</div>
                 <p class="mt-1 text-body whitespace-pre-line">
                   Penawaran ini berlaku selama periode yang tercantum dan dapat ditinjau ulang jika
@@ -364,7 +364,7 @@ const stats = [
                   <code class="cls-tag">.text-body</code>
                 </p>
               </div>
-              <div class="bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl">
+              <div class="bg-subtle px-4 py-3 border border-line rounded-xl">
                 <div class="text-overline">Syarat & Ketentuan</div>
                 <p class="mt-1 text-body whitespace-pre-line">
                   Harga belum termasuk biaya bongkar di lokasi tujuan. Toleransi penyusutan mengikuti
@@ -379,10 +379,10 @@ const stats = [
         <div class="xl:col-span-1">
           <div class="top-6 sticky space-y-4">
 
-            <section class="bg-white shadow-sm rounded-lg">
+            <section class="bg-surface shadow-sm rounded-lg">
               <div class="flex items-center gap-3 p-6">
                 <div
-                  class="flex justify-center items-center bg-success/10 rounded-full w-11 h-11 text-success shrink-0">
+                  class="flex justify-center items-center bg-success-subtle rounded-full w-11 h-11 text-success-text shrink-0">
                   <Lucide icon="ShieldCheck" class="w-5 h-5" />
                 </div>
                 <h2 class="text-section-title">Status Penawaran</h2>
@@ -390,8 +390,8 @@ const stats = [
               <hr class="mb-4" />
               <ol class="space-y-5 px-6 pb-6">
                 <li v-for="step in approvalSteps" :key="step.title" class="flex gap-3">
-                  <div class="flex justify-center items-center mt-0.5 rounded-full w-6 h-6 shrink-0" :class="step.state === 'completed' ? 'bg-emerald-100 text-emerald-600'
-                    : step.state === 'active' ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-400'">
+                  <div class="flex justify-center items-center mt-0.5 rounded-full w-6 h-6 shrink-0" :class="step.state === 'completed' ? 'bg-success-subtle text-success-text'
+                    : step.state === 'active' ? 'bg-primary-subtle text-primary-text' : 'bg-muted text-ink-tertiary'">
                     <Lucide :icon="step.state === 'completed' ? 'Check' : 'Circle'" class="w-3.5 h-3.5" />
                   </div>
                   <div>
@@ -403,16 +403,16 @@ const stats = [
               </ol>
             </section>
 
-            <section class="bg-white shadow-sm rounded-lg">
+            <section class="bg-surface shadow-sm rounded-lg">
               <div class="flex items-center gap-3 p-6">
-                <div class="flex justify-center items-center bg-blue-100 rounded-full w-11 h-11 text-blue-600 shrink-0">
+                <div class="flex justify-center items-center bg-info-subtle rounded-full w-11 h-11 text-info-text shrink-0">
                   <Lucide icon="MessageSquare" class="w-5 h-5" />
                 </div>
                 <h2 class="text-section-title">Catatan Verifikasi</h2>
               </div>
               <hr class="mb-4" />
               <div class="space-y-3 px-6 pb-6">
-                <div class="bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl">
+                <div class="bg-subtle px-4 py-3 border border-line rounded-xl">
                   <div class="text-overline">Catatan Verifikasi BM</div>
                   <p class="mt-1 text-body whitespace-pre-line">Harga sudah sesuai price list periode berjalan.</p>
                 </div>
@@ -443,10 +443,10 @@ const stats = [
   margin-left: 0.375rem;
   padding: 0.0625rem 0.375rem;
   border-radius: 0.25rem;
-  border: 1px solid #e0e7ff;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid rgb(var(--c-primary-border));
+  background: rgb(var(--c-primary-subtle));
+  color: rgb(var(--c-primary-text));
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.625rem;
   line-height: 1.4;
   letter-spacing: 0;

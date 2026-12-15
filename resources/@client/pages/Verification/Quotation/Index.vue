@@ -5,7 +5,7 @@
         :description="QUOTATION_VERIFICATION_INDEX.description" />
 
       <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1290px"
-        :empty="quotations.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :empty="quotations.length === 0" numbered :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nomor atau customer..." loading-text="Memuat data penawaran..."
         :empty-description="emptyDescription" @page-change="goToPage">
@@ -27,7 +27,7 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -37,7 +37,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-14 text-center">No</Table.Th>
           <Table.Th class="w-64">Nomor Penawaran</Table.Th>
           <Table.Th>Customer</Table.Th>
           <Table.Th class="w-48">Marketing</Table.Th>
@@ -48,10 +47,8 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(pen, idx) in quotations" :key="pen.id" class="group hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(pen, idx) in quotations" :key="pen.id" class="group hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td class="whitespace-nowrap">
               <div class="font-mono text-body-strong">{{ pen.nomor_penawaran || '-' }}</div>
@@ -66,8 +63,8 @@
             </Table.Td>
 
             <Table.Td class="whitespace-nowrap">
-              <div class="text-caption text-slate-500">Dibuat: {{ formatDate(pen.created_at) }}</div>
-              <div class="text-caption text-slate-500">Berlaku hingga: {{ formatDate(pen.sampai_dengan) }}</div>
+              <div class="text-caption text-ink-secondary">Dibuat: {{ formatDate(pen.created_at) }}</div>
+              <div class="text-caption text-ink-secondary">Berlaku hingga: {{ formatDate(pen.sampai_dengan) }}</div>
             </Table.Td>
 
             <Table.Td class="text-center">
@@ -84,7 +81,7 @@
 
             <Table.Td class="text-center">
               <span v-if="pen.display_status === 'waiting_verification'" class="text-body">{{ pen.verifier_role || '-' }}</span>
-              <span v-else class="text-slate-400">-</span>
+              <span v-else class="text-ink-tertiary">-</span>
             </Table.Td>
 
             <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-36 text-center">
@@ -92,6 +89,28 @@
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: QUOTATION_VERIFICATION_INDEX.detailRouteName, params: { id: pen.id } } }" />
             </Table.Td>
           </Table.Tr>
+        </template>
+
+        <template #cards>
+          <DataCard v-for="pen in quotations" :key="pen.id" :title="pen.nomor_penawaran || '-'"
+            :subtitle="pen.customer?.company_name || '-'" :fields="cardFields(pen)">
+            <template #status>
+              <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <Badge :variant="quotationDisplayStatusBadgeVariant(pen.display_status)" size="sm" class="whitespace-nowrap">
+                  {{ pen.display_status_label }}
+                </Badge>
+                <Badge v-if="pen.period_status === 'expired'" :variant="QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT" size="sm"
+                  class="whitespace-nowrap">
+                  {{ QUOTATION_PERIOD_EXPIRED_LABEL }}
+                </Badge>
+              </div>
+            </template>
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: QUOTATION_VERIFICATION_INDEX.detailRouteName, params: { id: pen.id } } }" />
+            </template>
+          </DataCard>
         </template>
       </DataTable>
     </div>
@@ -106,7 +125,9 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import DataTableTabs from '@/components/SystemDesign/Data/DataTableTabs.vue'
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
@@ -183,6 +204,20 @@ async function fetchData(page = 1) {
   } finally {
     loading.value = false
   }
+}
+
+function cardFields(pen: QuotationQueueRow): DataCardField[] {
+  const fields: DataCardField[] = [
+    { label: 'Marketing', value: pen.marketing?.name || '-' },
+    { label: 'Dibuat', value: formatDate(pen.created_at) },
+    { label: 'Berlaku hingga', value: formatDate(pen.sampai_dengan) },
+  ]
+
+  if (pen.display_status === 'waiting_verification') {
+    fields.push({ label: 'Verifikator', value: pen.verifier_role || '-' })
+  }
+
+  return fields
 }
 
 function resetFilters() {

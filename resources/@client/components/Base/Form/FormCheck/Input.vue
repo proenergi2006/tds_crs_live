@@ -25,10 +25,10 @@ const computedClass = computed(() =>
     "transition-all duration-100 ease-in-out",
 
     props.type == "radio" &&
-      "bg-surface shadow-sm border-line-input cursor-pointer focus:ring-4 focus:ring-offset-0 focus:ring-focus focus:ring-opacity-20",
+      "bg-surface shadow-sm border-line-input cursor-pointer focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
 
     props.type == "checkbox" &&
-      "bg-surface shadow-sm border-line-input cursor-pointer rounded focus:ring-4 focus:ring-offset-0 focus:ring-focus focus:ring-opacity-20",
+      "bg-surface shadow-sm border-line-input cursor-pointer rounded focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
 
     "[&[type='radio']]:checked:bg-primary [&[type='radio']]:checked:border-primary [&[type='radio']]:checked:border-opacity-10",
     "[&[type='checkbox']]:checked:bg-primary [&[type='checkbox']]:checked:border-primary [&[type='checkbox']]:checked:border-opacity-10",

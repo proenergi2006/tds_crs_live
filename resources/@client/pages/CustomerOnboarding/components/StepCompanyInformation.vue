@@ -376,7 +376,7 @@ watch(npwpSameAsHeadOffice, (checked) => {
 
     <div class="rounded-lg bg-white p-6 shadow-sm">
       <div class="text-overline mb-1 border-b border-slate-100 pb-2">PIC INVOICE (KONTAK FINANCE)</div>
-      <div class="mb-3 mt-3 flex items-center justify-between gap-4">
+      <div class="mb-3 mt-3 flex max-md:flex-wrap items-center justify-between gap-4">
         <p class="text-caption">Kontak yang bisa dihubungi terkait proses invoice dan pembayaran.</p>
         <Button type="button" size="sm" variant="outline-primary" class="inline-flex items-center gap-2"
           @click="addContact">

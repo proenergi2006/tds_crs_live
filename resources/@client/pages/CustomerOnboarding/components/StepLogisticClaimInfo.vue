@@ -24,8 +24,7 @@ defineProps<{
       dan kondisi site Anda.
     </p>
 
-    <div class="grid grid-cols-3 gap-6">
-      <!-- Site Environment -->
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">SITE ENVIRONMENT</div>
         <p class="text-caption mb-3">Kondisi lingkungan sekitar lokasi penerimaan barang.</p>
@@ -52,7 +51,6 @@ defineProps<{
         </div>
       </div>
 
-      <!-- Storage Type -->
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">STORAGE TYPE</div>
         <p class="text-caption mb-3">Cara barang disimpan sebelum digunakan.</p>
@@ -79,7 +77,6 @@ defineProps<{
         </div>
       </div>
 
-      <!-- Operating Hours -->
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">OPERATING HOURS</div>
         <p class="text-caption mb-3">Jam operasional site untuk penerimaan pengiriman barang.</p>
@@ -102,8 +99,7 @@ defineProps<{
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-6">
-      <!-- Quality Checking -->
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">QUALITY CHECKING</div>
         <p class="text-caption mb-3">Metode pengecekan kualitas barang yang berlaku di site Anda.</p>
@@ -125,7 +121,6 @@ defineProps<{
         </div>
       </div>
 
-      <!-- Quantity Checking -->
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">QUANTITY CHECKING</div>
         <p class="text-caption mb-3">Metode pengecekan kuantitas/jumlah barang yang berlaku di site Anda.</p>
@@ -148,13 +143,12 @@ defineProps<{
       </div>
     </div>
 
-    <!-- Max Truck Capacity + Vessel -->
     <div class="grid gap-6 md:grid-cols-2">
       <div class="rounded-lg bg-white p-6 shadow-sm">
         <div class="text-overline mb-1 border-b border-slate-100 pb-2">TRUCK CAPACITY (m³)</div>
         <p class="text-caption mb-3">Kapasitas volume truk yang bisa diakomodasi site Anda untuk keperluan bongkar muat.
         </p>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <FormLabel class="text-form-label !mb-1 block">Min</FormLabel>
             <FormInput v-model="form.logistics.max_truck_capacity_min" type="number" min="0" placeholder="e.g. 8" />
@@ -185,7 +179,6 @@ defineProps<{
       </div>
     </div>
 
-    <!-- Product Notes, Volume -->
     <div class="rounded-lg bg-white p-6 shadow-sm">
       <div class="grid gap-4 md:grid-cols-2">
         <div class="md:col-span-2">

@@ -1,16 +1,5 @@
 <script setup lang="ts">
-type BadgeVariant =
-  | "soft-primary"
-  | "soft-secondary"
-  | "soft-success"
-  | "soft-info"
-  | "soft-warning"
-  | "soft-pending"
-  | "soft-danger"
-  | "soft-dark"
-  | "dark";
-
-type BadgeSize = "md" | "sm";
+import type { BadgeSize, BadgeVariant } from "./badge";
 
 const props = withDefaults(
   defineProps<{

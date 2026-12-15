@@ -27,7 +27,7 @@
             </option>
           </FormSelect>
         </div>
-        <div class="pt-3 border-slate-100 border-t">
+        <div class="pt-3 border-line border-t">
           <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
             @click="filterCabang = ''; filterProduk = ''">
             Clear Filter
@@ -58,18 +58,17 @@
 
     <template #body>
       <template v-for="group in groupedRows" :key="group.branchId">
-        <Table.Tr v-for="(item, idx) in group.items" :key="item.id" class="hover:bg-slate-50 transition">
-          <Table.Td v-if="idx === 0" :rowspan="group.items.length" class="bg-white text-body-strong align-top">
+        <Table.Tr v-for="(item, idx) in group.items" :key="item.id" class="hover:bg-subtle transition">
+          <Table.Td v-if="idx === 0" :rowspan="group.items.length" class="bg-surface text-body-strong align-top">
             <span class="line-clamp-2" :title="group.name">{{ group.name }}</span>
           </Table.Td>
 
           <Table.Td class="text-body">
             <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
               <span class="text-body-strong">{{ item.product?.nama_produk ?? '-' }}</span>
-              <span v-if="item.needs_reverification"
-                class="inline-flex items-center bg-amber-100 px-2 py-0.5 rounded-full text-amber-600 text-caption whitespace-nowrap">
+              <Badge v-if="item.needs_reverification" size="sm" variant="soft-warning" class="whitespace-nowrap">
                 Perlu konfirmasi
-              </span>
+              </Badge>
             </div>
             <div v-if="ukuranText(item)" class="mt-0.5 text-caption">Komposisi: {{ ukuranText(item) }}</div>
           </Table.Td>
@@ -111,6 +110,27 @@
         </Table.Tr>
       </template>
     </template>
+
+    <template #cards>
+      <DataCard v-for="item in flatRows" :key="item.id" :title="item.product?.nama_produk ?? '-'"
+        :subtitle="item.branch?.name ?? '-'" :fields="priceFields(item)">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2">
+          <div v-for="price in priceValues(item)" :key="price.label" class="min-w-0">
+            <dt class="text-caption">{{ price.label }}</dt>
+            <dd class="num-sm" :class="zeroClass(price.raw)">{{ formatCurrency(price.raw) }}</dd>
+          </div>
+        </dl>
+
+        <template v-if="item.needs_reverification" #status>
+          <Badge size="sm" variant="soft-warning" class="whitespace-nowrap">Perlu konfirmasi</Badge>
+        </template>
+
+        <template v-if="canEdit" #actions>
+          <RowActions :primary="{ label: 'Edit', icon: 'Edit', onClick: () => emit('edit', item.id) }"
+            :actions="rowActions(item)" />
+        </template>
+      </DataCard>
+    </template>
   </DataTable>
 </template>
 
@@ -120,6 +140,8 @@ import { computed, ref } from 'vue'
 import Button from '@/components/Base/Button'
 import Table from '@/components/Base/Table'
 import { FormSelect } from '@/components/Base/Form'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
 import RowActions, { type RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import { formatCurrency } from '@/utils/format'
@@ -211,6 +233,37 @@ const groupedRows = computed(() => {
   return Array.from(groups.values())
 })
 
+const flatRows = computed(() => groupedRows.value.flatMap((group) => group.items))
+
+function priceFields(item: ProductPriceRow): DataCardField[] {
+  const fields: DataCardField[] = [
+    { label: 'Basis Jual', value: item.cogs_basis || '-' },
+  ]
+
+  const composition = ukuranText(item)
+  if (composition) fields.push({ label: 'Komposisi', value: composition, wide: true })
+
+  return fields
+}
+
+function priceValues(item: ProductPriceRow) {
+  const values = [
+    { label: 'COGS Material', raw: item.cogs_material_price },
+    { label: 'Price List TDS', raw: item.price_list },
+    { label: 'Price List PE', raw: item.price_list_pe },
+  ]
+
+  if (props.view === 'ceo') {
+    values.push(
+      { label: 'Tier I · BM', raw: item.bm_price },
+      { label: 'Tier II · OM', raw: item.om_price },
+      { label: 'Tier III · CEO', raw: item.ceo_price },
+    )
+  }
+
+  return values
+}
+
 function rowActions(item: ProductPriceRow): RowAction[] {
   const actions: RowAction[] = []
 
@@ -231,7 +284,6 @@ function rowActions(item: ProductPriceRow): RowAction[] {
 
   return actions
 }
-
 
 function zeroClass(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') return ''

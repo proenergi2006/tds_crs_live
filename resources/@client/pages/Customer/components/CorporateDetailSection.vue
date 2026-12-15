@@ -5,12 +5,10 @@
 
       <template v-if="!isReadMode" #action>
         <div class="flex items-center gap-1.5">
-          <span v-if="dirty"
-            class="bg-amber-100 px-2 py-0.5 rounded-full !text-amber-700 text-caption whitespace-nowrap">Diubah</span>
-          <span v-if="errorCount > 0"
-            class="bg-rose-100 px-2 py-0.5 rounded-full !text-rose-700 text-caption whitespace-nowrap">
+          <Badge v-if="dirty" variant="soft-warning" size="sm" class="whitespace-nowrap">Diubah</Badge>
+          <Badge v-if="errorCount > 0" variant="soft-danger" size="sm" class="whitespace-nowrap">
             {{ errorCount }} error
-          </span>
+          </Badge>
           <Button v-if="dirty" type="button" variant="outline-secondary" class="!shadow-none !p-0 !w-7 !h-7"
             title="Urungkan perubahan" @click="emit('reset')">
             <Lucide icon="Undo2" class="w-4 h-4" />
@@ -151,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import { ref, computed, watch, nextTick } from 'vue'
 import { debounce } from 'lodash'
 import axios from 'axios'

@@ -1,8 +1,11 @@
 <template>
   <div class="page-content-wrapper">
     <div class="intro-y flex flex-col gap-4">
-      <PageHeader variant="index" title="Supplier PO"
-        description="Daftar PO ke supplier beserta status persetujuan dan realisasi penerimaan.">
+      <PageHeader
+        variant="index"
+        title="Supplier PO"
+        description="Daftar PO ke supplier beserta status persetujuan dan realisasi penerimaan."
+      >
         <template v-if="canManage" #action>
           <Button variant="primary" class="inline-flex items-center gap-2" @click="goToCreate">
             <Lucide icon="PlusCircle" class="w-4 h-4" />
@@ -13,11 +16,25 @@
 
       <SummaryStrip :items="stripItems" :loading="summary === null && loading" :loading-cells="3" />
 
-      <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1490px"
-        :empty="poSuppliers.length === 0" :colspan="8":show-footer="true" :show-toolbar="true" :total="totalRecords"
-        :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
-        search-placeholder="Cari nomor PO atau supplier" loading-text="Memuat data Supplier PO..."
-        :empty-description="emptyDescription" @page-change="goToPage">
+      <DataTable
+        v-model:search="searchQuery"
+        v-model:per-page="perPage"
+        :loading="loading"
+        min-width="1490px"
+        :empty="poSuppliers.length === 0"
+        numbered
+        :colspan="8"
+        :show-footer="true"
+        :show-toolbar="true"
+        :total="totalRecords"
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :active-filter-count="activeFilterCount"
+        search-placeholder="Cari nomor PO atau supplier"
+        loading-text="Memuat data Supplier PO..."
+        :empty-description="emptyDescription"
+        @page-change="goToPage"
+      >
         <template #filters>
           <div class="space-y-4 p-1">
             <div>
@@ -31,9 +48,12 @@
 
             <div>
               <div class="px-3 pb-2 text-overline">Supplier</div>
-              <TomSelect :model-value="String(filters.supplierId.value)"
-                :options="{ placeholder: 'Cari supplier...', dropdownParent: 'body' }" class="w-full !box"
-                @update:model-value="setIdFilter(filters.supplierId, $event)">
+              <TomSelect
+                :model-value="String(filters.supplierId.value)"
+                :options="{ placeholder: 'Cari supplier...', dropdownParent: 'body' }"
+                class="w-full !box"
+                @update:model-value="setIdFilter(filters.supplierId, $event)"
+              >
                 <option value="">Semua</option>
                 <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
                   {{ supplier.name }}
@@ -43,9 +63,12 @@
 
             <div>
               <div class="px-3 pb-2 text-overline">Terminal</div>
-              <TomSelect :model-value="String(filters.terminalId.value)"
-                :options="{ placeholder: 'Cari terminal...', dropdownParent: 'body' }" class="w-full !box"
-                @update:model-value="setIdFilter(filters.terminalId, $event)">
+              <TomSelect
+                :model-value="String(filters.terminalId.value)"
+                :options="{ placeholder: 'Cari terminal...', dropdownParent: 'body' }"
+                class="w-full !box"
+                @update:model-value="setIdFilter(filters.terminalId, $event)"
+              >
                 <option value="">Semua</option>
                 <option v-for="terminal in terminals" :key="terminal.id_terminal" :value="terminal.id_terminal">
                   {{ terminal.nama_terminal }}
@@ -62,9 +85,14 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
-              <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-                @click="resetFilters">
+            <div class="pt-3 border-line border-t">
+              <Button
+                type="button"
+                variant="outline-secondary"
+                class="w-full"
+                :disabled="activeFilterCount === 0"
+                @click="resetFilters"
+              >
                 Reset filter
               </Button>
             </div>
@@ -72,7 +100,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-16 text-center">No</Table.Th>
           <Table.Th class="w-64">Nomor PO</Table.Th>
           <Table.Th class="w-44">Tgl PO</Table.Th>
           <Table.Th>Supplier</Table.Th>
@@ -83,40 +110,39 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in poSuppliers" :key="row.id" class="group transition hover:bg-slate-50">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in poSuppliers" :key="row.id" class="group transition hover:bg-subtle">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
-              <div :class="row.number ? 'text-body-strong font-mono' : 'text-slate-500'">{{ poSupplierNumberLabel(row.number) }}</div>
-              <div class="text-slate-500">{{ row.items_count }} produk</div>
+              <div :class="row.number ? 'text-body-strong font-mono' : 'text-ink-tertiary'">
+                {{ poSupplierNumberLabel(row.number) }}
+              </div>
+              <div class="text-ink-tertiary">{{ row.items_count }} produk</div>
             </Table.Td>
 
             <Table.Td class="whitespace-nowrap">{{ formatDate(row.po_date) }}</Table.Td>
 
             <Table.Td>
-              <span class="line-clamp-2" :title="row.supplier?.name">{{ row.supplier?.name || '-' }}</span>
+              <span class="line-clamp-2" :title="row.supplier?.name">{{ row.supplier?.name || "-" }}</span>
             </Table.Td>
 
             <Table.Td class="num-sm text-right whitespace-nowrap">{{ formatCurrency(row.total) }}</Table.Td>
 
             <Table.Td class="text-center">
-              <span class="text-form-label inline-flex items-center rounded-full px-3 py-1 whitespace-nowrap"
-                :class="poSupplierStatusBadgeClass(row.status)">
+              <Badge :variant="poSupplierStatusBadgeVariant(row.status)" size="sm" class="whitespace-nowrap">
                 {{ row.status_label }}
-              </span>
+              </Badge>
             </Table.Td>
 
             <Table.Td class="whitespace-nowrap">
               <template v-if="row.status === 'approved'">
                 <div class="flex items-center gap-2">
-                  <div class="w-20 h-1.5 rounded-full bg-slate-100">
+                  <div class="w-20 h-1.5 rounded-full bg-muted">
                     <div class="h-1.5 rounded-full bg-primary" :style="{ width: `${realizationPercent(row)}%` }"></div>
                   </div>
                   <span class="text-caption">{{ realizationPercent(row) }}%</span>
                 </div>
-                <div class="mt-1 text-caption text-slate-500">{{ row.realization.status_label }}</div>
+                <div class="mt-1 text-caption text-ink-tertiary">{{ row.realization.status_label }}</div>
               </template>
               <template v-else>—</template>
             </Table.Td>
@@ -124,19 +150,65 @@
             <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-36 text-center">
               <RowActions
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-suppliers.show', params: { id: row.id } } }"
-                :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })" />
+                :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })"
+              />
             </Table.Td>
           </Table.Tr>
         </template>
+        <template #cards>
+          <DataCard
+            v-for="row in poSuppliers"
+            :key="row.id"
+            :subtitle="row.supplier?.name || '-'"
+            :fields="cardFields(row)"
+          >
+            <template #title>
+              <span :class="row.number ? 'font-mono' : 'text-ink-tertiary'">{{
+                poSupplierNumberLabel(row.number)
+              }}</span>
+            </template>
+
+            <template #status>
+              <Badge :variant="poSupplierStatusBadgeVariant(row.status)" size="sm" class="whitespace-nowrap">
+                {{ row.status_label }}
+              </Badge>
+            </template>
+
+            <div v-if="row.status === 'approved'">
+              <div class="flex items-center gap-2">
+                <div class="h-1.5 w-full rounded-full bg-muted">
+                  <div class="h-1.5 rounded-full bg-primary" :style="{ width: `${realizationPercent(row)}%` }"></div>
+                </div>
+                <span class="text-caption">{{ realizationPercent(row) }}%</span>
+              </div>
+              <div class="mt-1 text-caption text-ink-tertiary">{{ row.realization.status_label }}</div>
+            </div>
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'po-suppliers.show', params: { id: row.id } } }"
+                :actions="buildPoSupplierRowActions(row, { reopen: openReopenDialog, remove: confirmDelete })"
+              />
+            </template>
+          </DataCard>
+        </template>
       </DataTable>
 
-      <DeleteRecordDialog :open="deleteDialog.isOpen.value"
+      <DeleteRecordDialog
+        :open="deleteDialog.isOpen.value"
         :title="`Hapus Supplier PO ${deleteDialog.target.value?.number ?? '(Belum bernomor)'}`"
-        description="Supplier PO beserta item-nya akan dihapus." :loading="deleteDialog.isLoading.value"
-        @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+        description="Supplier PO beserta item-nya akan dihapus."
+        :loading="deleteDialog.isLoading.value"
+        @close="deleteDialog.isOpen.value = false"
+        @confirm="submitDelete"
+      />
 
-      <PoSupplierReopenDialog :open="reopenDialog.isOpen.value" :po-supplier-id="reopenDialog.targetId.value"
-        @close="reopenDialog.isOpen.value = false" @changed="fetchData(currentPage, true)" />
+      <PoSupplierReopenDialog
+        :open="reopenDialog.isOpen.value"
+        :po-supplier-id="reopenDialog.targetId.value"
+        @close="reopenDialog.isOpen.value = false"
+        @changed="fetchData(currentPage, true)"
+      />
     </div>
   </div>
 </template>
@@ -152,7 +224,10 @@ import { FormSelect } from "@/components/Base/Form";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
 import TomSelect from "@/components/Base/TomSelect";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
@@ -177,7 +252,7 @@ import PoSupplierReopenDialog from "./components/PoSupplierReopenDialog.vue";
 import {
   PO_SUPPLIER_STATUS_OPTIONS,
   poSupplierNumberLabel,
-  poSupplierStatusBadgeClass,
+  poSupplierStatusBadgeVariant,
   REALIZATION_FILTER_OPTIONS,
 } from "./status";
 import { buildPoSupplierRowActions, type PoSupplierActionRecord } from "./rowActions";
@@ -207,16 +282,9 @@ const filters = {
   realization: ref<string>(""),
 };
 
-const deleteDialog = {
-  isOpen: ref(false),
-  isLoading: ref(false),
-  target: ref<PoSupplierActionRecord | null>(null),
-};
+const deleteDialog = { isOpen: ref(false), isLoading: ref(false), target: ref<PoSupplierActionRecord | null>(null) };
 
-const reopenDialog = {
-  isOpen: ref(false),
-  targetId: ref<number | null>(null),
-};
+const reopenDialog = { isOpen: ref(false), targetId: ref<number | null>(null) };
 
 const canManage = computed<boolean>(() => auth.can("po-supplier.manage"));
 
@@ -254,9 +322,7 @@ const stripItems = computed<SummaryStripItem[]>(() => {
   ];
 });
 
-const activeFilterCount = computed<number>(
-  () => Object.values(filters).filter((filter) => filter.value !== "").length,
-);
+const activeFilterCount = computed<number>(() => Object.values(filters).filter((filter) => filter.value !== "").length);
 
 const emptyDescription = computed<string>(() =>
   searchQuery.value || activeFilterCount.value > 0
@@ -266,7 +332,10 @@ const emptyDescription = computed<string>(() =>
 
 applyRouteQuery();
 
-watch(searchQuery, debounce(() => fetchData(1), 300));
+watch(
+  searchQuery,
+  debounce(() => fetchData(1), 300),
+);
 watch(perPage, () => fetchData(1));
 watch(Object.values(filters), () => fetchData(1));
 
@@ -317,16 +386,17 @@ async function fetchOptions(): Promise<void> {
 async function fetchData(page = 1, withSummary = false): Promise<void> {
   loading.value = true;
   try {
-    const { data }: { data: ApiPaginatedSummaryResponse<PoSupplierIndexRow, PoSupplierIndexSummary> } = await poSupplierApi.getAll({
-      page,
-      per_page: perPage.value,
-      search: searchQuery.value || undefined,
-      status: filters.status.value || undefined,
-      supplier_id: filters.supplierId.value || undefined,
-      terminal_id: filters.terminalId.value || undefined,
-      realization: filters.realization.value || undefined,
-      with_summary: withSummary ? 1 : undefined,
-    });
+    const { data }: { data: ApiPaginatedSummaryResponse<PoSupplierIndexRow, PoSupplierIndexSummary> } =
+      await poSupplierApi.getAll({
+        page,
+        per_page: perPage.value,
+        search: searchQuery.value || undefined,
+        status: filters.status.value || undefined,
+        supplier_id: filters.supplierId.value || undefined,
+        terminal_id: filters.terminalId.value || undefined,
+        realization: filters.realization.value || undefined,
+        with_summary: withSummary ? 1 : undefined,
+      });
     poSuppliers.value = data.data ?? [];
     currentPage.value = data.meta.current_page ?? 1;
     totalPages.value = data.meta.last_page ?? 1;
@@ -389,6 +459,14 @@ async function submitDelete(): Promise<void> {
 
 function goToCreate(): void {
   router.push({ name: "po-suppliers.create" });
+}
+
+function cardFields(row: PoSupplierIndexRow): DataCardField[] {
+  return [
+    { label: "Tgl PO", value: formatDate(row.po_date) },
+    { label: "Produk", value: `${row.items_count} produk` },
+    { label: "Total", value: formatCurrency(row.total), wide: true },
+  ];
 }
 
 function realizationPercent(row: PoSupplierIndexRow): number {

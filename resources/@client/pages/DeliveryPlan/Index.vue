@@ -7,7 +7,7 @@
         :loading-cells="3" />
 
       <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading" min-width="1008px"
-        :empty="plans.length === 0" :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :empty="plans.length === 0" numbered :colspan="7" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari No. SO, PO Customer, customer" compact-search loading-text="Memuat Delivery Plan..."
         @page-change="goToPage">
@@ -37,7 +37,7 @@
               <DateRangeField v-model="filters.dateRange.value" />
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -48,8 +48,8 @@
 
         <template #empty>
           <div v-if="loadError" class="flex flex-col items-center gap-3">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-rose-50">
-              <Lucide icon="AlertTriangle" class="h-7 w-7 text-rose-500" />
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-danger-subtle">
+              <Lucide icon="AlertTriangle" class="h-7 w-7 text-danger-text" />
             </div>
 
             <div class="text-body-strong">Gagal memuat Delivery Plan</div>
@@ -74,7 +74,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-[52px] text-center whitespace-nowrap">No</Table.Th>
           <DataTableSortTh sort-key="number" label="No. SO" :active-key="sort.sortKey.value"
             :direction="sort.direction.value" class="w-[184px]" @sort="changeSort" />
           <DataTableSortTh sort-key="planned_date" label="Tanggal kirim" :active-key="sort.sortKey.value"
@@ -86,14 +85,12 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(row, idx) in plans" :key="row.id" class="group transition hover:bg-slate-50">
-            <Table.Td class="text-center whitespace-nowrap">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(row, idx) in plans" :key="row.id" class="group transition hover:bg-subtle">
+            <DataTableNumberCell :index="idx" />
 
             <Table.Td>
               <div class="text-body-strong font-mono truncate" :title="row.number">{{ row.number }}</div>
-              <div class="text-caption text-slate-500 truncate"
+              <div class="text-caption text-ink-tertiary truncate"
                 :title="`PO Customer ${row.po_customer.customer_po_number ?? '-'}`">
                 PO <span class="font-mono">{{ row.po_customer.customer_po_number ?? "-" }}</span>
               </div>
@@ -101,9 +98,9 @@
 
             <Table.Td class="whitespace-nowrap">
               <div class="num-sm">{{ formatDateShort(row.planned_date) }}</div>
-              <div v-if="row.is_overdue" class="text-caption text-rose-600">lewat {{ row.overdue_days }} hari</div>
+              <div v-if="row.is_overdue" class="text-caption text-danger-text">lewat {{ row.overdue_days }} hari</div>
               <div v-else-if="dueHintLabel(row)" class="text-caption"
-                :class="dueHintLabel(row) === 'hari ini' ? 'text-amber-600' : 'text-slate-500'">
+                :class="dueHintLabel(row) === 'hari ini' ? 'text-warning-text' : 'text-ink-tertiary'">
                 {{ dueHintLabel(row) }}
               </div>
             </Table.Td>
@@ -112,14 +109,14 @@
               <div class="text-body-strong line-clamp-2" :title="row.customer?.company_name || undefined">
                 {{ row.customer?.company_name || "-" }}
               </div>
-              <div class="text-caption text-slate-500 truncate" :title="row.lcr?.site_name || undefined">
+              <div class="text-caption text-ink-tertiary truncate" :title="row.lcr?.site_name || undefined">
                 {{ row.lcr?.site_name || "-" }}
               </div>
             </Table.Td>
 
             <Table.Td class="text-right whitespace-nowrap">
               <div class="num-sm">{{ formatVolume(row.total_volume) }}</div>
-              <div v-if="row.items_count > 1" class="text-caption text-slate-500">{{ row.items_count }} produk</div>
+              <div v-if="row.items_count > 1" class="text-caption text-ink-tertiary">{{ row.items_count }} produk</div>
             </Table.Td>
 
             <Table.Td>
@@ -134,6 +131,25 @@
                 :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'delivery-plans.show', params: { id: row.id } } }" />
             </Table.Td>
           </Table.Tr>
+        </template>
+
+        <template #cards>
+          <DataCard v-for="row in plans" :key="row.id" :title="row.number" :subtitle="row.customer?.company_name || '-'"
+            :fields="cardFields(row)">
+            <template #status>
+              <Badge size="sm" :variant="deliveryPlanStatusBadgeVariant(row.status)">{{ row.status_label }}</Badge>
+            </template>
+
+            <DeliveryPlanStageCell :status="row.status" :status-label="row.status_label" :turn="row.turn"
+              :total-volume="row.total_volume" :progress="row.trip_progress"
+              :transport-linkable="canOpenPoTransporter(row)" :rejected="row.allocation_rejected"
+              @open-po="openPoTransporter(row)" />
+
+            <template #actions>
+              <RowActions
+                :primary="{ label: 'Detail', icon: 'Eye', to: { name: 'delivery-plans.show', params: { id: row.id } } }" />
+            </template>
+          </DataCard>
         </template>
       </DataTable>
     </div>
@@ -150,7 +166,10 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Table from '@/components/Base/Table'
 import Lucide from '@/components/Base/Lucide'
+import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
 import DataTableSortTh from "@/components/SystemDesign/Data/DataTableSortTh.vue";
 import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import RowActions from '@/components/SystemDesign/Data/RowActions.vue'
@@ -173,6 +192,7 @@ import {
   DELIVERY_PLAN_OVERDUE_FILTER_OPTIONS,
   DELIVERY_PLAN_STATUS_TABS,
   deliveryPlanDueHint,
+  deliveryPlanStatusBadgeVariant,
 } from './status'
 import DeliveryPlanStageCell from "./components/DeliveryPlanStageCell.vue";
 
@@ -330,6 +350,19 @@ function openPoTransporter(row: DeliveryPlanIndexRow): void {
   } else {
     void router.push({ name: "po-transporters.create", params: { id: row.id } });
   }
+}
+
+function cardFields(row: DeliveryPlanIndexRow): DataCardField[] {
+  const dueHint = dueHintLabel(row)
+  const plannedDate = formatDateShort(row.planned_date)
+  const dateValue = row.is_overdue ? `${plannedDate} · lewat ${row.overdue_days} hari` : dueHint ? `${plannedDate} · ${dueHint}` : plannedDate
+
+  return [
+    { label: 'Tanggal kirim', value: dateValue },
+    { label: 'Volume', value: formatVolume(row.total_volume) },
+    { label: 'PO Customer', value: row.po_customer.customer_po_number ?? '-' },
+    { label: 'Tujuan', value: row.lcr?.site_name || '-' },
+  ]
 }
 
 function dueHintLabel(row: DeliveryPlanIndexRow): string | null {

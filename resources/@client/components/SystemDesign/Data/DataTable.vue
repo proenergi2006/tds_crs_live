@@ -1,11 +1,10 @@
 <template>
   <div class="bg-surface shadow-sm border border-line rounded-xl overflow-visible">
-    <div v-if="showToolbar"
-      class="bg-surface rounded-t-xl"
+    <div v-if="showToolbar" class="bg-surface rounded-t-xl"
       :class="$slots.tabs ? tabsRowClass : 'p-4 border-line border-b'">
       <DataTableToolbar :search="search" :search-placeholder="searchPlaceholder" :search-label="searchLabel"
-        :compact-search="compactSearch" :active-filter-count="activeFilterCount" :show-filters="$slots.filters ? true : false" embedded
-        @update:search="$emit('update:search', $event)">
+        :compact-search="compactSearch" :active-filter-count="activeFilterCount"
+        :show-filters="$slots.filters ? true : false" embedded @update:search="$emit('update:search', $event)">
         <template v-if="$slots.tabs" #tabs>
           <slot name="tabs" />
         </template>
@@ -15,13 +14,13 @@
         </template>
 
         <template v-if="$slots.actions || $slots.action || showSwitch()" #actions>
-          <div v-if="showSwitch()" class="inline-flex rounded-md border border-line bg-surface p-0.5" role="group"
+          <div v-if="showSwitch()" class="inline-flex bg-surface p-0.5 border border-line rounded-md" role="group"
             aria-label="Format tampilan">
             <button v-for="option in VIEW_OPTIONS" :key="option.value" type="button"
               :aria-pressed="resolvedView() === option.value" :aria-label="option.label" :title="option.label"
-              class="inline-flex h-8 w-8 items-center justify-center rounded text-ink-tertiary transition hover:text-ink-secondary aria-pressed:bg-primary aria-pressed:!text-ink-on-solid"
+              class="inline-flex justify-center items-center aria-pressed:bg-primary rounded w-8 h-8 text-ink-tertiary aria-pressed:!text-ink-on-solid hover:text-ink-secondary transition"
               @click="selectView(option.value)">
-              <Lucide :icon="option.icon" class="h-4 w-4" />
+              <Lucide :icon="option.icon" class="w-4 h-4" />
             </button>
           </div>
           <slot name="actions" />
@@ -44,23 +43,23 @@
     <div class="relative" :class="[showFooter && total > 0 ? '' : 'rounded-b-xl', isGrid() ? '' : 'overflow-x-auto']">
       <div v-if="refreshing" class="top-0 z-10 absolute inset-x-0 bg-primary-subtle h-0.5 overflow-hidden"
         role="progressbar" :aria-label="loadingText">
-        <div class="bg-primary w-2/5 h-full data-table-progress" />
+        <div class="data-table-progress bg-primary w-2/5 h-full" />
       </div>
 
       <div v-if="isGrid()" :aria-busy="loading">
         <div v-if="loading && empty" :class="gridClass" role="status" :aria-label="loadingText">
           <slot name="loading">
             <div v-for="n in skeletonCount" :key="n"
-              class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-xs motion-safe:animate-pulse"
+              class="flex flex-col gap-3 bg-surface shadow-xs p-4 border border-line rounded-lg motion-safe:animate-pulse"
               aria-hidden="true">
-              <div class="h-4 w-2/3 rounded-sm bg-muted" />
-              <div class="grid grid-cols-2 gap-x-4 gap-y-3">
-                <div class="h-8 rounded-sm bg-subtle" />
-                <div class="h-8 rounded-sm bg-subtle" />
-                <div class="h-8 rounded-sm bg-subtle" />
-                <div class="h-8 rounded-sm bg-subtle" />
+              <div class="bg-muted rounded-sm w-2/3 h-4" />
+              <div class="gap-x-4 gap-y-3 grid grid-cols-2">
+                <div class="bg-subtle rounded-sm h-8" />
+                <div class="bg-subtle rounded-sm h-8" />
+                <div class="bg-subtle rounded-sm h-8" />
+                <div class="bg-subtle rounded-sm h-8" />
               </div>
-              <div class="h-10 rounded-md bg-subtle" />
+              <div class="bg-subtle rounded-md h-10" />
             </div>
             <span class="sr-only">{{ loadingText }}</span>
           </slot>
@@ -69,8 +68,8 @@
         <div v-else-if="empty" class="px-4 py-14 text-center">
           <slot name="empty">
             <div class="flex flex-col items-center gap-3">
-              <div class="flex h-14 w-14 items-center justify-center rounded-full bg-subtle text-ink-tertiary">
-                <Lucide icon="Inbox" class="h-7 w-7" />
+              <div class="flex justify-center items-center bg-subtle rounded-full w-14 h-14 text-ink-tertiary">
+                <Lucide icon="Inbox" class="w-7 h-7" />
               </div>
               <div class="text-body-strong">{{ emptyTitle }}</div>
               <div class="text-body">{{ emptyDescription }}</div>
@@ -85,7 +84,7 @@
 
       <Table v-else bordered :aria-busy="loading" :style="{ minWidth }"
         class="data-table-list w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
-        <Table.Thead class="bg-subtle text-form-label [&_th]:font-semibold">
+        <Table.Thead class="bg-subtle [&_th]:font-semibold text-overline">
           <Table.Tr v-if="$slots['head-group']">
             <Table.Th v-if="numbered" rowspan="2" class="w-14 text-center align-middle whitespace-nowrap">No</Table.Th>
             <slot name="head-group" />
@@ -136,7 +135,7 @@
     </div>
 
     <div v-if="showFooter && total > 0"
-      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-subtle px-4 py-3 border-line border-t rounded-b-xl text-body">
+      class="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-3 bg-subtle px-4 py-3 border-line border-t rounded-b-xl text-body">
       <div class="max-sm:text-center">
         <slot name="footer-summary" :start="startRecord" :end="endRecord" :total="total">
           <template v-if="!paginated">
@@ -147,29 +146,28 @@
             data
           </template>
           <template v-else>
-          Menampilkan
-          <span class="num-sm">
-            {{ startRecord }}
-          </span>
-          -
-          <span class="num-sm">
-            {{ endRecord }}
-          </span>
-          dari total
-          <span class="num-sm">
-            {{ total }}
-          </span>
-          data
+            Menampilkan
+            <span class="num-sm">
+              {{ startRecord }}
+            </span>
+            -
+            <span class="num-sm">
+              {{ endRecord }}
+            </span>
+            dari total
+            <span class="num-sm">
+              {{ total }}
+            </span>
+            data
           </template>
         </slot>
       </div>
 
-      <div v-if="paginated" class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+      <div v-if="paginated" class="flex flex-wrap justify-between sm:justify-end items-center gap-3">
         <div class="flex items-center gap-2">
           <label :for="perPageSelectId" class="text-caption">{{ perPageCaption }}</label>
           <FormSelect :id="perPageSelectId" :model-value="perPage" :aria-label="perPageLabel"
-            class="h-[38px] w-16 py-0 !box max-md:!h-11"
-            @update:model-value="$emit('update:perPage', Number($event))">
+            class="py-0 w-16 h-[38px] max-md:!h-11 !box" @update:model-value="$emit('update:perPage', Number($event))">
             <option v-for="option in perPageOptions" :key="option" :value="option">{{ option }}</option>
           </FormSelect>
         </div>
@@ -180,12 +178,12 @@
           </span>
 
           <button type="button" aria-label="Halaman sebelumnya" :disabled="currentPage <= 1"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-11"
+            class="inline-flex justify-center items-center bg-surface hover:bg-subtle disabled:opacity-40 shadow-sm border border-line rounded-md w-[38px] max-md:w-11 h-[38px] max-md:h-11 text-ink-secondary transition disabled:cursor-not-allowed"
             @click="$emit('page-change', currentPage - 1)">
-            <Lucide icon="ChevronLeft" class="h-4 w-4" />
+            <Lucide icon="ChevronLeft" class="w-4 h-4" />
           </button>
 
-          <div class="num-sm min-w-[48px] text-center">
+          <div class="min-w-[48px] text-center num-sm">
             <span class="!text-ink">
               {{ currentPage }}
             </span>
@@ -194,9 +192,9 @@
           </div>
 
           <button type="button" aria-label="Halaman berikutnya" :disabled="currentPage >= totalPages"
-            class="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-line bg-surface text-ink-secondary shadow-sm transition hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-11"
+            class="inline-flex justify-center items-center bg-surface hover:bg-subtle disabled:opacity-40 shadow-sm border border-line rounded-md w-[38px] max-md:w-11 h-[38px] max-md:h-11 text-ink-secondary transition disabled:cursor-not-allowed"
             @click="$emit('page-change', currentPage + 1)">
-            <Lucide icon="ChevronRight" class="h-4 w-4" />
+            <Lucide icon="ChevronRight" class="w-4 h-4" />
           </button>
         </div>
       </div>

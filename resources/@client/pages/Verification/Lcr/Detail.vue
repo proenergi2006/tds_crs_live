@@ -7,6 +7,7 @@ import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
 import { FormLabel, FormSelect, FormTextarea } from '@/components/Base/Form'
 import Badge from '@/components/SystemDesign/Data/Badge.vue'
+import type { BadgeVariant } from '@/components/SystemDesign/Data/badge'
 import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import FormPage from '@/components/SystemDesign/Form/FormPage.vue'
@@ -163,7 +164,7 @@ function goBack(): void {
   router.back()
 }
 
-function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-success' | 'soft-danger' | 'soft-dark' {
+function statusBadgeVariant(status?: string | null): BadgeVariant {
   if (status === 'in_progress' || status === 'pending') return 'soft-pending'
   if (status === 'approved') return 'soft-success'
   if (status === 'rejected') return 'soft-danger'
@@ -192,13 +193,13 @@ function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-succ
           <div>
             <FormLabel>
               Wilayah angkut
-              <span class="font-normal text-slate-500">· wajib untuk Approve</span>
+              <span class="font-normal text-ink-secondary">· wajib untuk Approve</span>
             </FormLabel>
             <FormSelect v-model="confirmedWilOa" :disabled="submitting">
               <option value="">-- Pilih Wilayah --</option>
               <option v-for="w in wilayahAngkuts" :key="w.id" :value="w.id">{{ w.name }}</option>
             </FormSelect>
-            <small class="block mt-1 text-caption text-slate-500">
+            <small class="block mt-1 text-caption text-ink-secondary">
               Diisi Marketing: <strong>{{ wilayahAngkutName }}</strong>. Ubah bila kurang sesuai.
             </small>
           </div>
@@ -206,7 +207,7 @@ function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-succ
           <div>
             <FormLabel>
               Catatan
-              <span class="font-normal text-slate-500">· wajib untuk Reject (alasan), opsional untuk Approve</span>
+              <span class="font-normal text-ink-secondary">· wajib untuk Reject (alasan), opsional untuk Approve</span>
             </FormLabel>
             <FormTextarea v-model="note" rows="3" :disabled="submitting" />
           </div>
@@ -222,7 +223,7 @@ function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-succ
             </Button>
           </div>
 
-          <div v-if="!note.trim() || !confirmedWilOa" class="space-y-0.5 text-caption text-slate-500">
+          <div v-if="!note.trim() || !confirmedWilOa" class="space-y-0.5 text-caption text-ink-secondary">
             <p v-if="!note.trim()">Reject aktif setelah catatan (alasan) diisi.</p>
             <p v-if="!confirmedWilOa">Approve aktif setelah wilayah angkut dipilih.</p>
           </div>
@@ -230,28 +231,28 @@ function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-succ
       </CardSection>
 
       <CardSection v-if="detail" title="Riwayat approval">
-        <div v-if="timelineError" class="text-body text-slate-500">Riwayat approval tidak tersedia.</div>
-        <div v-else-if="!latestCycle" class="text-body text-slate-500">Belum ada riwayat approval.</div>
+        <div v-if="timelineError" class="text-body text-ink-secondary">Riwayat approval tidak tersedia.</div>
+        <div v-else-if="!latestCycle" class="text-body text-ink-secondary">Belum ada riwayat approval.</div>
         <div v-else class="space-y-3">
           <Stepper :steps="latestCycle.steps" direction="vertical" size="sm" />
 
-          <details v-if="previousCycles.length" class="group border border-slate-200 rounded-lg">
+          <details v-if="previousCycles.length" class="group border border-line rounded-lg">
             <summary class="flex justify-between items-center gap-2 px-3 py-2 text-body-strong cursor-pointer list-none">
               <span class="flex items-center gap-1.5">
-                <Lucide icon="ChevronRight" class="w-4 h-4 text-slate-500 group-open:rotate-90 transition-transform" />
+                <Lucide icon="ChevronRight" class="w-4 h-4 text-ink-secondary group-open:rotate-90 transition-transform" />
                 Siklus sebelumnya ({{ previousCycles.length }})
               </span>
             </summary>
             <div class="space-y-4 px-3 pt-1 pb-3">
               <div v-for="group in previousCycles" :key="group.cycle.id_approval" class="space-y-2">
-                <Badge :variant="statusBadgeVariant(group.cycle.status)">{{ cycleStatusLabel(group.cycle.status) }}</Badge>
+                <Badge :variant="statusBadgeVariant(group.cycle.status)" size="sm">{{ cycleStatusLabel(group.cycle.status) }}</Badge>
                 <Stepper :steps="group.steps" direction="vertical" size="sm" />
               </div>
             </div>
           </details>
 
           <button v-if="isDecided" type="button"
-            class="text-caption text-slate-500 hover:text-slate-700 underline disabled:opacity-50"
+            class="text-caption text-ink-secondary hover:text-ink underline disabled:opacity-50"
             :disabled="submitting" @click="confirmResetOpen = true">
             Buka ulang review…
           </button>
@@ -272,6 +273,6 @@ function statusBadgeVariant(status?: string | null): 'soft-pending' | 'soft-succ
 
   <ConfirmDialog :open="confirmResetOpen" title="Buka ulang review LCR ini?"
     description="Siklus approval baru akan dimulai." confirm-text="Ya, Buka Ulang" icon="RotateCcw"
-    icon-class="bg-amber-100 text-amber-600" variant="warning" :loading="submitting" @close="confirmResetOpen = false"
+    icon-class="bg-warning-subtle text-warning-text" variant="warning" :loading="submitting" @close="confirmResetOpen = false"
     @confirm="resetDecision" />
 </template>

@@ -6,7 +6,7 @@
           <th class="w-10">
             <input
               type="checkbox"
-              class="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+              class="h-4 w-4 cursor-pointer rounded border-line-input text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
               :checked="allSelected"
               :indeterminate="someSelected"
               :disabled="eligibleDeliveryOrders.length === 0"
@@ -22,11 +22,11 @@
         </tr>
       </template>
 
-      <tr v-for="deliveryOrder in deliveryOrders" :key="deliveryOrder.id" :class="deliveryOrder.eligible ? '' : 'bg-slate-50/60'">
+      <tr v-for="deliveryOrder in deliveryOrders" :key="deliveryOrder.id" :class="deliveryOrder.eligible ? '' : 'bg-subtle'">
         <td>
           <input
             type="checkbox"
-            class="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+            class="h-4 w-4 cursor-pointer rounded border-line-input text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
             :checked="selectedIds.includes(deliveryOrder.id)"
             :disabled="!deliveryOrder.eligible"
             :aria-label="`Pilih Delivery Order ${deliveryOrder.number}`"
@@ -36,7 +36,7 @@
         <td class="whitespace-nowrap">
           <div class="num-sm font-mono">{{ deliveryOrder.number }}</div>
           <div class="text-caption">#{{ deliveryOrder.trip_no }}</div>
-          <div v-if="deliveryOrderErrors[deliveryOrder.id]" class="text-caption !text-rose-600 whitespace-normal">{{ deliveryOrderErrors[deliveryOrder.id] }}</div>
+          <div v-if="deliveryOrderErrors[deliveryOrder.id]" class="text-caption !text-danger-text whitespace-normal">{{ deliveryOrderErrors[deliveryOrder.id] }}</div>
           <div v-else-if="!deliveryOrder.eligible" class="text-caption whitespace-normal">{{ reasonOf(deliveryOrder) }}</div>
         </td>
         <td class="text-body">{{ productLabelOf(deliveryOrder.delivery_plan_item_id) }}</td>
@@ -46,12 +46,12 @@
       </tr>
     </SimpleTable>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/60 px-4 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-4 py-3">
       <span class="text-body-strong">{{ selectedCount }} Delivery Order dipilih</span>
       <span class="num-sm">{{ formatVolume(selectedVolume) }}</span>
     </div>
 
-    <small v-if="error" class="block px-4 pb-3 text-caption !text-rose-600">{{ error }}</small>
+    <small v-if="error" class="block px-4 pb-3 text-caption !text-danger-text">{{ error }}</small>
   </div>
 </template>
 

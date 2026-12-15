@@ -4,18 +4,18 @@
       <span class="text-caption">Terbaru di atas</span>
     </template>
 
-    <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[100px] text-slate-500">
+    <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[100px] text-ink-secondary">
       <Lucide icon="Loader2" class="w-5 h-5 animate-spin" />
       <span class="text-body">Memuat riwayat verifikasi...</span>
     </div>
 
-    <div v-else-if="error" class="bg-rose-50 px-4 py-3 border border-rose-200 rounded-lg text-body !text-rose-700">
+    <div v-else-if="error" class="bg-danger-subtle px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text">
       {{ error }}
     </div>
 
     <div v-else-if="history.length === 0"
-      class="flex flex-col items-center gap-2 bg-slate-50 px-6 py-10 border border-slate-300 border-dashed rounded-lg text-center">
-      <Lucide icon="Inbox" class="w-6 h-6 text-slate-400" />
+      class="flex flex-col items-center gap-2 bg-subtle px-6 py-10 border border-line-strong border-dashed rounded-lg text-center">
+      <Lucide icon="Inbox" class="w-6 h-6 text-ink-tertiary" />
       <div class="text-body">Belum ada riwayat verifikasi.</div>
     </div>
 
@@ -31,36 +31,36 @@
         </tr>
       </template>
 
-      <tr v-for="row in history" :key="row.id_verification" class="align-top" :class="isCurrent(row) ? 'bg-slate-50' : ''">
+      <tr v-for="row in history" :key="row.id_verification" class="align-top" :class="isCurrent(row) ? 'bg-subtle' : ''">
         <td>
           <VerificationCycleBadges :status="row.status" :status-label="row.status_label" :is-scheduled="row.is_scheduled" />
-          <div v-if="row.reject_note" class="mt-1 text-caption !text-rose-700">{{ row.reject_note }}</div>
+          <div v-if="row.reject_note" class="mt-1 text-caption !text-danger-text">{{ row.reject_note }}</div>
         </td>
         <td>
           <div class="text-body">{{ formatDateTime(row.submitted_at) ?? '-' }}</div>
-          <div class="text-caption text-slate-500">{{ row.submitted_by?.name ?? '-' }}</div>
+          <div class="text-caption text-ink-secondary">{{ row.submitted_by?.name ?? '-' }}</div>
         </td>
         <td>
           <template v-if="row.reviewed_at">
             <div class="text-body">{{ formatDateTime(row.reviewed_at) }}</div>
-            <div class="text-caption text-slate-500">{{ row.reviewed_by?.name ?? '-' }}</div>
+            <div class="text-caption text-ink-secondary">{{ row.reviewed_by?.name ?? '-' }}</div>
           </template>
           <span v-else class="text-body">-</span>
         </td>
         <td>
           <div class="num-sm">{{ formatCurrency(row.requested_limit_snapshot) }}</div>
-          <div v-if="row.approved_limit !== null" class="text-caption text-slate-500">
+          <div v-if="row.approved_limit !== null" class="text-caption text-ink-secondary">
             Disetujui: {{ formatCurrency(row.approved_limit) }}
           </div>
         </td>
         <td>
           <div class="num-sm">{{ formatTop(row.requested_top_snapshot) }}</div>
-          <div v-if="row.approved_top !== null" class="text-caption text-slate-500">
+          <div v-if="row.approved_top !== null" class="text-caption text-ink-secondary">
             Disetujui: {{ formatTop(row.approved_top) }}
           </div>
         </td>
         <td class="text-center">
-          <span v-if="isCurrent(row)" class="text-caption text-slate-500">Dilihat</span>
+          <span v-if="isCurrent(row)" class="text-caption text-ink-secondary">Dilihat</span>
           <RowActions v-else
             :primary="{ label: 'Lihat', icon: 'Eye', to: { name: 'verification.customers.show', params: { id: row.id_verification } } }" />
         </td>

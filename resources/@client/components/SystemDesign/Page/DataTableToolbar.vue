@@ -96,7 +96,7 @@ import Lucide from "@/components/Base/Lucide";
 import { useViewport } from "@/composables/useViewport";
 
 const FILTER_BUTTON_CLASS =
-  "text-body inline-flex h-[38px] max-md:h-11 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 transition hover:bg-subtle focus:ring-4 focus:ring-focus/20 focus-visible:outline-none";
+  "text-body inline-flex h-[38px] max-md:h-11 items-center justify-center gap-2 rounded-md border border-line-input bg-surface px-3 transition hover:bg-subtle focus:ring-[3px] focus:ring-focus/15 focus:border-focus focus-visible:outline-none";
 
 const FILTER_BADGE_CLASS =
   "num-micro inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 !text-ink-on-solid";

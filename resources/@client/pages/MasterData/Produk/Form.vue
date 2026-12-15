@@ -1,170 +1,153 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useVuelidate } from '@vuelidate/core'
-import { helpers, required } from '@vuelidate/validators'
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useVuelidate } from "@vuelidate/core";
+import { helpers, required } from "@vuelidate/validators";
 
-import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
-import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
-import { FormInput, FormSelect, FormLabel, FormSwitch } from '@/components/Base/Form'
-import { createResourceApi } from '@/utils/resourceApi.js'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { useAuthStore } from '@/stores/auth'
+import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
+import { FormInput, FormSelect, FormLabel, FormSwitch } from "@/components/Base/Form";
+import { createResourceApi } from "@/utils/resourceApi.js";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import { useAuthStore } from "@/stores/auth";
 
-const produkApi = createResourceApi('/produks')
-const ukuranApi = createResourceApi('/ukurans')
-const jenisApi = createResourceApi('/jenis-produks')
-const { success, error } = useNotification()
-const auth = useAuthStore()
+const produkApi = createResourceApi("/produks");
+const ukuranApi = createResourceApi("/ukurans");
+const jenisApi = createResourceApi("/jenis-produks");
+const { success, error } = useNotification();
+const auth = useAuthStore();
 
 const props = withDefaults(
   defineProps<{
-    open: boolean
-    mode: 'create' | 'edit'
+    open: boolean;
+    mode: "create" | "edit";
     item?: {
-      id_produk?: number
-      nama_produk: string
-      merk_dagang: string
-      deskripsi?: string
-      id_ukuran: number | string
-      id_jenis: number | string
-      is_active: boolean
-      created_by?: string
-      lastupdate_by?: string
-    } | null
+      id_produk?: number;
+      nama_produk: string;
+      merk_dagang: string;
+      deskripsi?: string;
+      id_ukuran: number | string;
+      id_jenis: number | string;
+      is_active: boolean;
+      created_by?: string;
+      lastupdate_by?: string;
+    } | null;
   }>(),
-  {
-    item: null,
-  },
-)
+  { item: null },
+);
 
-const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'success', data: any, mode: 'create' | 'edit'): void
-}>()
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: any, mode: "create" | "edit"): void }>();
 
-const ukurans = ref<any[]>([])
-const jenisProduks = ref<any[]>([])
-const loading = ref(false)
-const formError = ref<string | null>(null)
+const ukurans = ref<any[]>([]);
+const jenisProduks = ref<any[]>([]);
+const loading = ref(false);
+const formError = ref<string | null>(null);
 
-const DEFAULT_MERK_DAGANG = 'Crushed Stone'
+const DEFAULT_MERK_DAGANG = "Crushed Stone";
 
 const form = reactive({
   id_produk: 0,
-  nama_produk: '',
+  nama_produk: "",
   merk_dagang: DEFAULT_MERK_DAGANG,
-  deskripsi: '',
-  id_ukuran: '',
-  id_jenis: '',
+  deskripsi: "",
+  id_ukuran: "",
+  id_jenis: "",
   is_active: true,
-  created_by: '',
-  lastupdate_by: '',
-})
+  created_by: "",
+  lastupdate_by: "",
+});
 
-const rules = {
-  nama_produk: {
-    required: helpers.withMessage('Nama Produk wajib diisi', required),
-  },
-}
+const rules = { nama_produk: { required: helpers.withMessage("Nama Produk wajib diisi", required) } };
 
-const v$ = useVuelidate(rules, form)
+const v$ = useVuelidate(rules, form);
 
-const modalTitle = computed(() =>
-  props.mode === 'create' ? 'Tambah Produk' : 'Edit Produk',
-)
+const modalTitle = computed(() => (props.mode === "create" ? "Tambah Produk" : "Edit Produk"));
 
 const modalDescription = computed(() =>
-  props.mode === 'create'
-    ? 'Tambahkan produk baru ke sistem.'
-    : 'Perbarui informasi produk.',
-)
+  props.mode === "create" ? "Tambahkan produk baru ke sistem." : "Perbarui informasi produk.",
+);
 
-const submitText = computed(() =>
-  props.mode === 'create' ? 'Tambah' : 'Simpan',
-)
+const submitText = computed(() => (props.mode === "create" ? "Tambah" : "Simpan"));
 
-const submitIcon = computed(() =>
-  props.mode === 'create' ? 'PlusCircle' : 'Save',
-)
+const submitIcon = computed(() => (props.mode === "create" ? "PlusCircle" : "Save"));
 
-const currentUserName = computed(() => auth.user?.name || '')
+const currentUserName = computed(() => auth.user?.name || "");
 
 const updatedByInfo = computed(() => {
   if (form.lastupdate_by) {
-    return `Last Updated By ${form.lastupdate_by}`
+    return `Last Updated By ${form.lastupdate_by}`;
   }
 
-  return `Created By ${form.created_by || 'N/A'}`
-})
+  return `Created By ${form.created_by || "N/A"}`;
+});
 
 onMounted(() => {
-  initFormDependencies()
-})
+  initFormDependencies();
+});
 
 watch(
   () => [props.open, props.mode, props.item],
   () => {
     if (props.open) {
-      resetForm()
+      resetForm();
     }
   },
   { immediate: true },
-)
+);
 
 async function initFormDependencies() {
   try {
-    const { data } = await ukuranApi.getAll({ per_page: 100 })
-    ukurans.value = data.data || data
+    const { data } = await ukuranApi.getAll({ per_page: 100 });
+    ukurans.value = data.data || data;
   } catch (e: any) {
-    error('Gagal', e.response?.data?.message ?? 'Gagal memuat data ukuran')
+    error("Gagal", e.response?.data?.message ?? "Gagal memuat data ukuran");
   }
 
   try {
-    const { data } = await jenisApi.getAll({ per_page: 100 })
-    jenisProduks.value = data.data || data
+    const { data } = await jenisApi.getAll({ per_page: 100 });
+    jenisProduks.value = data.data || data;
   } catch (e: any) {
-    error('Gagal', e.response?.data?.message ?? 'Gagal memuat data jenis produk')
+    error("Gagal", e.response?.data?.message ?? "Gagal memuat data jenis produk");
   }
 }
 
 function resetForm() {
-  resetFormErrors()
+  resetFormErrors();
 
-  if (props.mode === 'edit' && props.item) {
+  if (props.mode === "edit" && props.item) {
     Object.assign(form, {
       id_produk: props.item.id_produk ?? 0,
-      nama_produk: props.item.nama_produk ?? '',
+      nama_produk: props.item.nama_produk ?? "",
       merk_dagang: props.item.merk_dagang ?? DEFAULT_MERK_DAGANG,
-      deskripsi: props.item.deskripsi ?? '',
-      id_ukuran: props.item.id_ukuran ?? '',
-      id_jenis: props.item.id_jenis ?? '',
+      deskripsi: props.item.deskripsi ?? "",
+      id_ukuran: props.item.id_ukuran ?? "",
+      id_jenis: props.item.id_jenis ?? "",
       is_active: props.item.is_active,
-      created_by: props.item.created_by ?? '',
-      lastupdate_by: props.item.lastupdate_by ?? '',
-    })
-    return
+      created_by: props.item.created_by ?? "",
+      lastupdate_by: props.item.lastupdate_by ?? "",
+    });
+    return;
   }
 
   Object.assign(form, {
     id_produk: 0,
-    nama_produk: '',
+    nama_produk: "",
     merk_dagang: DEFAULT_MERK_DAGANG,
-    deskripsi: '',
-    id_ukuran: '',
-    id_jenis: '',
+    deskripsi: "",
+    id_ukuran: "",
+    id_jenis: "",
     is_active: true,
     created_by: currentUserName.value,
-    lastupdate_by: '',
-  })
+    lastupdate_by: "",
+  });
 }
 
 function resetFormErrors() {
-  formError.value = null
-  v$.value.$reset()
+  formError.value = null;
+  v$.value.$reset();
 }
 
-function getFieldError(field: 'nama_produk') {
-  return v$.value[field].$errors[0]?.$message?.toString() ?? ''
+function getFieldError(field: "nama_produk") {
+  return v$.value[field].$errors[0]?.$message?.toString() ?? "";
 }
 
 function getFormPayload() {
@@ -175,57 +158,68 @@ function getFormPayload() {
     id_ukuran: form.id_ukuran || null,
     id_jenis: form.id_jenis || null,
     is_active: form.is_active,
-    ...(props.mode === 'create'
+    ...(props.mode === "create"
       ? { created_by: form.created_by || currentUserName.value }
       : { lastupdate_by: currentUserName.value }),
-  }
+  };
 }
 
 async function submitForm() {
-  const isValid = await v$.value.$validate()
+  const isValid = await v$.value.$validate();
 
   if (!isValid) {
-    error('Gagal', 'Periksa kembali data yang wajib diisi')
-    return
+    error("Gagal", "Periksa kembali data yang wajib diisi");
+    return;
   }
 
-  loading.value = true
+  loading.value = true;
 
   try {
     const response =
-      props.mode === 'create'
+      props.mode === "create"
         ? await produkApi.store(getFormPayload())
-        : await produkApi.update(form.id_produk, getFormPayload())
+        : await produkApi.update(form.id_produk, getFormPayload());
 
-    success(
-      'Berhasil',
-      props.mode === 'create'
-        ? 'Produk berhasil ditambahkan'
-        : 'Produk berhasil diperbarui',
-    )
+    success("Berhasil", props.mode === "create" ? "Produk berhasil ditambahkan" : "Produk berhasil diperbarui");
 
-    emit('success', response.data, props.mode)
+    emit("success", response.data, props.mode);
   } catch (e: any) {
-    const message = e.response?.data?.message ?? 'Terjadi kesalahan'
-    formError.value = message
-    error('Gagal', message)
+    const message = e.response?.data?.message ?? "Terjadi kesalahan";
+    formError.value = message;
+    error("Gagal", message);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 </script>
 
 <template>
-  <FormModal :open="open" :title="modalTitle" :description="modalDescription" :loading="loading" :error="formError"
-    :submit-text="submitText" :submit-icon="submitIcon" @close="$emit('close')" @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="modalTitle"
+    :description="modalDescription"
+    :loading="loading"
+    :error="formError"
+    :submit-text="submitText"
+    :submit-icon="submitIcon"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="space-y-3">
       <div>
-        <FormLabel htmlFor="edit-nama">Nama Produk
+        <FormLabel htmlFor="edit-nama"
+          >Nama Produk
           <RequiredAsterisk />
         </FormLabel>
-        <FormInput id="edit-nama" v-model="form.nama_produk" placeholder="Nama Produk"
-          :class="v$.nama_produk.$error ? 'border-rose-500' : ''" />
-        <small v-if="v$.nama_produk.$error" class="text-caption !text-rose-600">{{ getFieldError('nama_produk') }}</small>
+        <FormInput
+          id="edit-nama"
+          v-model="form.nama_produk"
+          placeholder="Nama Produk"
+          :class="v$.nama_produk.$error ? 'border-danger-border' : ''"
+        />
+        <small v-if="v$.nama_produk.$error" class="text-caption !text-danger-text">{{
+          getFieldError("nama_produk")
+        }}</small>
       </div>
 
       <div>
@@ -244,7 +238,7 @@ async function submitForm() {
           <FormSelect id="edit-ukuran" v-model="form.id_ukuran">
             <option value="">-- Pilih Ukuran --</option>
             <option v-for="u in ukurans" :key="u.id_ukuran" :value="u.id_ukuran">
-              {{ u.nama_ukuran }} ({{ u.satuan?.nama_satuan || '-' }})
+              {{ u.nama_ukuran }} ({{ u.satuan?.nama_satuan || "-" }})
             </option>
           </FormSelect>
         </div>
@@ -267,7 +261,7 @@ async function submitForm() {
             <FormSwitch.Input id="edit-status" v-model="form.is_active" type="checkbox" />
           </FormSwitch>
           <span class="text-body">
-            {{ form.is_active ? 'Active' : 'Inactive' }}
+            {{ form.is_active ? "Active" : "Inactive" }}
           </span>
         </div>
       </div>

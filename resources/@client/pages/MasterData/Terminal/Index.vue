@@ -11,7 +11,7 @@
       </PageHeader>
 
       <DataTable v-model:search="searchQuery" v-model:per-page="perPage" :loading="loading"
-        :empty="terminals.length === 0" :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
+        :empty="terminals.length === 0" numbered :colspan="8" :show-footer="true" :show-toolbar="true" :total="totalRecords"
         :current-page="currentPage" :total-pages="totalPages" :active-filter-count="activeFilterCount"
         search-placeholder="Cari nama atau inisial" loading-text="Memuat data terminal..."
         :empty-description="emptyDescription" @page-change="goToPage">
@@ -27,7 +27,7 @@
               </FormSelect>
             </div>
 
-            <div class="pt-3 border-slate-100 border-t">
+            <div class="pt-3 border-line border-t">
               <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
                 @click="resetFilters">
                 Reset filter
@@ -37,7 +37,6 @@
         </template>
 
         <template #head>
-          <Table.Th class="w-12">No</Table.Th>
           <Table.Th>Nama Terminal</Table.Th>
           <Table.Th>Cabang</Table.Th>
           <Table.Th>Kategori</Table.Th>
@@ -48,10 +47,8 @@
         </template>
 
         <template #body>
-          <Table.Tr v-for="(item, idx) in terminals" :key="item.id_terminal" class="hover:bg-slate-50 transition">
-            <Table.Td class="text-center">
-              {{ (currentPage - 1) * perPage + idx + 1 }}.
-            </Table.Td>
+          <Table.Tr v-for="(item, idx) in terminals" :key="item.id_terminal" class="hover:bg-subtle transition">
+            <DataTableNumberCell :index="idx" />
             <Table.Td>
               <span class="text-body-strong">{{ item.nama_terminal }}</span>
               <p v-if="item.alamat" class="text-body">{{ item.alamat }}</p>
@@ -62,18 +59,18 @@
             <Table.Td>{{ item.lokasi || '-' }}</Table.Td>
             <Table.Td>{{ item.telp_terminal || '-' }}</Table.Td>
             <Table.Td class="text-center">
-              <div class="inline-flex justify-center items-center gap-2">
-                <Button v-if="item.can_update" variant="soft-warning" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  title="Edit" @click.prevent="openEdit(item)">
-                  <Lucide icon="Edit" class="w-4 h-4" />
-                </Button>
-                <Button v-if="item.can_delete" variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8"
-                  title="Hapus" @click="confirmDelete(item)">
-                  <Lucide icon="Trash2" class="w-4 h-4" />
-                </Button>
-              </div>
+              <RowActions :primary="editPrimary(item)" :actions="deleteActions(item)" />
             </Table.Td>
           </Table.Tr>
+        </template>
+
+        <template #cards>
+          <DataCard v-for="item in terminals" :key="item.id_terminal" :title="item.nama_terminal"
+            :subtitle="item.cabang?.nama_cabang || '-'" :fields="terminalFields(item)">
+            <template #actions>
+              <RowActions :primary="editPrimary(item)" :actions="deleteActions(item)" />
+            </template>
+          </DataCard>
         </template>
       </DataTable>
 
@@ -96,7 +93,10 @@ import Button from '@/components/Base/Button'
 import { FormSelect } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
 import Table from '@/components/Base/Table'
+import DataCard, { type DataCardField } from '@/components/SystemDesign/Data/DataCard.vue'
 import DataTable from '@/components/SystemDesign/Data/DataTable.vue'
+import DataTableNumberCell from '@/components/SystemDesign/Data/DataTableNumberCell.vue'
+import RowActions, { type RowAction, type RowPrimaryAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import DeleteRecordDialog from '@/components/SystemDesign/Dialog/DeleteRecordDialog.vue'
 import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
@@ -240,5 +240,25 @@ async function submitDelete(): Promise<void> {
   } finally {
     deleteDialog.isLoading.value = false
   }
+}
+
+function editPrimary(row: Terminal): RowPrimaryAction | undefined {
+  if (!row.can_update) return undefined
+
+  return { label: 'Edit', icon: 'Edit', onClick: () => openEdit(row) }
+}
+
+function deleteActions(row: Terminal): RowAction[] {
+  return [{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, visible: row.can_delete, onClick: () => confirmDelete(row) }]
+}
+
+function terminalFields(row: Terminal): DataCardField[] {
+  return [
+    { label: 'Kategori', value: row.kategori_terminal || '-' },
+    { label: 'Inisial', value: row.inisial || '-' },
+    { label: 'Lokasi', value: row.lokasi || '-' },
+    { label: 'Telepon', value: row.telp_terminal || '-' },
+    { label: 'Alamat', value: row.alamat || '-', wide: true },
+  ]
 }
 </script>

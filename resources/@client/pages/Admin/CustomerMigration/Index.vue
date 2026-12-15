@@ -25,18 +25,15 @@ interface CustomerRow {
 const { success, error: notifyError } = useNotification()
 const userApi = createResourceApi('/users')
 
-/* State: user pickers */
 const users = ref<UserOption[]>([])
 const loadingUsers = ref(false)
 const selectedFromUserId = ref('')
 const selectedToUserId = ref('')
 
-/* State: customer table */
 const customersOfFromUser = ref<CustomerRow[]>([])
 const loadingCustomers = ref(false)
 const selectedCustomerIds = ref<Set<number>>(new Set())
 
-/* State: migrate modal */
 const showMigrateModal = ref(false)
 const migrating = ref(false)
 
@@ -46,7 +43,6 @@ const fromUser = computed(() =>
 const toUser = computed(() =>
   users.value.find(u => u.id === Number(selectedToUserId.value)) ?? null,
 )
-// Marketing/pemilik baru tidak boleh sama dengan marketing/pemilik lama yang sedang dipilih.
 const toUserOptions = computed(() =>
   users.value.filter(u => u.id !== Number(selectedFromUserId.value)),
 )
@@ -59,8 +55,6 @@ const allSelected = computed(() =>
 
 onMounted(fetchUsers)
 
-// Watcher terpisah dari watcher lain di halaman ini -- ganti "dari" user selalu
-// mereset pilihan customer & tabel, supaya tidak ada baris tersisa dari owner sebelumnya.
 watch(selectedFromUserId, () => {
   selectedCustomerIds.value.clear()
   customersOfFromUser.value = []
@@ -176,7 +170,7 @@ async function confirmMigrate() {
             <option value="">-- Pilih marketing/pemilik --</option>
             <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
           </TomSelect>
-          <small v-if="loadingUsers" class="text-caption mt-1 block text-slate-400">Memuat daftar user...</small>
+          <small v-if="loadingUsers" class="text-caption mt-1 block">Memuat daftar user...</small>
         </div>
       </CardSection>
 
@@ -195,12 +189,12 @@ async function confirmMigrate() {
           </Button>
         </template>
 
-        <div class="overflow-x-auto border-t border-slate-200">
-          <table class="min-w-full divide-y divide-slate-200">
-            <thead class="bg-slate-50">
+        <div class="relative overflow-x-auto border-t border-line">
+          <table class="min-w-full divide-y divide-line">
+            <thead class="bg-subtle">
               <tr>
                 <th class="w-12 px-4 py-3 text-center">
-                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-slate-300"
+                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-input"
                     :checked="allSelected" :disabled="customersOfFromUser.length === 0"
                     @change="toggleSelectAll(($event.target as HTMLInputElement).checked)" />
                 </th>
@@ -208,7 +202,7 @@ async function confirmMigrate() {
               </tr>
             </thead>
 
-            <tbody class="divide-y divide-slate-200 bg-white">
+            <tbody class="divide-y divide-line bg-surface">
               <tr v-if="loadingCustomers">
                 <td colspan="2" class="px-4 py-8 text-center text-body">
                   Memuat customer...
@@ -221,13 +215,13 @@ async function confirmMigrate() {
                 </td>
               </tr>
 
-              <tr v-for="c in customersOfFromUser" :key="c.id_customer" class="transition hover:bg-slate-50">
+              <tr v-for="c in customersOfFromUser" :key="c.id_customer" class="transition hover:bg-subtle">
                 <td class="px-4 py-3 text-center">
-                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-slate-300"
+                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-input"
                     :checked="isChecked(c.id_customer)"
                     @change="toggleCustomer(c.id_customer, ($event.target as HTMLInputElement).checked)" />
                 </td>
-                <td class="px-4 py-3 text-body">{{ c.company_name }}</td>
+                <td class="break-words px-4 py-3 text-body">{{ c.company_name }}</td>
               </tr>
             </tbody>
           </table>
@@ -253,7 +247,7 @@ async function confirmMigrate() {
             </TomSelect>
           </div>
 
-          <div class="mt-4 rounded-md bg-slate-50 p-3 text-body">
+          <div class="mt-4 rounded-md bg-subtle p-3 text-body">
             <span class="num-sm font-semibold">{{ selectedCount }}</span>
             customer akan dipindahkan dari
             <span class="font-semibold">{{ fromUser?.name ?? '-' }}</span>
@@ -262,7 +256,7 @@ async function confirmMigrate() {
           </div>
         </div>
 
-        <div class="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+        <div class="flex flex-wrap justify-end gap-3 border-t border-line px-6 py-4">
           <Button variant="outline-secondary" :disabled="migrating" @click="closeMigrateModal">Batal</Button>
           <Button variant="primary" class="inline-flex items-center gap-2" :disabled="!selectedToUserId || migrating"
             @click="confirmMigrate">
