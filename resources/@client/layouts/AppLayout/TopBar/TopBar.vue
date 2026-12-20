@@ -1,6 +1,6 @@
 <template>
   <div v-if="isPhone" data-phone-topbar
-    class="relative z-[51] flex h-14 items-center gap-1 border-b border-line bg-transparent px-3 dark:bg-darkmode-700 md:hidden">
+    class="relative z-[51] flex h-14 items-center gap-1 border-b border-line bg-transparent px-3 md:hidden">
     <button v-if="showBack" type="button"
       class="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-muted"
       aria-label="Kembali" @click="goBack">
@@ -23,7 +23,7 @@
   </div>
 
   <div v-else
-    class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-slate-200/70 bg-transparent dark:bg-darkmode-700 md:px-6">
+    class="relative z-[51] hidden md:flex h-[73px] items-center border-b border-line bg-transparent md:px-6">
     <Breadcrumb class="hidden mr-auto -intro-x sm:flex">
       <Breadcrumb.Link v-for="(item, index) in breadcrumbs" :key="`${item.title}-${index}`" :to="item.to"
         :active="item.active" :disabled="item.disabled">
@@ -42,7 +42,7 @@
       </button>
 
       <!-- Divider Vertikal -->
-      <div class="hidden h-8 w-px bg-slate-200 dark:bg-darkmode-400 sm:block" />
+      <div class="hidden h-8 w-px bg-line sm:block" />
 
       <AccountMenu />
     </div>

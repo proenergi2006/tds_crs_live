@@ -23,11 +23,11 @@ const attrs = useAttrs();
 
 const computedClass = computed(() =>
   twMerge([
-    "w-[38px] h-[24px] p-px rounded-full relative",
-    "before:w-[20px] before:h-[20px] before:shadow-xs before:bg-surface before:transition-[margin-left] before:duration-200 before:ease-in-out before:absolute before:inset-y-0 before:my-auto before:rounded-full",
+    "w-[38px] h-[24px] p-px rounded-full relative transition-colors duration-motion-fast ease-motion-out motion-reduce:transition-none",
+    "before:w-[20px] before:h-[20px] before:shadow-xs before:bg-surface before:transition-[transform,background-color] before:duration-motion-normal before:ease-motion-out motion-reduce:before:transition-none before:absolute before:inset-y-0 before:my-auto before:rounded-full",
 
     "checked:bg-primary checked:border-primary checked:bg-none",
-    "before:checked:ml-[14px] before:checked:bg-ink-on-solid",
+    "before:checked:translate-x-[14px] before:checked:bg-ink-on-solid",
 
     typeof attrs.class === "string" && attrs.class,
   ]),

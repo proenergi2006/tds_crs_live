@@ -17,7 +17,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="flex flex-col shadow-sm rounded-2xl h-full" :class="title ? 'bg-white' : 'bg-slate-50 box'">
+  <div class="flex flex-col shadow-sm rounded-2xl h-full" :class="title ? 'bg-surface' : 'bg-subtle box'">
     <template v-if="title">
       <div class="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
@@ -44,7 +44,7 @@ defineProps<{
     </template>
 
     <template v-else>
-      <div class="flex justify-between items-start gap-3 bg-white shadow-sm p-5 border-b rounded-2xl">
+      <div class="flex justify-between items-start gap-3 bg-surface shadow-sm p-5 border-b rounded-2xl">
         <div>
           <div class="text-overline">{{ label }}</div>
           <div class="mt-1 num-lg">{{ value }}</div>
@@ -57,7 +57,7 @@ defineProps<{
       <!-- default-nya link tunggal, tapi bisa dioverride konsumen (mis. daftar quick-links) -->
       <slot name="action">
         <RouterLink v-if="linkTo" :to="linkTo"
-          class="flex justify-end items-center gap-1 px-5 py-3 font-semibold text-primary text-xs hover:underline">
+          class="flex justify-end items-center gap-1 px-5 py-3 font-semibold text-primary-text text-xs hover:underline">
           {{ linkLabel ?? 'Lihat detail' }}
           <Lucide icon="ArrowRight" class="w-3 h-3" />
         </RouterLink>

@@ -48,32 +48,24 @@
 
             <div>
               <div class="px-3 pb-2 text-overline">Supplier</div>
-              <TomSelect
-                :model-value="String(filters.supplierId.value)"
-                :options="{ placeholder: 'Cari supplier...', dropdownParent: 'body' }"
-                class="w-full !box"
+              <Combobox
+                :model-value="filters.supplierId.value"
+                :options="supplierOptions"
+                placeholder="Semua supplier"
+                clearable
                 @update:model-value="setIdFilter(filters.supplierId, $event)"
-              >
-                <option value="">Semua</option>
-                <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
-                  {{ supplier.name }}
-                </option>
-              </TomSelect>
+              />
             </div>
 
             <div>
               <div class="px-3 pb-2 text-overline">Terminal</div>
-              <TomSelect
-                :model-value="String(filters.terminalId.value)"
-                :options="{ placeholder: 'Cari terminal...', dropdownParent: 'body' }"
-                class="w-full !box"
+              <Combobox
+                :model-value="filters.terminalId.value"
+                :options="terminalOptions"
+                placeholder="Semua terminal"
+                clearable
                 @update:model-value="setIdFilter(filters.terminalId, $event)"
-              >
-                <option value="">Semua</option>
-                <option v-for="terminal in terminals" :key="terminal.id_terminal" :value="terminal.id_terminal">
-                  {{ terminal.nama_terminal }}
-                </option>
-              </TomSelect>
+              />
             </div>
 
             <div>
@@ -223,13 +215,13 @@ import Button from "@/components/Base/Button";
 import { FormSelect } from "@/components/Base/Form";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
-import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
+import Combobox, { type SelectOption, type SelectOptionValue } from "@/components/SystemDesign/Form/Combobox.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
 import SummaryStrip, { type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
@@ -267,6 +259,12 @@ const poSupplierApi = createResourceApi("/po-suppliers");
 const poSuppliers = ref<PoSupplierIndexRow[]>([]);
 const suppliers = ref<SupplierListOption[]>([]);
 const terminals = ref<TerminalListOption[]>([]);
+const supplierOptions = computed<SelectOption[]>(() =>
+  suppliers.value.map((supplier) => ({ value: supplier.id, label: supplier.name })),
+);
+const terminalOptions = computed<SelectOption[]>(() =>
+  terminals.value.map((terminal) => ({ value: terminal.id_terminal, label: terminal.nama_terminal })),
+);
 const searchQuery = ref("");
 const perPage = ref(10);
 const currentPage = ref(1);
@@ -421,7 +419,7 @@ function resetFilters(): void {
   filters.realization.value = "";
 }
 
-function setIdFilter(target: Ref<number | "">, value: string | string[]): void {
+function setIdFilter(target: Ref<number | "">, value: SelectOptionValue | SelectOptionValue[] | null): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   target.value = Number.isInteger(id) && id > 0 ? id : "";
 }

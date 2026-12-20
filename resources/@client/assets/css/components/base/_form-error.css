@@ -1,16 +1,11 @@
 @layer components {
-  /*
-   | Error state seragam untuk semua field input (input, select, textarea,
-   | dan TomSelect). Pakai token semantik `danger` agar mengikuti tema aktif.
-   | Pemakaian: tambahkan class `input-error` pada elemen field saat invalid,
-   | dan `input-error-text` pada teks pesan error di bawahnya.
-   */
   .input-error {
     border-color: rgb(var(--color-danger)) !important;
     box-shadow: 0 0 0 1px rgb(var(--color-danger)) !important;
   }
 
-  .input-error:focus {
+  .input-error:focus,
+  .input-error:focus-within {
     box-shadow: 0 0 0 4px rgb(var(--color-danger) / 0.2) !important;
   }
 
@@ -20,10 +15,40 @@
     box-shadow: 0 0 0 1px rgb(var(--color-danger)) !important;
   }
 
+  .quill-editor.input-error .ql-toolbar.ql-snow,
+  .quill-editor.input-error .ql-container.ql-snow {
+    border-color: rgb(var(--color-danger)) !important;
+  }
+
   .input-error-text {
     margin-top: theme("spacing.1");
     font-size: theme("fontSize.xs");
     line-height: 1rem;
-    color: rgb(var(--color-danger));
+    color: rgb(var(--c-danger-text));
+  }
+}
+
+.field-error-enter-active {
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.field-error-leave-active {
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-in),
+    transform var(--motion-duration-fast) var(--motion-ease-in);
+}
+
+.field-error-enter-from,
+.field-error-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-error-enter-active,
+  .field-error-leave-active {
+    transition: none;
   }
 }

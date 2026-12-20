@@ -1,3 +1,4 @@
+import type { Icon } from '@/components/Base/Lucide/Lucide.vue'
 import { formatCurrency } from '@/utils/format'
 import type {
   QuotationApprovalAttempt,
@@ -18,21 +19,56 @@ export const BELOW_CEO_LIMIT_LABEL = 'Di bawah batas CEO'
 
 const STICKY_SIDEBAR_MAX_STEPS = 5
 
+const QUOTATION_STATUS_LABELS: Record<QuotationDisplayStatus, string> = {
+  draft: 'Draft',
+  waiting_verification: 'Ditinjau',
+  approved: 'Disetujui',
+  rejected: 'Ditolak',
+}
+
+const QUOTATION_PERIOD_STATUS_LABELS: Record<QuotationPeriodStatus, string> = {
+  active: 'Aktif',
+  expired: 'Kedaluwarsa',
+}
+
+export function quotationStatusLabel(status: string | null | undefined): string {
+  return QUOTATION_STATUS_LABELS[status as QuotationDisplayStatus] ?? '-'
+}
+
+export function quotationPeriodStatusLabel(status: string | null | undefined): string {
+  return QUOTATION_PERIOD_STATUS_LABELS[status as QuotationPeriodStatus] ?? '-'
+}
+
 export const QUOTATION_DISPLAY_STATUS_FILTER_OPTIONS: { value: QuotationDisplayStatus | ''; label: string }[] = [
   { value: '', label: 'Semua' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'waiting_verification', label: 'In Review' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'rejected', label: 'Rejected' },
+  ...(Object.keys(QUOTATION_STATUS_LABELS) as QuotationDisplayStatus[]).map((value) => ({
+    value,
+    label: QUOTATION_STATUS_LABELS[value],
+  })),
 ]
 
 export const QUOTATION_PERIOD_STATUS_FILTER_OPTIONS: { value: QuotationPeriodStatus | ''; label: string }[] = [
   { value: '', label: 'Semua' },
-  { value: 'active', label: 'Aktif' },
-  { value: 'expired', label: 'Expired' },
+  ...(Object.keys(QUOTATION_PERIOD_STATUS_LABELS) as QuotationPeriodStatus[]).map((value) => ({
+    value,
+    label: QUOTATION_PERIOD_STATUS_LABELS[value],
+  })),
 ]
 
-export const QUOTATION_PERIOD_EXPIRED_LABEL = 'Expired'
+const QUOTATION_STATUS_MARKERS: Record<QuotationDisplayStatus, { icon?: Icon; dot?: boolean }> = {
+  draft: { dot: true },
+  waiting_verification: { icon: 'Clock' },
+  approved: { icon: 'CheckCircle2' },
+  rejected: { icon: 'XCircle' },
+}
+
+export function quotationStatusMarker(status: string | null | undefined): { icon?: Icon; dot?: boolean } {
+  return QUOTATION_STATUS_MARKERS[status as QuotationDisplayStatus] ?? {}
+}
+
+export const QUOTATION_PERIOD_EXPIRED_LABEL = QUOTATION_PERIOD_STATUS_LABELS.expired
+
+export const QUOTATION_PERIOD_EXPIRED_ICON = 'CalendarX'
 
 export const QUOTATION_PERIOD_EXPIRED_BADGE_VARIANT = 'soft-secondary' satisfies QuotationBadgeVariant
 
@@ -49,16 +85,16 @@ export function priceTierLabel(tier: string | null | undefined): string {
   }
 }
 
-export function priceTierBadgeClass(tier: string | null | undefined): string {
+export function priceTierBadgeVariant(tier: string | null | undefined): QuotationBadgeVariant {
   switch (tier) {
     case 'tier_1':
-      return 'bg-emerald-100 text-emerald-700'
+      return 'soft-success'
     case 'tier_2':
-      return 'bg-blue-100 text-blue-700'
+      return 'soft-info'
     case 'tier_3':
-      return 'bg-amber-100 text-amber-700'
+      return 'soft-warning'
     default:
-      return 'bg-slate-100 text-slate-500'
+      return 'soft-secondary'
   }
 }
 
@@ -146,7 +182,13 @@ export function isQuotationSidebarSticky(attempts: QuotationApprovalAttempt[] | 
   return stepCount <= STICKY_SIDEBAR_MAX_STEPS
 }
 
-export type QuotationBadgeVariant = 'soft-secondary' | 'soft-warning' | 'soft-success' | 'soft-danger' | 'soft-dark'
+export type QuotationBadgeVariant =
+  | 'soft-secondary'
+  | 'soft-info'
+  | 'soft-warning'
+  | 'soft-success'
+  | 'soft-danger'
+  | 'soft-dark'
 
 export function quotationDisplayStatusBadgeVariant(status: string | null | undefined): QuotationBadgeVariant {
   switch (status) {

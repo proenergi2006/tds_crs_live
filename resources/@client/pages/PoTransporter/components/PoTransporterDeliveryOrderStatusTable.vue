@@ -1,20 +1,104 @@
 <template>
-  <CardSection title="Delivery Order" flush>
-    <template #meta>
-      <span class="text-caption">{{ summary }}</span>
-    </template>
+  <div class="space-y-4">
+    <CardSection title="Delivery Order" flush>
+      <template #meta>
+        <span class="text-caption">{{ summary }}</span>
+      </template>
 
-    <template #action>
-      <DataTableTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
-    </template>
+      <template #action>
+        <DataTableTabs :model-value="activeTab" :tabs="tabs" class="!my-0 !max-w-[55vw] sm:!max-w-none" @update:model-value="changeTab" />
+      </template>
 
-    <div v-if="editable && checkedIds.length > 0" class="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-2.5 border-line border-b">
-      <span class="text-body-strong">{{ checkedIds.length }} DO dipilih</span>
-      <button type="button" class="ml-auto px-2 text-body !text-ink-secondary hover:!text-ink" @click="selectedIds = []">Batal pilih</button>
-      <Button type="button" variant="primary" class="!h-8 !px-3" @click="emit('bulk-schedule', checkedIds)">Atur jadwal</Button>
-    </div>
+      <div v-if="editable && checkedIds.length > 0" class="hidden lg:flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-2.5 border-line border-b">
+        <span class="text-body-strong">{{ checkedIds.length }} DO dipilih</span>
+        <button type="button" class="ml-auto px-2 text-body !text-ink-secondary hover:!text-ink" @click="selectedIds = []">Batal pilih</button>
+        <Button type="button" variant="primary" class="!h-8 !px-3" @click="emit('bulk-schedule', checkedIds)">Atur jadwal</Button>
+      </div>
 
-    <SimpleTable min-width="36rem" class="!border-0 !rounded-none">
+      <div class="lg:hidden">
+        <div v-if="visibleRows.length === 0" class="border-t border-line px-4 py-6 text-center text-body text-ink-tertiary">
+          {{ EMPTY_TEXT[activeTab] }}
+        </div>
+
+        <div v-else class="divide-y divide-line border-t border-line">
+          <div
+            v-for="row in visibleRows"
+            :key="`mobile:${row.deliveryOrder.id}`"
+            class="flex flex-col gap-2.5 px-4 py-3.5"
+            :class="checkedIds.includes(row.deliveryOrder.id) ? 'bg-primary-subtle/35' : 'bg-surface'"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="num-sm font-mono font-semibold">{{ row.deliveryOrder.number }}</div>
+                <div class="mt-0.5 flex items-center gap-1.5 text-caption">
+                  <span class="h-[7px] w-[7px] rounded-full" :class="statusDot(row.deliveryOrder).dot"></span>
+                  <span>#{{ row.deliveryOrder.trip_no }} · {{ statusDot(row.deliveryOrder).label }}</span>
+                </div>
+              </div>
+              <span class="num-sm shrink-0 font-semibold whitespace-nowrap">{{ formatVolume(row.deliveryOrder.planned_volume) }}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 border-t border-line pt-2.5">
+              <div>
+                <div class="text-caption">Muat</div>
+                <div
+                  v-if="row.deliveryOrder.estimated_loading_at"
+                  class="num-sm"
+                  :title="formatDateTime(row.deliveryOrder.estimated_loading_at)"
+                >
+                  {{ formatScheduleMoment(row.deliveryOrder.estimated_loading_at) }}
+                </div>
+                <div v-else class="text-body !text-ink-tertiary">Belum diatur</div>
+              </div>
+              <div>
+                <div class="text-caption">Bongkar</div>
+                <div
+                  v-if="row.deliveryOrder.estimated_arrival_at"
+                  class="num-sm"
+                  :title="formatDateTime(row.deliveryOrder.estimated_arrival_at)"
+                >
+                  {{ formatScheduleMoment(row.deliveryOrder.estimated_arrival_at) }}
+                </div>
+                <div v-else class="text-body !text-ink-tertiary">Belum diatur</div>
+              </div>
+            </div>
+
+            <template v-if="editable">
+              <LogisticsSelectionRow
+                v-if="isScheduleEditable(row.deliveryOrder)"
+                :selected="checkedIds.includes(row.deliveryOrder.id)"
+                label="Pilih untuk atur jadwal"
+                selected-label="Dipilih untuk atur jadwal"
+                :caption="row.deliveryOrder.number"
+                :aria-label="`Pilih Delivery Order ${row.deliveryOrder.number}`"
+                @toggle="toggle(row.deliveryOrder.id)"
+              />
+              <div v-else-if="isDeparted(row.deliveryOrder)" class="inline-flex items-center gap-1.5 text-caption !text-ink-secondary">
+                <Lucide icon="Truck" class="h-4 w-4" />
+                <span>Berangkat</span>
+              </div>
+              <div v-else class="text-caption !text-ink-tertiary">{{ lockedTitle(row.deliveryOrder) }}</div>
+
+              <Button
+                v-if="isScheduleEditable(row.deliveryOrder)"
+                type="button"
+                variant="outline-secondary"
+                class="w-full min-h-11 justify-center"
+                @click="emit('edit-delivery-order', row)"
+              >
+                {{ hasAnyEstimate(row.deliveryOrder) ? "Ubah" : "Atur jadwal" }}
+              </Button>
+            </template>
+          </div>
+        </div>
+
+        <div v-if="visibleRows.length > 0" class="flex items-center justify-between border-t border-line bg-subtle px-4 py-3">
+          <span class="text-body-strong">Total</span>
+          <span class="num-sm !font-semibold">{{ formatVolume(visibleVolume) }}</span>
+        </div>
+      </div>
+
+      <SimpleTable min-width="36rem" class="hidden lg:block !border-0 !rounded-none">
       <template #head>
         <tr class="text-left">
           <th v-if="editable" class="w-10">
@@ -79,8 +163,24 @@
           <td :colspan="editable ? 3 : 2"></td>
         </tr>
       </template>
-    </SimpleTable>
-  </CardSection>
+      </SimpleTable>
+    </CardSection>
+
+    <LogisticsStickyActionBar v-if="isCompactViewport && editable && checkedIds.length > 0" aria-label="Atur jadwal Delivery Order">
+      <template #summary>
+        <span class="text-body-strong whitespace-nowrap" aria-live="polite">{{ checkedIds.length }} DO dipilih</span>
+      </template>
+
+      <template #actions>
+        <Button type="button" variant="outline-secondary" class="min-h-11 px-4" @click="selectedIds = []">
+          Batal
+        </Button>
+        <Button type="button" variant="primary" class="min-h-11 px-4" @click="emit('bulk-schedule', checkedIds)">
+          Atur jadwal
+        </Button>
+      </template>
+    </LogisticsStickyActionBar>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -88,9 +188,12 @@ import { computed } from "vue";
 
 import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
+import LogisticsSelectionRow from "@/components/Logistics/LogisticsSelectionRow.vue";
+import LogisticsStickyActionBar from "@/components/Logistics/LogisticsStickyActionBar.vue";
 import DataTableTabs from "@/components/SystemDesign/Data/DataTableTabs.vue";
 import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import { useViewport } from "@/composables/useViewport";
 import { deliveryProductLabel } from "@/utils/delivery-product";
 import { formatDateTime, formatVolume } from "@/utils/format";
 import type {
@@ -120,6 +223,9 @@ const emit = defineEmits<{
   (e: "edit-delivery-order", payload: PoTransporterDeliveryOrderRow): void;
   (e: "bulk-schedule", deliveryOrderIds: number[]): void;
 }>();
+
+const { isPhone, isTabletPortrait } = useViewport();
+const isCompactViewport = computed(() => isPhone.value || isTabletPortrait.value);
 
 const CHECKBOX_CLASS =
   "h-4 w-4 cursor-pointer rounded border-line-input text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60";

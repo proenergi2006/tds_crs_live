@@ -3,9 +3,10 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, minValue, required } from "@vuelidate/validators";
 
+import { FormInput, FormLabel, FormSwitch } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
-import { FormInput, FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 
@@ -22,21 +23,9 @@ const truckApi = createResourceApi("/trucks");
 const transporterApi = createResourceApi("/transporters");
 const { success, error } = useNotification();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: Truck | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: Truck | null }>(), { item: null });
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: Truck, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: Truck, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
@@ -62,15 +51,9 @@ const serverErrors = reactive({
 });
 
 const rules = {
-  transporter_id: {
-    required: helpers.withMessage("Transporter wajib dipilih", required),
-  },
-  license_plate: {
-    required: helpers.withMessage("Plat Nomor wajib diisi", required),
-  },
-  type: {
-    required: helpers.withMessage("Jenis Truck wajib diisi", required),
-  },
+  transporter_id: { required: helpers.withMessage("Transporter wajib dipilih", required) },
+  license_plate: { required: helpers.withMessage("Plat Nomor wajib diisi", required) },
+  type: { required: helpers.withMessage("Jenis Truk wajib diisi", required) },
   max_capacity: {
     required: helpers.withMessage("Kapasitas maksimal wajib diisi", required),
     minValue: helpers.withMessage("Kapasitas maksimal wajib diisi", minValue(1)),
@@ -82,6 +65,10 @@ const v$ = useVuelidate(rules, form);
 const cancelText = computed(() => (props.mode === "edit" ? "Selesai" : "Batal"));
 
 const documentParentId = computed(() => (props.mode === "edit" && props.item ? props.item.id : null));
+
+const transporterOptions = computed<SelectOption[]>(() =>
+  transporters.value.map((t) => ({ value: t.id, label: t.company_name })),
+);
 
 watch(
   () => [props.open, props.mode, props.item],
@@ -208,7 +195,7 @@ async function submitForm() {
         ? await truckApi.store(buildFormData())
         : await truckApi.update(props.item!.id, buildPayload());
 
-    success("Berhasil", props.mode === "create" ? "Truck berhasil ditambahkan" : "Truck berhasil diperbarui");
+    success("Berhasil", props.mode === "create" ? "Truk berhasil ditambahkan" : "Truk berhasil diperbarui");
 
     if (props.mode === "create") stagedDocuments.value = [];
 
@@ -222,26 +209,33 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Truck' : 'Edit Truck'" size="xl" :loading="loading"
-    :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" :cancel-text="cancelText" @close="$emit('close')"
-    @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Truk' : 'Ubah Truk'"
+    size="xl"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    :cancel-text="cancelText"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="space-y-4">
-      <div class="p-4 border border-slate-200 rounded-lg">
+      <div class="p-4 border border-line rounded-lg">
         <h3 class="mb-3 text-overline">Identitas</h3>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
           <div>
-            <FormLabel htmlFor="truck-transporter">
-              Transporter
-              <RequiredAsterisk />
-            </FormLabel>
-            <FormSelect id="truck-transporter" v-model="form.transporter_id"
-              :class="getFieldError('transporter_id') ? 'border-rose-500' : ''">
-              <option disabled value="">-- Pilih Transporter --</option>
-              <option v-for="t in transporters" :key="t.id" :value="t.id">{{ t.company_name }}</option>
-            </FormSelect>
-            <small v-if="getFieldError('transporter_id')" class="text-caption !text-rose-600">{{
-              getFieldError("transporter_id") }}</small>
+            <Combobox
+              :model-value="form.transporter_id"
+              :options="transporterOptions"
+              label="Transporter"
+              required
+              placeholder="Pilih transporter"
+              :clearable="false"
+              :error="getFieldError('transporter_id')"
+              @update:model-value="(val) => (form.transporter_id = val == null || val === '' ? '' : Number(val))"
+            />
           </div>
 
           <div>
@@ -249,33 +243,49 @@ async function submitForm() {
               Plat Nomor
               <RequiredAsterisk />
             </FormLabel>
-            <FormInput id="truck-license-plate" v-model="form.license_plate" placeholder="Plat Nomor"
-              :class="getFieldError('license_plate') ? 'border-rose-500' : ''" />
-            <small v-if="getFieldError('license_plate')" class="text-caption !text-rose-600">{{
-              getFieldError("license_plate") }}</small>
+            <FormInput
+              id="truck-license-plate"
+              v-model="form.license_plate"
+              placeholder="Plat Nomor"
+              :class="getFieldError('license_plate') ? 'border-danger-border' : ''"
+            />
+            <small v-if="getFieldError('license_plate')" class="text-caption !text-danger-text">{{
+              getFieldError("license_plate")
+            }}</small>
           </div>
 
           <div>
             <FormLabel htmlFor="truck-type">
-              Jenis Truck
+              Jenis Truk
               <RequiredAsterisk />
             </FormLabel>
-            <FormInput id="truck-type" v-model="form.type" placeholder="Jenis Truck"
-              :class="getFieldError('type') ? 'border-rose-500' : ''" />
-            <small v-if="getFieldError('type')" class="text-caption !text-rose-600">{{ getFieldError("type") }}</small>
+            <FormInput
+              id="truck-type"
+              v-model="form.type"
+              placeholder="Jenis Truk"
+              :class="getFieldError('type') ? 'border-danger-border' : ''"
+            />
+            <small v-if="getFieldError('type')" class="text-caption !text-danger-text">{{
+              getFieldError("type")
+            }}</small>
           </div>
 
           <div>
-            <FormLabel htmlFor="truck-name">Nama Truck</FormLabel>
-            <FormInput id="truck-name" v-model="form.name" placeholder="Nama Truck" />
+            <FormLabel htmlFor="truck-name">Nama Truk</FormLabel>
+            <FormInput id="truck-name" v-model="form.name" placeholder="Nama Truk" />
           </div>
 
           <div>
             <FormLabel htmlFor="truck-max-capacity">Kapasitas Maks (KL)</FormLabel>
-            <FormInput id="truck-max-capacity" v-model="form.max_capacity" placeholder="Kapasitas Maks"
-              :class="getFieldError('max_capacity') ? 'border-rose-500' : ''" />
-            <small v-if="getFieldError('max_capacity')" class="text-caption !text-rose-600">{{
-              getFieldError("max_capacity") }}</small>
+            <FormInput
+              id="truck-max-capacity"
+              v-model="form.max_capacity"
+              placeholder="Kapasitas Maks"
+              :class="getFieldError('max_capacity') ? 'border-danger-border' : ''"
+            />
+            <small v-if="getFieldError('max_capacity')" class="text-caption !text-danger-text">{{
+              getFieldError("max_capacity")
+            }}</small>
           </div>
 
           <div>
@@ -284,14 +294,18 @@ async function submitForm() {
               <FormSwitch>
                 <FormSwitch.Input v-model="form.is_active" type="checkbox" />
               </FormSwitch>
-              <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+              <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
             </div>
           </div>
         </div>
       </div>
 
-      <LogisticDocumentsSection parent-type="trucks" :parent-id="documentParentId"
-        :allowed-types="DOCUMENT_TYPE_OPTIONS" v-model="stagedDocuments" />
+      <LogisticDocumentsSection
+        parent-type="trucks"
+        :parent-id="documentParentId"
+        :allowed-types="DOCUMENT_TYPE_OPTIONS"
+        v-model="stagedDocuments"
+      />
     </div>
   </FormModal>
 </template>

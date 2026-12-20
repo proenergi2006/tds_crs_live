@@ -17,7 +17,7 @@ const { as = "a" } = defineProps<ItemProps>();
 const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
-    "cursor-pointer flex items-center p-2 transition duration-300 ease-in-out rounded-md hover:bg-muted",
+    "cursor-pointer flex items-center p-2 transition-colors duration-motion-fast ease-motion-out rounded-md hover:bg-muted motion-reduce:transition-none",
     typeof attrs.class === "string" && attrs.class,
   ]),
 );

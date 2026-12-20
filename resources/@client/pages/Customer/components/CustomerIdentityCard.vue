@@ -1,27 +1,26 @@
 <template>
-  <section aria-label="Ringkasan customer" class="bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden">
-    <div class="px-5 py-4">
-      <h1 class="min-w-0 text-screen-title !text-slate-800 break-words">
+  <section aria-label="Ringkasan customer" class="bg-surface shadow-sm border border-line rounded-xl overflow-hidden">
+    <div v-if="!hideHeader" class="px-5 py-4">
+      <h2 class="min-w-0 text-section-title !text-ink break-words">
         {{ title }}
-      </h1>
-      <p v-if="subtitle" class="mt-1 text-body-lg !text-slate-500">
-        Part of: {{ subtitle }}
-      </p>
+      </h2>
+      <p v-if="subtitle" class="mt-1 text-body-lg !text-ink-secondary">Bagian dari: {{ subtitle }}</p>
     </div>
 
     <slot name="meta" />
 
     <slot name="notice" />
 
-    <div class="border-slate-200 border-t overflow-x-auto">
+    <div class="overflow-x-auto" :class="!hideHeader || $slots.meta || $slots.notice ? 'border-line border-t' : ''">
       <slot name="tabs" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  title: string
-  subtitle?: string | null
-}>()
+withDefaults(defineProps<{ title?: string; subtitle?: string | null; hideHeader?: boolean }>(), {
+  title: "",
+  subtitle: null,
+  hideHeader: false,
+});
 </script>

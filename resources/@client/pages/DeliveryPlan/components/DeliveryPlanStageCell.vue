@@ -1,14 +1,26 @@
 <template>
   <div role="group" :aria-label="ariaLabel">
-    <div class="flex items-baseline gap-1.5 whitespace-nowrap">
-      <span class="text-body-strong">{{ statusLabel }}</span>
-      <span v-if="isProcurementTurn" class="text-caption text-info-text">· Procurement</span>
-      <span v-if="rejected" class="text-caption !text-danger-text">· Ditolak Procurement</span>
+    <div
+      v-if="!hideStatusLabel || isProcurementTurn || rejected"
+      class="flex flex-wrap items-baseline gap-1.5 whitespace-nowrap"
+    >
+      <span v-if="!hideStatusLabel" class="text-body-strong">{{ statusLabel }}</span>
+      <span v-if="isProcurementTurn" class="text-caption text-info-text"
+        >{{ hideStatusLabel ? "" : "· " }}Procurement</span
+      >
+      <span v-if="rejected" class="text-caption !text-danger-text"
+        >{{ hideStatusLabel && !isProcurementTurn ? "" : "· " }}Ditolak Procurement</span
+      >
     </div>
 
     <div class="gap-[3px] grid grid-cols-4 my-1.5">
-      <span v-for="segment in segments" :key="segment.name" class="rounded-full w-full h-1.5"
-        :style="{ background: segment.background }" :title="segment.title"></span>
+      <span
+        v-for="segment in segments"
+        :key="segment.name"
+        class="rounded-full w-full h-1.5"
+        :style="{ background: segment.background }"
+        :title="segment.title"
+      ></span>
     </div>
 
     <div class="text-ink-tertiary truncate text-caption" :title="caption || undefined">
@@ -26,15 +38,19 @@ import { computed } from "vue";
 import { formatNumber } from "@/utils/format";
 import type { DeliveryPlanIndexTripProgress, DeliveryPlanStatus, DeliveryPlanTurn } from "@/types";
 
-const props = defineProps<{
-  status: DeliveryPlanStatus;
-  statusLabel: string;
-  turn: DeliveryPlanTurn | null;
-  totalVolume: number;
-  progress?: DeliveryPlanIndexTripProgress | null;
-  transportLinkable?: boolean;
-  rejected?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    status: DeliveryPlanStatus;
+    statusLabel: string;
+    turn: DeliveryPlanTurn | null;
+    totalVolume: number;
+    progress?: DeliveryPlanIndexTripProgress | null;
+    transportLinkable?: boolean;
+    rejected?: boolean;
+    hideStatusLabel?: boolean;
+  }>(),
+  { hideStatusLabel: false },
+);
 
 const emit = defineEmits<{ (e: "open-po"): void }>();
 
@@ -45,7 +61,7 @@ interface SegmentState {
   percent: number;
 }
 
-const STAGE_NAMES = ["Split", "Allocation", "Transport", "Ready"];
+const STAGE_NAMES = ["Bagi", "Alokasi", "Angkutan", "Siap"];
 const ACTIVE_INDEX: Partial<Record<DeliveryPlanStatus, number>> = {
   waiting_split: 0,
   waiting_allocation: 1,
@@ -88,11 +104,7 @@ const segments = computed(() =>
     const state = segmentStates.value?.[index];
     const percent = state ? (state.kind === "done" ? 100 : state.percent) : 0;
 
-    return {
-      name,
-      background: segmentBackground(state),
-      title: state ? `${name} · ${percent}%` : name,
-    };
+    return { name, background: segmentBackground(state), title: state ? `${name} · ${percent}%` : name };
   }),
 );
 
@@ -117,7 +129,9 @@ const caption = computed<string>(() => {
     case "waiting_allocation":
       return "Menunggu alokasi stok";
     case "waiting_transport":
-      return draft > 0 ? `PO draf belum terbit · ${draft} Delivery Order` : `${trips - issued - draft} dari ${trips} Delivery Order belum ada PO`;
+      return draft > 0
+        ? `PO draf belum terbit · ${draft} Delivery Order`
+        : `${trips - issued - draft} dari ${trips} Delivery Order belum ada PO`;
     case "ready":
       return `${trips} Delivery Order siap berangkat`;
     default:
@@ -130,7 +144,8 @@ const isTransportLink = computed<boolean>(
 );
 
 const ariaLabel = computed<string>(() => {
-  const turnText = props.turn === "procurement" ? "giliran Procurement" : props.turn === "logistics" ? "giliran Logistik" : "";
+  const turnText =
+    props.turn === "procurement" ? "giliran Procurement" : props.turn === "logistics" ? "giliran Logistik" : "";
 
   const rejectionText = props.rejected ? "ditolak Procurement" : "";
 

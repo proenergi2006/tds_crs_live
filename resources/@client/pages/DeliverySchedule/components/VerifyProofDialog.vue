@@ -13,7 +13,7 @@
     @confirm="submit"
   >
     <div class="flex flex-col gap-4">
-      <div v-if="summaryLines.length > 0" class="flex flex-col gap-1.5 bg-slate-50 p-3 border border-slate-200 rounded-lg">
+      <div v-if="summaryLines.length > 0" class="flex flex-col gap-1.5 bg-subtle p-3 border border-line rounded-lg">
         <span class="text-overline">Dampak stok</span>
         <span v-for="line in summaryLines" :key="line" class="text-body">{{ line }}</span>
       </div>

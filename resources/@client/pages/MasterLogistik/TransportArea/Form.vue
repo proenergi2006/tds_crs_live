@@ -3,9 +3,10 @@ import { onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, required } from "@vuelidate/validators";
 
+import { FormInput, FormLabel, FormSwitch } from "@/components/Base/Form";
+import Combobox from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
-import { FormInput, FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { useRegionCascade } from "@/composables/useRegionCascade";
 import { createResourceApi } from "@/utils/resourceApi";
@@ -17,49 +18,23 @@ const transportAreaApi = createResourceApi("/transport-areas");
 const { success, error } = useNotification();
 const region = useRegionCascade();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: TransportArea | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: TransportArea | null }>(), {
+  item: null,
+});
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: TransportArea, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: TransportArea, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
 
-const form = reactive({
-  name: "",
-  province_id: "",
-  regency_id: "",
-  is_active: true,
-});
+const form = reactive({ name: "", province_id: "", regency_id: "", is_active: true });
 
-const serverErrors = reactive({
-  name: "",
-  province_id: "",
-  regency_id: "",
-  is_active: "",
-});
+const serverErrors = reactive({ name: "", province_id: "", regency_id: "", is_active: "" });
 
 const rules = {
-  name: {
-    required: helpers.withMessage("Nama Area wajib diisi", required),
-  },
-  province_id: {
-    required: helpers.withMessage("Provinsi wajib dipilih", required),
-  },
-  regency_id: {
-    required: helpers.withMessage("Kabupaten/Kota wajib dipilih", required),
-  },
+  name: { required: helpers.withMessage("Nama Area wajib diisi", required) },
+  province_id: { required: helpers.withMessage("Provinsi wajib dipilih", required) },
+  regency_id: { required: helpers.withMessage("Kabupaten/Kota wajib dipilih", required) },
 };
 
 const v$ = useVuelidate(rules, form);
@@ -166,7 +141,7 @@ async function submitForm() {
 
     success(
       "Berhasil",
-      props.mode === "create" ? "Transport Area berhasil ditambahkan" : "Transport Area berhasil diperbarui",
+      props.mode === "create" ? "Area angkut berhasil ditambahkan" : "Area angkut berhasil diperbarui",
     );
     emit("success", data.data, props.mode);
   } catch (e: any) {
@@ -178,46 +153,58 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Transport Area' : 'Edit Transport Area'"
-    :loading="loading" :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" @close="$emit('close')" @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Area Angkut' : 'Ubah Area Angkut'"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
       <div>
         <FormLabel htmlFor="transport-area-name">
           Nama Area
           <RequiredAsterisk />
         </FormLabel>
-        <FormInput id="transport-area-name" v-model="form.name" placeholder="Nama Area"
-          :class="getFieldError('name') ? 'border-rose-500' : ''" />
-        <small v-if="getFieldError('name')" class="text-caption !text-rose-600">{{ getFieldError("name") }}</small>
+        <FormInput
+          id="transport-area-name"
+          v-model="form.name"
+          placeholder="Nama Area"
+          :class="getFieldError('name') ? 'border-danger-border' : ''"
+        />
+        <small v-if="getFieldError('name')" class="text-caption !text-danger-text">{{ getFieldError("name") }}</small>
       </div>
 
       <div>
-        <FormLabel htmlFor="transport-area-province">
-          Provinsi
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="transport-area-province" v-model="form.province_id"
-          :class="getFieldError('province_id') ? 'border-rose-500' : ''">
-          <option value="">-- Pilih Provinsi --</option>
-          <option v-for="p in region.provinces.value" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('province_id')" class="text-caption !text-rose-600">{{ getFieldError("province_id")
-          }}</small>
+        <Combobox
+          :model-value="form.province_id"
+          :options="region.provinceOptions.value"
+          label="Provinsi"
+          required
+          placeholder="Pilih provinsi"
+          :clearable="false"
+          :loading="region.loadingProvinces.value"
+          :error="getFieldError('province_id')"
+          @update:model-value="(val) => (form.province_id = String(val ?? ''))"
+        />
       </div>
 
       <div>
-        <FormLabel htmlFor="transport-area-regency">
-          Kabupaten/Kota
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="transport-area-regency" v-model="form.regency_id" :disabled="!form.province_id"
-          :class="getFieldError('regency_id') ? 'border-rose-500' : ''">
-          <option value="">{{ form.province_id ? "Pilih Kabupaten/Kota" : "-- Pilih Provinsi dulu --" }}</option>
-          <option v-for="k in region.regencies.value" :key="k.id" :value="k.id">{{ k.name }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('regency_id')" class="text-caption !text-rose-600">{{ getFieldError("regency_id")
-          }}</small>
+        <Combobox
+          :model-value="form.regency_id"
+          :options="region.regencyOptions.value"
+          label="Kabupaten/Kota"
+          required
+          :placeholder="form.province_id ? 'Pilih Kabupaten/Kota' : 'Pilih provinsi dulu'"
+          :clearable="false"
+          :disabled="!form.province_id"
+          :loading="region.loadingRegencies.value"
+          :error="getFieldError('regency_id')"
+          @update:model-value="(val) => (form.regency_id = String(val ?? ''))"
+        />
       </div>
 
       <div>
@@ -226,7 +213,7 @@ async function submitForm() {
           <FormSwitch>
             <FormSwitch.Input v-model="form.is_active" type="checkbox" />
           </FormSwitch>
-          <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+          <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
         </div>
       </div>
     </div>

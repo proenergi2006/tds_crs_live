@@ -7,6 +7,7 @@ use App\Enums\DocumentApprovalStatus;
 use App\Enums\QuotationVerifierRole;
 use App\Enums\SalesConfirmationStatus;
 use App\Models\Traits\RecordsCrudActivity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -54,6 +55,11 @@ class SalesConfirmation extends Model implements ActivitySubject
         'created_time' => 'datetime',
         'lastupdate_time' => 'datetime',
     ];
+
+    public function scopeWhereDisposition(Builder $query, SalesConfirmationStatus $status): Builder
+    {
+        return $query->where('disposisi', $status->value);
+    }
 
     public function poCustomer(): BelongsTo
     {

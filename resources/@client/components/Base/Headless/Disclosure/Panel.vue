@@ -22,19 +22,22 @@ const computedClass = computed(() =>
 
 <template>
   <TransitionRoot
-    as="template"
-    enter="overflow-hidden transition-all linear duration-[400ms]"
-    enterFrom="mt-0 max-h-0 invisible opacity-0"
-    enterTo="mt-3 max-h-[2000px] visible opacity-100"
-    entered="mt-3"
-    leave="overflow-hidden transition-all linear duration-500"
-    leaveFrom="mt-3 max-h-[2000px] visible opacity-100"
-    leaveTo="mt-0 max-h-0 invisible opacity-0"
+    as="div"
+    class="grid"
+    enter="transition-[grid-template-rows,opacity] ease-motion-out duration-motion-moderate motion-reduce:transition-none motion-reduce:duration-0"
+    enterFrom="grid-rows-[0fr] opacity-0"
+    enterTo="grid-rows-[1fr] opacity-100"
+    entered="grid-rows-[1fr]"
+    leave="transition-[grid-template-rows,opacity] ease-motion-in duration-motion-normal motion-reduce:transition-none motion-reduce:duration-0"
+    leaveFrom="grid-rows-[1fr] opacity-100"
+    leaveTo="grid-rows-[0fr] opacity-0"
   >
-    <HeadlessDisclosurePanel as="template">
-      <component :is="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">
-        <slot></slot>
-      </component>
-    </HeadlessDisclosurePanel>
+    <div class="min-h-0 overflow-hidden">
+      <HeadlessDisclosurePanel as="template">
+        <component :is="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">
+          <slot></slot>
+        </component>
+      </HeadlessDisclosurePanel>
+    </div>
   </TransitionRoot>
 </template>

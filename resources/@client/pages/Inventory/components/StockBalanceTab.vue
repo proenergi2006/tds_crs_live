@@ -14,32 +14,24 @@
         <div class="items-end gap-4 grid grid-cols-1 md:grid-cols-3">
           <div>
             <div class="pb-2 text-overline">Produk</div>
-            <TomSelect
-              :model-value="String(filters.productId.value)"
-              :options="{ placeholder: 'Cari produk...', dropdownParent: 'body' }"
-              class="w-full !box"
+            <Combobox
+              :model-value="filters.productId.value"
+              :options="productOptions"
+              placeholder="Semua produk"
+              clearable
               @update:model-value="setIdFilter(filters.productId, $event)"
-            >
-              <option value="">Semua</option>
-              <option v-for="product in products" :key="product.id_produk" :value="product.id_produk">
-                {{ product.nama_produk }}
-              </option>
-            </TomSelect>
+            />
           </div>
 
           <div>
             <div class="pb-2 text-overline">Supplier</div>
-            <TomSelect
-              :model-value="String(filters.supplierId.value)"
-              :options="{ placeholder: 'Cari supplier...', dropdownParent: 'body' }"
-              class="w-full !box"
+            <Combobox
+              :model-value="filters.supplierId.value"
+              :options="supplierOptions"
+              placeholder="Semua supplier"
+              clearable
               @update:model-value="setIdFilter(filters.supplierId, $event)"
-            >
-              <option value="">Semua</option>
-              <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
-                {{ supplier.name }}
-              </option>
-            </TomSelect>
+            />
           </div>
 
           <div>
@@ -134,9 +126,9 @@ import axios from "axios";
 
 import Button from "@/components/Base/Button";
 import Table from "@/components/Base/Table";
-import TomSelect from "@/components/Base/TomSelect";
 import DataCard from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
+import Combobox, { type SelectOption, type SelectOptionValue } from "@/components/SystemDesign/Form/Combobox.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { formatNumber, VOLUME_UNIT } from "@/utils/format";
 import { actionErrorMessage } from "@/utils/http-error-route";
@@ -156,6 +148,12 @@ const rows = ref<StockBalanceRow[]>([]);
 const loading = ref(true);
 const products = ref<SupplyProductOption[]>([]);
 const suppliers = ref<SupplierListOption[]>([]);
+const productOptions = computed<SelectOption[]>(() =>
+  products.value.map((product) => ({ value: product.id_produk, label: product.nama_produk })),
+);
+const supplierOptions = computed<SelectOption[]>(() =>
+  suppliers.value.map((supplier) => ({ value: supplier.id, label: supplier.name })),
+);
 
 const filters = { productId: ref<number | "">(""), supplierId: ref<number | "">("") };
 
@@ -228,7 +226,7 @@ function resetFilters(): void {
   filters.supplierId.value = "";
 }
 
-function setIdFilter(target: Ref<number | "">, value: string | string[]): void {
+function setIdFilter(target: Ref<number | "">, value: SelectOptionValue | SelectOptionValue[] | null): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   target.value = Number.isInteger(id) && id > 0 ? id : "";
 }

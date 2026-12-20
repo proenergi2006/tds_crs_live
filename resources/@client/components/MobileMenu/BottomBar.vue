@@ -58,7 +58,7 @@ const itemClass = (active: boolean) =>
           Notifikasi
           <span
             v-if="notifications.unreadCount"
-            class="flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-ink-on-solid"
+            class="flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 num-micro font-semibold leading-none !text-ink-on-solid"
           >
             {{ badgeLabel }}
           </span>

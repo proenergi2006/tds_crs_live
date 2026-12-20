@@ -1,5 +1,5 @@
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref, type WatchSource } from "vue";
 import { type NavItem, type NavSection, type VisibleNavSection } from "@/stores/menu";
-import { slideUp, slideDown } from "@/utils/helper";
 
 export interface ActivePath {
   itemKey?: string;
@@ -25,10 +25,8 @@ export interface MenuBadgeCounts {
   breakdown: Record<string, number>;
 }
 
-export const isNodeCurrent = (
-  node: { pageName?: string; activePageNames?: string[] },
-  routeName: string,
-): boolean => node.pageName === routeName || !!node.activePageNames?.includes(routeName);
+export const isNodeCurrent = (node: { pageName?: string; activePageNames?: string[] }, routeName: string): boolean =>
+  node.pageName === routeName || !!node.activePageNames?.includes(routeName);
 
 export const itemContainsCurrent = (item: NavItem, routeName: string): boolean =>
   !!item.children?.some((child) => isNodeCurrent(child, routeName));
@@ -44,9 +42,7 @@ export const resolveActivePath = (sections: NavSection[], routeName: string): Ac
       }
 
       if (isNodeCurrent(item, routeName)) {
-        return {
-          itemKey: item.children?.length ? navItemKey(section.key, item) : undefined,
-        };
+        return { itemKey: item.children?.length ? navItemKey(section.key, item) : undefined };
       }
     }
   }
@@ -108,8 +104,7 @@ export const buildSearchIndex = (sections: NavSection[]): NavSearchEntry[] => {
   return entries;
 };
 
-export const tokenizeQuery = (query: string): string[] =>
-  query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+export const tokenizeQuery = (query: string): string[] => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
 const matchesAllTokens = (parts: Array<string | undefined>, tokens: string[]): boolean => {
   const haystack = parts.filter(Boolean).join(" ").toLowerCase();
@@ -122,15 +117,10 @@ export const searchEntries = (index: NavSearchEntry[], query: string): NavSearch
 
   if (!tokens.length) return [];
 
-  return index.filter((entry) =>
-    matchesAllTokens([entry.sectionTitle, entry.parentTitle, entry.title], tokens),
-  );
+  return index.filter((entry) => matchesAllTokens([entry.sectionTitle, entry.parentTitle, entry.title], tokens));
 };
 
-export const filterSectionsByQuery = (
-  sections: VisibleNavSection[],
-  query: string,
-): VisibleNavSection[] => {
+export const filterSectionsByQuery = (sections: VisibleNavSection[], query: string): VisibleNavSection[] => {
   const tokens = tokenizeQuery(query);
 
   if (!tokens.length) return sections;
@@ -168,12 +158,133 @@ export const getMenuBadge = (badgeKey: string | undefined, counts: MenuBadgeCoun
   return counts.breakdown[badgeKey] ?? 0;
 };
 
-const enter = (el: Element) => {
-  slideDown(el as HTMLElement, 300);
+const SIDE_MENU_ACCORDION_MS = 220;
+const SIDE_MENU_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const PILL_TRANSITION_MS = 260;
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const animateDrawer = (el: Element, direction: "enter" | "leave", done: () => void) => {
+  const target = el as HTMLElement;
+
+  if (prefersReducedMotion()) {
+    done();
+    return;
+  }
+
+  const startHeight = direction === "enter" ? 0 : target.scrollHeight;
+  const endHeight = direction === "enter" ? target.scrollHeight : 0;
+
+  target.style.overflow = "hidden";
+  target.style.height = `${startHeight}px`;
+  target.style.opacity = direction === "enter" ? "0" : "1";
+  target.style.transform = direction === "enter" ? "translateY(-4px)" : "translateY(0)";
+  void target.offsetHeight;
+
+  target.style.transition = `height ${SIDE_MENU_ACCORDION_MS}ms ${SIDE_MENU_EASING}, opacity ${SIDE_MENU_ACCORDION_MS}ms ${SIDE_MENU_EASING}, transform ${SIDE_MENU_ACCORDION_MS}ms ${SIDE_MENU_EASING}`;
+  target.style.height = `${endHeight}px`;
+  target.style.opacity = direction === "enter" ? "1" : "0";
+  target.style.transform = direction === "enter" ? "translateY(0)" : "translateY(-4px)";
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    target.removeEventListener("transitionend", onEnd);
+    target.style.removeProperty("height");
+    target.style.removeProperty("overflow");
+    target.style.removeProperty("opacity");
+    target.style.removeProperty("transform");
+    target.style.removeProperty("transition");
+    done();
+  };
+
+  const onEnd = (event: TransitionEvent) => {
+    if (event.target === target && event.propertyName === "height") finish();
+  };
+
+  target.addEventListener("transitionend", onEnd);
+  window.setTimeout(finish, SIDE_MENU_ACCORDION_MS + 40);
 };
 
-const leave = (el: Element) => {
-  slideUp(el as HTMLElement, 300);
+const enter = (el: Element, done: () => void) => {
+  animateDrawer(el, "enter", done);
 };
+
+const leave = (el: Element, done: () => void) => {
+  animateDrawer(el, "leave", done);
+};
+
+export interface SlidingMenuIndicatorState {
+  top: number;
+  height: number;
+  visible: boolean;
+  animating: boolean;
+}
+
+/**
+ * Tracks the active level-1 `.side-menu--active` item inside a sidebar list
+ * so a single shared pill can glide smoothly when switching routes while staying
+ * locked frame-by-frame during accordion resizes.
+ */
+export function useSlidingMenuIndicator(containerRef: Ref<HTMLElement | null>, activeSources: WatchSource<unknown>[]) {
+  const state = ref<SlidingMenuIndicatorState>({ top: 0, height: 0, visible: false, animating: false });
+
+  let activeNode: HTMLElement | null = null;
+  let transitionTimer: ReturnType<typeof setTimeout> | null = null;
+  let observer: ResizeObserver | null = null;
+
+  const measure = (allowAnimation: boolean) => {
+    const container = containerRef.value;
+    if (!container) return;
+
+    const nextNode = container.querySelector<HTMLElement>(":scope > ul > li > .side-menu--active");
+    if (!nextNode) {
+      activeNode = null;
+      state.value = { top: state.value.top, height: state.value.height, visible: false, animating: false };
+      return;
+    }
+
+    const top = Math.round(nextNode.getBoundingClientRect().top - container.getBoundingClientRect().top);
+    const height = Math.round(nextNode.offsetHeight);
+    const hadPrevious = state.value.visible && activeNode !== null;
+    const nodeChanged = nextNode !== activeNode;
+    const shouldAnimate = allowAnimation && hadPrevious && nodeChanged && !prefersReducedMotion();
+
+    activeNode = nextNode;
+
+    if (shouldAnimate) {
+      if (transitionTimer) clearTimeout(transitionTimer);
+      state.value = { top, height, visible: true, animating: true };
+      transitionTimer = setTimeout(() => {
+        state.value = { ...state.value, animating: false };
+      }, PILL_TRANSITION_MS);
+      return;
+    }
+
+    state.value = { top, height, visible: true, animating: state.value.animating };
+  };
+
+  watch(activeSources, async () => {
+    await nextTick();
+    measure(true);
+  });
+
+  onMounted(() => {
+    measure(false);
+    if (typeof ResizeObserver !== "undefined" && containerRef.value) {
+      observer = new ResizeObserver(() => measure(false));
+      observer.observe(containerRef.value);
+    }
+  });
+
+  onBeforeUnmount(() => {
+    observer?.disconnect();
+    if (transitionTimer) clearTimeout(transitionTimer);
+  });
+
+  return { indicator: state };
+}
 
 export { enter, leave };

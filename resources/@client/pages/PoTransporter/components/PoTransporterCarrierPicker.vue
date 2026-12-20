@@ -1,11 +1,11 @@
 <template>
   <div>
-    <div class="border-[#E4ECE8] bg-[#F2F6F4] px-4 py-2.5 border-y">
-      <h2 class="text-overline !text-[#475851]">Pengangkutan</h2>
+    <div class="border-line bg-subtle px-4 py-2.5 border-y">
+      <h2 class="text-overline !text-ink-secondary">Pengangkutan</h2>
     </div>
 
     <div class="flex flex-col gap-5 px-4 py-4">
-      <p v-for="message in unusableMessages" :key="message" class="bg-amber-50 px-3 py-2 rounded-md text-caption !text-amber-700">
+      <p v-for="message in unusableMessages" :key="message" class="bg-warning-subtle px-3 py-2 rounded-md text-caption !text-warning-text">
         {{ message }}
       </p>
 
@@ -18,7 +18,7 @@
             <RequiredAsterisk />
           </FormLabel>
 
-          <div class="gap-0.5 grid grid-cols-2 bg-slate-100 p-0.5 rounded-lg h-14" role="radiogroup" aria-label="Moda">
+          <div class="gap-0.5 grid grid-cols-2 bg-muted p-0.5 rounded-lg h-14" role="radiogroup" aria-label="Moda">
             <button
               v-for="option in TRANSPORT_TYPE_OPTIONS"
               :key="option.value"
@@ -26,14 +26,14 @@
               role="radio"
               :aria-checked="transportType === option.value"
               class="flex justify-center items-center rounded-md text-body transition"
-              :class="transportType === option.value ? 'bg-white shadow-sm text-body-strong' : 'text-slate-500 hover:text-slate-700'"
+              :class="transportType === option.value ? 'bg-surface shadow-sm text-body-strong' : 'text-ink-secondary hover:text-ink'"
               @click="emit('update:transportType', option.value)"
             >
               {{ option.label }}
             </button>
           </div>
-          <small v-if="quotationMissing" class="block mt-1 text-caption !text-rose-600">Penawaran tidak mencatat harga transport untuk moda ini.</small>
-          <small v-if="transportTypeError" class="block text-caption !text-rose-600">{{ transportTypeError }}</small>
+          <small v-if="quotationMissing" class="block mt-1 text-caption !text-danger-text">Penawaran tidak mencatat harga transport untuk moda ini.</small>
+          <small v-if="transportTypeError" class="block text-caption !text-danger-text">{{ transportTypeError }}</small>
         </div>
 
         <div>
@@ -51,7 +51,7 @@
               :class="[OPTION_CLASS, usingReference ? SELECTED_CLASS : IDLE_CLASS]"
               @click="emit('select-transporter', referenceCandidate.id)"
             >
-              <span :class="[DOT_CLASS, usingReference ? 'border-primary' : 'border-slate-300']">
+              <span :class="[DOT_CLASS, usingReference ? 'border-primary' : 'border-line-strong']">
                 <span v-if="usingReference" class="bg-primary rounded-full w-2 h-2" />
               </span>
               <span class="min-w-0">
@@ -67,18 +67,18 @@
               :class="[OPTION_CLASS, usingOther ? SELECTED_CLASS : IDLE_CLASS]"
               @click="modalOpen = true"
             >
-              <span :class="[DOT_CLASS, usingOther ? 'border-primary' : 'border-slate-300']">
+              <span :class="[DOT_CLASS, usingOther ? 'border-primary' : 'border-line-strong']">
                 <span v-if="usingOther" class="bg-primary rounded-full w-2 h-2" />
               </span>
               <span class="min-w-0 grow">
                 <span class="block truncate text-body-strong" :title="otherLabel">{{ otherLabel }}</span>
                 <span class="block text-caption">{{ usingOther ? "Ubah pilihan" : "Pilih dari daftar" }}</span>
               </span>
-              <Lucide icon="ChevronRight" class="w-4 h-4 text-slate-400 shrink-0" />
+              <Lucide icon="ChevronRight" class="w-4 h-4 text-ink-tertiary shrink-0" />
             </button>
           </div>
 
-          <small v-if="transporterError" class="text-caption !text-rose-600">{{ transporterError }}</small>
+          <small v-if="transporterError" class="text-caption !text-danger-text">{{ transporterError }}</small>
         </div>
       </div>
 
@@ -105,7 +105,7 @@
               @click="selectTariffOption(String(tariff.id))"
             >
               <span class="flex items-center gap-2">
-                <span :class="[DOT_CLASS, tariffModel === String(tariff.id) ? 'border-primary' : 'border-slate-300']">
+                <span :class="[DOT_CLASS, tariffModel === String(tariff.id) ? 'border-primary' : 'border-line-strong']">
                   <span v-if="tariffModel === String(tariff.id)" class="bg-primary rounded-full w-2 h-2" />
                 </span>
                 <span class="text-body-strong">
@@ -128,7 +128,7 @@
               @keydown.space.self.prevent="selectTariffOption('manual')"
             >
               <span class="flex items-center gap-2">
-                <span :class="[DOT_CLASS, tariffModel === 'manual' ? 'border-primary' : 'border-slate-300']">
+                <span :class="[DOT_CLASS, tariffModel === 'manual' ? 'border-primary' : 'border-line-strong']">
                   <span v-if="tariffModel === 'manual'" class="bg-primary rounded-full w-2 h-2" />
                 </span>
                 <span class="text-body-strong">Isi tarif sendiri</span>
@@ -155,23 +155,23 @@
             </div>
           </div>
 
-          <small v-if="tariffError" class="block text-caption !text-rose-600">{{ tariffError }}</small>
+          <small v-if="tariffError" class="block text-caption !text-danger-text">{{ tariffError }}</small>
         </template>
       </div>
 
-      <p v-if="franco && francoMissing.length > 0" class="text-caption !text-amber-600">
+      <p v-if="franco && francoMissing.length > 0" class="text-caption !text-warning-text">
         COGS transport franco {{ francoMissing.join(", ") }} tidak ada di penawaran.
       </p>
 
-      <small v-if="otherError" class="text-caption !text-rose-600">{{ otherError }}</small>
+      <small v-if="otherError" class="text-caption !text-danger-text">{{ otherError }}</small>
 
-      <div v-if="selectedVolume > 0" class="flex flex-wrap justify-between items-baseline gap-x-4 gap-y-1 bg-slate-50 px-3.5 py-3 border border-slate-200 rounded-md">
+      <div v-if="selectedVolume > 0" class="flex flex-wrap justify-between items-baseline gap-x-4 gap-y-1 bg-subtle px-3.5 py-3 border border-line rounded-md">
         <span class="num-sm">
           <template v-if="uniformRate !== null">{{ formatCurrency(uniformRate) }}/{{ VOLUME_UNIT }} × </template>{{ formatVolume(selectedVolume) }}
         </span>
         <span class="flex items-baseline gap-2">
           <span class="text-caption">Estimasi</span>
-          <span class="num-lg" :class="estimate === null ? '!text-slate-400' : ''">{{ estimate === null ? "—" : formatCurrency(estimate) }}</span>
+          <span class="num-lg" :class="estimate === null ? '!text-ink-tertiary' : ''">{{ estimate === null ? "—" : formatCurrency(estimate) }}</span>
         </span>
       </div>
     </div>
@@ -245,9 +245,9 @@ const emit = defineEmits<{
 const OPTION_CLASS = "flex h-14 items-center gap-3 rounded-md border px-3.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 const CARD_CLASS = "flex flex-col items-start rounded-md border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 const SELECTED_CLASS = "border-primary bg-primary/5";
-const IDLE_CLASS = "border-slate-200 hover:bg-slate-50";
+const IDLE_CLASS = "border-line hover:bg-subtle";
 const DOT_CLASS = "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition";
-const HINT_CLASS = "rounded-md border border-dashed border-slate-200 px-3.5 py-3 text-caption";
+const HINT_CLASS = "rounded-md border border-dashed border-line px-3.5 py-3 text-caption";
 
 const TRANSPORT_TYPE_OPTIONS: { value: TransportTypeCode; label: string }[] = [
   { value: "TRUCK", label: TRANSPORT_TYPE_LABEL.truck },

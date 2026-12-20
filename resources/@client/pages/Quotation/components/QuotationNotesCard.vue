@@ -14,25 +14,22 @@
     <p
       v-if="unfilled.length"
       class="text-caption"
-      :class="catatan || syaratKetentuan ? 'mt-4 pt-2 border-slate-200 border-t border-dashed' : ''"
+      :class="catatan || syaratKetentuan ? 'mt-4 pt-2 border-line border-t border-dashed' : ''"
     >
-      Tidak diisi: {{ unfilled.join(', ') }}.
+      Tidak diisi: {{ unfilled.join(", ") }}.
     </p>
   </CardSection>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
-import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
+import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
 
-const props = defineProps<{
-  catatan: string | null
-  syaratKetentuan: string | null
-}>()
+const props = defineProps<{ catatan: string | null; syaratKetentuan: string | null }>();
 
 const unfilled = computed<string[]>(() => [
-  ...(props.catatan ? [] : ['catatan']),
-  ...(props.syaratKetentuan ? [] : ['syarat dan ketentuan']),
-])
+  ...(props.catatan ? [] : ["catatan"]),
+  ...(props.syaratKetentuan ? [] : ["syarat dan ketentuan"]),
+]);
 </script>

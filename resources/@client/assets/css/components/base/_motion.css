@@ -1,0 +1,33 @@
+@layer utilities {
+  .duration-motion-fast {
+    transition-duration: var(--motion-duration-fast);
+  }
+
+  .duration-motion-normal {
+    transition-duration: var(--motion-duration-normal);
+  }
+
+  .duration-motion-moderate {
+    transition-duration: var(--motion-duration-moderate);
+  }
+
+  .duration-motion-slow {
+    transition-duration: var(--motion-duration-slow);
+  }
+
+  .duration-motion-slideover-leave {
+    transition-duration: var(--motion-duration-slideover-leave);
+  }
+
+  .ease-motion-out {
+    transition-timing-function: var(--motion-ease-out);
+  }
+
+  .ease-motion-popover {
+    transition-timing-function: var(--motion-ease-popover);
+  }
+
+  .ease-motion-in {
+    transition-timing-function: var(--motion-ease-in);
+  }
+}

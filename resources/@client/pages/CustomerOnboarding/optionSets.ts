@@ -1,9 +1,3 @@
-/**
- * Opsi enum/radio hardcode dipakai lintas step component + Step 5 (Summary,
- * untuk resolve label dari value tersimpan) — satu sumber supaya tidak ada
- * drift antara step pengisian dan step recap. Bukan fetch API (Blueprint §6).
- */
-
 export const typeBusinessOptions = [
   'Agriculture & Forestry / Horticulture', 'Business & Information',
   'Construction / Utilities / Contracting', 'Education', 'Finance & Insurance',
@@ -70,7 +64,6 @@ export const quantityCheckingOptions = [
   { value: 'sampling', label: 'Sampling' },
 ]
 
-/** Cari label dari daftar { code|value, label } berdasarkan value tersimpan. */
 export function resolveOptionLabel(
   value: string,
   options: Array<{ code?: string; value?: string; label: string }>,

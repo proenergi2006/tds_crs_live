@@ -1,126 +1,164 @@
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full table-fixed max-md:min-w-[440px] border-collapse">
-      <thead>
-        <tr class="border-slate-200 border-b">
-          <th class="pb-1.5 pr-2 text-overline text-left">Produk · harga / {{ VOLUME_UNIT }}</th>
-          <th class="px-2 pb-1.5 w-[30%] text-overline text-right">Volume</th>
-          <th class="pb-1.5 pl-2 w-[34%] text-overline text-right">Subtotal (DPP)</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        <tr
-          v-for="row in cells"
-          :key="row.key"
-          class="border-slate-100 last:border-b-0 border-b"
-          :class="row.gone ? 'opacity-60' : ''"
-        >
-          <td class="py-2 pr-2 h-[74px] align-top">
-            <div class="text-body-strong break-words" :class="row.gone ? 'line-through' : ''">{{ row.name }}</div>
-            <div v-if="row.meta" class="text-caption break-words">{{ row.meta }}</div>
-            <div v-if="row.price" class="text-caption break-words">{{ row.price }}</div>
-          </td>
-
-          <td class="px-2 py-2 h-[74px] text-right align-top">
-            <span v-if="row.gone" class="inline-block bg-slate-100 px-2 py-0.5 rounded text-caption"
-              >Tidak diambil</span
-            >
-            <template v-else-if="row.volume !== null">
-              <div class="num-sm whitespace-nowrap">{{ formatVolume(row.volume) }}</div>
-              <div v-if="row.partialOf !== null" class="text-caption">
-                dari {{ formatNumber(row.partialOf) }} · sebagian
+  <div class="min-[500px]:hidden">
+    <div v-if="!rows.length" class="p-6 border border-line rounded-md text-body text-center">Belum ada item.</div>
+    <ul v-else class="border border-line rounded-md divide-y divide-line overflow-hidden">
+      <template v-for="row in rows" :key="row.key">
+        <li v-if="row.state === 'untaken'" class="bg-subtle/60 p-3">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="text-body-strong !text-ink-tertiary line-through break-words">{{ row.name }}</div>
+              <div v-if="untakenMobileSummary(row)" class="text-caption break-words">
+                {{ untakenMobileSummary(row) }}
               </div>
-            </template>
-            <span v-else class="text-caption">—</span>
-          </td>
+            </div>
+            <Badge variant="soft-secondary" size="sm" class="shrink-0 whitespace-nowrap">Tidak diambil</Badge>
+          </div>
+        </li>
 
-          <td class="py-2 pl-2 h-[74px] text-right align-top">
-            <span v-if="row.subtotal !== null" class="num-sm whitespace-nowrap">{{
-              formatCurrency(row.subtotal)
-            }}</span>
-            <span v-else class="text-caption">—</span>
-          </td>
-        </tr>
+        <li v-else class="flex flex-col gap-2 bg-surface p-3">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="text-body-strong break-words">{{ row.name }}</div>
+              <div v-if="activeMobileMeta(row)" class="text-caption break-words">{{ activeMobileMeta(row) }}</div>
+            </div>
+            <Badge :variant="statusBadgeVariant(row.state)" size="sm" class="shrink-0 whitespace-nowrap">
+              {{ statusBadgeLabel(row.state) }}
+            </Badge>
+          </div>
 
-        <tr v-if="!cells.length">
-          <td colspan="3" class="py-6 text-body text-center">Belum ada item.</td>
+          <dl class="gap-2 grid grid-cols-2 pt-1">
+            <div class="min-w-0">
+              <dt class="text-overline">Quotation</dt>
+              <dd v-if="row.quotation" class="min-w-0">
+                <div class="num-sm">{{ formatVolume(row.quotation.quantity) }}</div>
+                <div class="num-micro text-ink-tertiary">{{ formatCurrency(row.quotation.final_total) }}</div>
+              </dd>
+              <dd v-else class="text-caption">—</dd>
+            </div>
+
+            <div class="min-w-0">
+              <dt class="text-overline">PO Customer</dt>
+              <dd v-if="row.po" class="min-w-0">
+                <div class="num-sm">{{ formatVolume(row.po.volume) }}</div>
+                <div class="num-micro text-ink-tertiary">{{ formatCurrency(row.po.line_total) }}</div>
+              </dd>
+              <dd v-else class="text-caption">—</dd>
+            </div>
+          </dl>
+        </li>
+      </template>
+    </ul>
+  </div>
+
+  <div class="hidden min-[500px]:block">
+    <SimpleTable>
+      <template #head>
+        <tr>
+          <th class="text-left">Produk · harga / {{ VOLUME_UNIT }}</th>
+          <th class="w-[22%] text-right">Quotation</th>
+          <th class="w-[22%] text-right">PO Customer</th>
+          <th class="w-[16%] text-left">Status</th>
         </tr>
-      </tbody>
-    </table>
+      </template>
+
+      <tr
+        v-for="row in rows"
+        :key="row.key"
+        class="align-top"
+        :class="row.state === 'untaken' ? 'opacity-65 bg-subtle/50' : ''"
+      >
+        <td>
+          <div class="text-body-strong break-words" :class="row.state === 'untaken' ? 'line-through' : ''">
+            {{ row.name }}
+          </div>
+          <div v-if="desktopMeta(row)" class="text-caption break-words">{{ desktopMeta(row) }}</div>
+          <div v-if="desktopPrice(row)" class="text-caption break-words">{{ desktopPrice(row) }}</div>
+        </td>
+
+        <td class="text-right">
+          <template v-if="row.quotation">
+            <div class="num-sm whitespace-nowrap">{{ formatVolume(row.quotation.quantity) }}</div>
+            <div class="num-micro text-ink-tertiary whitespace-nowrap">
+              {{ formatCurrency(row.quotation.final_total) }}
+            </div>
+          </template>
+          <span v-else class="text-caption">—</span>
+        </td>
+
+        <td class="text-right">
+          <template v-if="row.po">
+            <div class="num-sm whitespace-nowrap">{{ formatVolume(row.po.volume) }}</div>
+            <div class="num-micro text-ink-tertiary whitespace-nowrap">{{ formatCurrency(row.po.line_total) }}</div>
+          </template>
+          <span v-else class="text-caption">—</span>
+        </td>
+
+        <td>
+          <Badge :variant="statusBadgeVariant(row.state)" size="sm" class="whitespace-nowrap">
+            {{ statusBadgeLabel(row.state) }}
+          </Badge>
+        </td>
+      </tr>
+
+      <tr v-if="!rows.length">
+        <td colspan="4" class="py-6 text-body text-center">Belum ada item.</td>
+      </tr>
+    </SimpleTable>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
+import type { BadgeVariant } from "@/components/SystemDesign/Data/badge";
+import { formatCurrency, formatVolume, VOLUME_UNIT } from "@/utils/format";
 
-import { formatCurrency, formatNumber, formatVolume, VOLUME_UNIT } from "@/utils/format";
-
-import type { ItemRow } from "../comparison";
+import type { ItemRow, ItemRowState } from "../comparison";
 import { joinMeta } from "../itemMeta";
 
-interface Cell {
-  key: string;
-  name: string;
-  meta: string;
-  price: string | null;
-  volume: number | null;
-  partialOf: number | null;
-  subtotal: number | null;
-  gone: boolean;
+defineProps<{ rows: ItemRow[] }>();
+
+const STATE_BADGE_MAP: Record<ItemRowState, { label: string; variant: BadgeVariant }> = {
+  full: { label: "Sesuai", variant: "soft-success" },
+  partial: { label: "Sebagian", variant: "soft-warning" },
+  untaken: { label: "Tidak diambil", variant: "soft-secondary" },
+};
+
+function statusBadgeLabel(state: ItemRowState): string {
+  return STATE_BADGE_MAP[state].label;
 }
 
-const props = defineProps<{ rows: ItemRow[]; side: "quotation" | "po" }>();
-
-const cells = computed<Cell[]>(() =>
-  props.rows.map((row) => (props.side === "quotation" ? quotationCell(row) : poCell(row))),
-);
-
-function quotationCell(row: ItemRow): Cell {
-  const item = row.quotation;
-  if (!item) return emptyCell(row);
-
-  return {
-    key: row.key,
-    name: row.name,
-    meta: joinMeta(item.ukuran, item.satuan),
-    price: priceText(item.final_price, item.unit_price, item.transport_price),
-    volume: Number(item.quantity),
-    partialOf: null,
-    subtotal: Number(item.final_total),
-    gone: false,
-  };
+function statusBadgeVariant(state: ItemRowState): BadgeVariant {
+  return STATE_BADGE_MAP[state].variant;
 }
 
-function poCell(row: ItemRow): Cell {
-  const item = row.po;
-  if (!item) {
-    return { ...emptyCell(row), meta: joinMeta(row.quotation?.ukuran, row.quotation?.satuan), gone: true };
+function desktopMeta(row: ItemRow): string {
+  if (row.po) {
+    return joinMeta(row.po.product?.size ?? row.quotation?.ukuran, row.po.source_branch?.name ?? row.quotation?.satuan);
   }
-
-  return {
-    key: row.key,
-    name: row.name,
-    meta: joinMeta(item.product?.size, item.source_branch?.name),
-    price: priceText(item.final_price, item.unit_price, item.transport_price),
-    volume: Number(item.volume),
-    partialOf: row.state === "partial" && row.quotation ? Number(row.quotation.quantity) : null,
-    subtotal: Number(item.line_total),
-    gone: false,
-  };
+  return joinMeta(row.quotation?.ukuran, row.quotation?.satuan);
 }
 
-function emptyCell(row: ItemRow): Cell {
-  return {
-    key: row.key,
-    name: row.name,
-    meta: "",
-    price: null,
-    volume: null,
-    partialOf: null,
-    subtotal: null,
-    gone: false,
-  };
+function desktopPrice(row: ItemRow): string {
+  const source = row.po ?? row.quotation;
+  if (!source) return "";
+  return priceText(source.final_price, source.unit_price, source.transport_price);
+}
+
+function activeMobileMeta(row: ItemRow): string {
+  const source = row.po ?? row.quotation;
+  const price = source ? `${formatCurrency(source.final_price)}/${VOLUME_UNIT}` : "";
+  return joinMeta(desktopMeta(row), price);
+}
+
+function untakenMobileSummary(row: ItemRow): string {
+  const q = row.quotation;
+  if (!q) return "";
+  return joinMeta(
+    q.ukuran,
+    `${formatCurrency(q.final_price)}/${VOLUME_UNIT}`,
+    `Quotation: ${formatVolume(q.quantity)}`,
+  );
 }
 
 function priceText(final: number, material: number, transport: number): string {

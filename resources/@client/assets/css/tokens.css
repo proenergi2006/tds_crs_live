@@ -92,11 +92,12 @@
   --shadow-sm: 0 1px 2px rgb(16 42 32 / 0.05), 0 4px 12px -2px rgb(16 42 32 / 0.05);
   --shadow-md: 0 4px 8px -2px rgb(16 42 32 / 0.08), 0 12px 24px -6px rgb(16 42 32 / 0.1);
   --shadow-lg: 0 8px 16px -4px rgb(16 42 32 / 0.1), 0 24px 48px -12px rgb(16 42 32 / 0.16);
-  --shadow-focus: 0 0 0 3px rgb(var(--c-focus) / 0.15);
+  --shadow-focus: 0 0 0 2px rgb(var(--c-focus) / 0.1);
 
   --control-sm: 2rem;
   --control-md: 2.25rem;
   --control-lg: 2.75rem;
+  --icon-xs: 0.75rem;
   --icon-sm: 1rem;
   --icon-md: 1.25rem;
   --icon-lg: 1.5rem;
@@ -110,6 +111,15 @@
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
+
+  --motion-duration-fast: 120ms;
+  --motion-duration-normal: 200ms;
+  --motion-duration-moderate: 260ms;
+  --motion-duration-slow: 400ms;
+  --motion-duration-slideover-leave: 350ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-popover: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 .dark {
@@ -161,7 +171,7 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.3);
   --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 12px 24px -6px rgb(0 0 0 / 0.4);
   --shadow-lg: 0 8px 16px -4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.5);
-  --shadow-focus: 0 0 0 3px rgb(var(--c-focus) / 0.25);
+  --shadow-focus: 0 0 0 2px rgb(var(--c-focus) / 0.18);
 
   --color-darkmode-50: 102 114 106;
   --color-darkmode-100: 88 99 92;
@@ -173,4 +183,53 @@
   --color-darkmode-700: 40 48 43;
   --color-darkmode-800: 30 37 33;
   --color-darkmode-900: 12 17 14;
+}
+
+/* Cetak selalu terang: salinan nilai semantik :root; samakan bila nilai terang di atas berubah. */
+@media print {
+  .dark {
+    --c-canvas: var(--gray-50);
+    --c-surface: var(--gray-0);
+    --c-raised: var(--gray-0);
+    --c-subtle: var(--gray-50);
+    --c-muted: var(--gray-100);
+    --c-inverse: var(--gray-900);
+    --c-overlay: 12 17 14;
+    --c-line: var(--gray-200);
+    --c-line-strong: var(--gray-300);
+    --c-line-input: var(--gray-350);
+    --c-ink: var(--gray-900);
+    --c-ink-secondary: var(--gray-600);
+    --c-ink-tertiary: var(--gray-500);
+    --c-ink-disabled: var(--gray-400);
+    --c-ink-inverse: var(--gray-0);
+    --c-ink-on-solid: var(--gray-0);
+    --c-ink-on-warning: var(--gray-950);
+    --color-primary: 6 78 59;
+    --c-primary-hover: 2 44 34;
+    --c-primary-subtle: 236 253 245;
+    --c-primary-border: 167 243 208;
+    --c-primary-text: 4 120 87;
+    --c-focus: var(--gray-900);
+    --color-success: 21 128 61;
+    --c-success-text: 21 128 61;
+    --c-success-subtle: 240 253 244;
+    --c-success-border: 187 247 208;
+    --color-info: 3 105 161;
+    --c-info-text: 3 105 161;
+    --c-info-subtle: 240 249 255;
+    --c-info-border: 186 230 253;
+    --color-warning: 245 158 11;
+    --c-warning-text: 180 83 9;
+    --c-warning-subtle: 255 251 235;
+    --c-warning-border: 253 230 138;
+    --color-danger: 220 38 38;
+    --c-danger-text: 185 28 28;
+    --c-danger-subtle: 254 242 242;
+    --c-danger-border: 254 202 202;
+    --color-pending: 124 58 237;
+    --c-pending-text: 109 40 217;
+    --c-pending-subtle: 245 243 255;
+    --c-pending-border: 221 214 254;
+  }
 }

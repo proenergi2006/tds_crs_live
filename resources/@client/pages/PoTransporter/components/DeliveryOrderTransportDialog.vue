@@ -57,45 +57,33 @@
         </div>
       </div>
 
-      <div v-if="!scheduleOnly" class="space-y-3 pt-3 border-slate-100 border-t">
+      <div v-if="!scheduleOnly" class="space-y-3 pt-3 border-line border-t">
         <div class="text-overline">
           Armada &amp; personel <span class="font-normal normal-case text-caption">(opsional)</span>
         </div>
 
         <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
-          <div>
-            <FormLabel for="delivery-order-transport-unit">{{ unitLabel }}</FormLabel>
-            <FormSelect
-              id="delivery-order-transport-unit"
-              :model-value="form.unitId ?? ''"
-              :disabled="optionsLoading"
-              :class="fieldError('unit') ? 'border-rose-500' : ''"
-              @update:model-value="setUnit"
-            >
-              <option value="">-- Belum dipilih --</option>
-              <option v-for="option in unitOptions" :key="option.id" :value="option.id">
-                {{ option.label }}
-              </option>
-            </FormSelect>
-            <small v-if="fieldError('unit')" class="text-caption !text-rose-600">{{ fieldError('unit') }}</small>
-          </div>
+          <Combobox
+            :model-value="form.unitId"
+            :options="unitSelectOptions"
+            :label="unitLabel"
+            placeholder="Belum dipilih"
+            clearable
+            :disabled="optionsLoading"
+            :error="fieldError('unit')"
+            @update:model-value="setUnit"
+          />
 
-          <div>
-            <FormLabel for="delivery-order-transport-driver">{{ personnelLabel }}</FormLabel>
-            <FormSelect
-              id="delivery-order-transport-driver"
-              :model-value="form.driverId ?? ''"
-              :disabled="optionsLoading"
-              :class="fieldError('driver') ? 'border-rose-500' : ''"
-              @update:model-value="setDriver"
-            >
-              <option value="">-- Belum dipilih --</option>
-              <option v-for="option in personnelOptions" :key="option.id" :value="option.id">
-                {{ option.name }}
-              </option>
-            </FormSelect>
-            <small v-if="fieldError('driver')" class="text-caption !text-rose-600">{{ fieldError('driver') }}</small>
-          </div>
+          <Combobox
+            :model-value="form.driverId"
+            :options="personnelSelectOptions"
+            :label="personnelLabel"
+            placeholder="Belum dipilih"
+            clearable
+            :disabled="optionsLoading"
+            :error="fieldError('driver')"
+            @update:model-value="setDriver"
+          />
         </div>
       </div>
     </div>
@@ -103,113 +91,124 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { useVuelidate } from '@vuelidate/core'
-import { helpers } from '@vuelidate/validators'
-import axios from 'axios'
+import { computed, reactive, ref, watch } from "vue";
+import { useVuelidate } from "@vuelidate/core";
+import { helpers } from "@vuelidate/validators";
+import axios from "axios";
 
-import Alert from '@/components/Base/Alert'
-import Button from '@/components/Base/Button'
-import { FormLabel, FormSelect } from '@/components/Base/Form'
-import Lucide from '@/components/Base/Lucide'
-import DateField from '@/components/SystemDesign/Form/DateField.vue'
-import FormModal from '@/components/SystemDesign/Form/FormModal.vue'
-import TimeField from '@/components/SystemDesign/Form/TimeField.vue'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { actionErrorMessage } from '@/utils/http-error-route'
-import type { DeliveryOrderTransportFormValues, DeliveryTransportType, LogisticMasterRow, PoTransporterTrip } from '@/types'
+import Alert from "@/components/Base/Alert";
+import Button from "@/components/Base/Button";
+import { FormLabel } from "@/components/Base/Form";
+import Lucide from "@/components/Base/Lucide";
+import Combobox, { type SelectOption, type SelectOptionValue } from "@/components/SystemDesign/Form/Combobox.vue";
+import DateField from "@/components/SystemDesign/Form/DateField.vue";
+import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
+import TimeField from "@/components/SystemDesign/Form/TimeField.vue";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import { actionErrorMessage } from "@/utils/http-error-route";
+import type {
+  DeliveryOrderTransportFormValues,
+  DeliveryTransportType,
+  LogisticMasterRow,
+  PoTransporterTrip,
+} from "@/types";
 
-import { buildDeliveryOrderTransportPayload, combineDateTime, splitDateTime } from '../payload'
-import { TRANSPORT_TYPE_LABEL } from '../transportType'
+import { buildDeliveryOrderTransportPayload, combineDateTime, splitDateTime } from "../payload";
+import { TRANSPORT_TYPE_LABEL } from "../transportType";
 
 interface UnitOption {
-  id: number
-  label: string
-  inactive: boolean
+  id: number;
+  label: string;
+  inactive: boolean;
 }
 
 interface PersonnelOption {
-  id: number
-  name: string
-  inactive: boolean
+  id: number;
+  name: string;
+  inactive: boolean;
 }
 
-type FieldKey = 'unit' | 'driver' | 'loadingDate' | 'arrivalDate'
+type FieldKey = "unit" | "driver" | "loadingDate" | "arrivalDate";
 
 const props = withDefaults(
   defineProps<{
-    open: boolean
-    deliveryOrder: PoTransporterTrip | null
-    transportType: DeliveryTransportType
-    transporterId: number
-    scheduleOnly?: boolean
+    open: boolean;
+    deliveryOrder: PoTransporterTrip | null;
+    transportType: DeliveryTransportType;
+    transporterId: number;
+    scheduleOnly?: boolean;
   }>(),
   { scheduleOnly: false },
-)
+);
 
-const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'saved'): void
-}>()
+const emit = defineEmits<{ (e: "close"): void; (e: "saved"): void }>();
 
-const { success, error: notifyError, info } = useNotification()
+const { success, error: notifyError, info } = useNotification();
 
 const emptyValues = (): DeliveryOrderTransportFormValues => ({
   unitId: null,
   driverId: null,
-  loadingDate: '',
-  loadingTime: '',
-  arrivalDate: '',
-  arrivalTime: '',
-})
+  loadingDate: "",
+  loadingTime: "",
+  arrivalDate: "",
+  arrivalTime: "",
+});
 
-const form = reactive<DeliveryOrderTransportFormValues>(emptyValues())
-const original = ref<DeliveryOrderTransportFormValues>(emptyValues())
-const unitOptions = ref<UnitOption[]>([])
-const personnelOptions = ref<PersonnelOption[]>([])
-const optionsLoading = ref(false)
-const optionsError = ref('')
-const saving = ref(false)
-const formError = ref<string | null>(null)
-const serverErrors = ref<Partial<Record<FieldKey, string>>>({})
+const form = reactive<DeliveryOrderTransportFormValues>(emptyValues());
+const original = ref<DeliveryOrderTransportFormValues>(emptyValues());
+const unitOptions = ref<UnitOption[]>([]);
+const personnelOptions = ref<PersonnelOption[]>([]);
+const optionsLoading = ref(false);
+const optionsError = ref("");
+const saving = ref(false);
+const formError = ref<string | null>(null);
+const serverErrors = ref<Partial<Record<FieldKey, string>>>({});
 
-const unitLabel = computed(() => TRANSPORT_TYPE_LABEL[props.transportType])
+const unitLabel = computed(() => TRANSPORT_TYPE_LABEL[props.transportType]);
 
-const personnelLabel = computed(() => (props.transportType === 'truck' ? 'Sopir' : 'Personel'))
+const personnelLabel = computed(() => (props.transportType === "truck" ? "Sopir" : "Personel"));
+
+const unitSelectOptions = computed<SelectOption[]>(() =>
+  unitOptions.value.map((option) => ({ value: option.id, label: option.label })),
+);
+
+const personnelSelectOptions = computed<SelectOption[]>(() =>
+  personnelOptions.value.map((option) => ({ value: option.id, label: option.name })),
+);
 
 const rules = {
   arrivalDate: {
-    notBeforeLoading: helpers.withMessage('Estimasi bongkar tidak boleh sebelum estimasi muat.', () => {
-      const loading = combineDateTime(form.loadingDate, form.loadingTime)
-      const arrival = combineDateTime(form.arrivalDate, form.arrivalTime)
+    notBeforeLoading: helpers.withMessage("Estimasi bongkar tidak boleh sebelum estimasi muat.", () => {
+      const loading = combineDateTime(form.loadingDate, form.loadingTime);
+      const arrival = combineDateTime(form.arrivalDate, form.arrivalTime);
 
-      return loading === null || arrival === null || arrival >= loading
+      return loading === null || arrival === null || arrival >= loading;
     }),
   },
-}
+};
 
-const v$ = useVuelidate(rules, form)
+const v$ = useVuelidate(rules, form);
 
 watch(
   () => props.open,
-  isOpen => {
-    if (!isOpen) return
+  (isOpen) => {
+    if (!isOpen) return;
 
-    resetForm()
-    if (!props.scheduleOnly) void loadOptions()
+    resetForm();
+    if (!props.scheduleOnly) void loadOptions();
   },
-)
+);
 
 function fieldError(field: FieldKey): string {
-  if (serverErrors.value[field]) return serverErrors.value[field] as string
-  if (field === 'arrivalDate') return v$.value.arrivalDate.$errors[0]?.$message?.toString() ?? ''
+  if (serverErrors.value[field]) return serverErrors.value[field] as string;
+  if (field === "arrivalDate") return v$.value.arrivalDate.$errors[0]?.$message?.toString() ?? "";
 
-  return ''
+  return "";
 }
 
 function resetForm(): void {
-  const loading = splitDateTime(props.deliveryOrder?.estimated_loading_at ?? null)
-  const arrival = splitDateTime(props.deliveryOrder?.estimated_arrival_at ?? null)
+  const loading = splitDateTime(props.deliveryOrder?.estimated_loading_at ?? null);
+  const arrival = splitDateTime(props.deliveryOrder?.estimated_arrival_at ?? null);
 
   const values: DeliveryOrderTransportFormValues = {
     unitId: props.deliveryOrder?.unit?.truck_id ?? props.deliveryOrder?.unit?.vessel_id ?? null,
@@ -218,148 +217,150 @@ function resetForm(): void {
     loadingTime: loading.time,
     arrivalDate: arrival.date,
     arrivalTime: arrival.time,
-  }
+  };
 
-  Object.assign(form, values)
-  original.value = { ...values }
-  serverErrors.value = {}
-  formError.value = null
-  optionsError.value = ''
-  v$.value.$reset()
+  Object.assign(form, values);
+  original.value = { ...values };
+  serverErrors.value = {};
+  formError.value = null;
+  optionsError.value = "";
+  v$.value.$reset();
 }
 
 async function fetchRows(path: string): Promise<LogisticMasterRow[]> {
-  const { data } = await axios.get<{ data: LogisticMasterRow[] }>(path, { params: { as_list: true } })
+  const { data } = await axios.get<{ data: LogisticMasterRow[] }>(path, { params: { as_list: true } });
 
-  return data.data
+  return data.data;
 }
 
 function isOwnActive(row: LogisticMasterRow): boolean {
-  return row.transporter?.id === props.transporterId && row.is_active
+  return row.transporter?.id === props.transporterId && row.is_active;
 }
 
 async function loadOptions(): Promise<void> {
-  optionsLoading.value = true
-  optionsError.value = ''
+  optionsLoading.value = true;
+  optionsError.value = "";
 
   try {
     const [unitRows, personnelRows] = await Promise.all([
-      fetchRows(props.transportType === 'truck' ? '/api/trucks' : '/api/vessels'),
-      fetchRows('/api/personnels'),
-    ])
+      fetchRows(props.transportType === "truck" ? "/api/trucks" : "/api/vessels"),
+      fetchRows("/api/personnels"),
+    ]);
 
-    const attachedUnitId = original.value.unitId
-    const attachedDriverId = original.value.driverId
+    const attachedUnitId = original.value.unitId;
+    const attachedDriverId = original.value.driverId;
 
     const unitLabelOf = (row: LogisticMasterRow): string =>
-      (props.transportType === 'truck' ? row.license_plate : row.name) ?? `#${row.id}`
+      (props.transportType === "truck" ? row.license_plate : row.name) ?? `#${row.id}`;
 
     unitOptions.value = unitRows
-      .filter(row => isOwnActive(row) || row.id === attachedUnitId)
-      .map(row => {
-        const inactive = !isOwnActive(row)
+      .filter((row) => isOwnActive(row) || row.id === attachedUnitId)
+      .map((row) => {
+        const inactive = !isOwnActive(row);
 
-        return { id: row.id, label: inactive ? `${unitLabelOf(row)} (nonaktif)` : unitLabelOf(row), inactive }
-      })
+        return { id: row.id, label: inactive ? `${unitLabelOf(row)} (nonaktif)` : unitLabelOf(row), inactive };
+      });
 
-    if (attachedUnitId !== null && !unitOptions.value.some(option => option.id === attachedUnitId)) {
+    if (attachedUnitId !== null && !unitOptions.value.some((option) => option.id === attachedUnitId)) {
       unitOptions.value.push({
         id: attachedUnitId,
         label: `${props.deliveryOrder?.unit?.label ?? `#${attachedUnitId}`} (nonaktif)`,
         inactive: true,
-      })
+      });
     }
 
     personnelOptions.value = personnelRows
-      .filter(row => isOwnActive(row) || row.id === attachedDriverId)
-      .map(row => {
-        const inactive = !isOwnActive(row)
-        const name = row.name ?? `#${row.id}`
+      .filter((row) => isOwnActive(row) || row.id === attachedDriverId)
+      .map((row) => {
+        const inactive = !isOwnActive(row);
+        const name = row.name ?? `#${row.id}`;
 
-        return { id: row.id, name: inactive ? `${name} (nonaktif)` : name, inactive }
-      })
+        return { id: row.id, name: inactive ? `${name} (nonaktif)` : name, inactive };
+      });
 
-    if (attachedDriverId !== null && !personnelOptions.value.some(option => option.id === attachedDriverId)) {
+    if (attachedDriverId !== null && !personnelOptions.value.some((option) => option.id === attachedDriverId)) {
       personnelOptions.value.push({
         id: attachedDriverId,
         name: `${props.deliveryOrder?.driver?.name ?? `#${attachedDriverId}`} (nonaktif)`,
         inactive: true,
-      })
+      });
     }
   } catch (e: any) {
-    optionsError.value = actionErrorMessage(e, 'Gagal memuat daftar armada dan personel.')
+    optionsError.value = actionErrorMessage(e, "Gagal memuat daftar armada dan personel.");
   } finally {
-    optionsLoading.value = false
+    optionsLoading.value = false;
   }
 }
 
-function setUnit(value: string): void {
-  form.unitId = value === '' ? null : Number(value)
-  serverErrors.value.unit = undefined
+function setUnit(value: SelectOptionValue | SelectOptionValue[] | null): void {
+  const single = Array.isArray(value) ? value[0] : value;
+  form.unitId = single === null || single === undefined || single === "" ? null : Number(single);
+  serverErrors.value.unit = undefined;
 }
 
-function setDriver(value: string): void {
-  form.driverId = value === '' ? null : Number(value)
-  serverErrors.value.driver = undefined
+function setDriver(value: SelectOptionValue | SelectOptionValue[] | null): void {
+  const single = Array.isArray(value) ? value[0] : value;
+  form.driverId = single === null || single === undefined || single === "" ? null : Number(single);
+  serverErrors.value.driver = undefined;
 }
 
 function applyServerErrors(errors: Record<string, string[]>): void {
-  const first = (key: string): string | undefined => errors[key]?.[0]
+  const first = (key: string): string | undefined => errors[key]?.[0];
 
   serverErrors.value = {
-    unit: first('truck_id') ?? first('vessel_id'),
-    driver: first('driver_personnel_id'),
-    loadingDate: first('estimated_loading_at'),
-    arrivalDate: first('estimated_arrival_at'),
-  }
+    unit: first("truck_id") ?? first("vessel_id"),
+    driver: first("driver_personnel_id"),
+    loadingDate: first("estimated_loading_at"),
+    arrivalDate: first("estimated_arrival_at"),
+  };
 }
 
 async function submit(): Promise<void> {
-  if (saving.value || !props.deliveryOrder) return
+  if (saving.value || !props.deliveryOrder) return;
 
-  serverErrors.value = {}
-  formError.value = null
+  serverErrors.value = {};
+  formError.value = null;
 
   if (!(await v$.value.$validate())) {
-    notifyError('Gagal', 'Harap periksa isian Anda.')
+    notifyError("Gagal", "Harap periksa isian Anda.");
 
-    return
+    return;
   }
 
-  const payload = buildDeliveryOrderTransportPayload(form, original.value, props.transportType)
+  const payload = buildDeliveryOrderTransportPayload(form, original.value, props.transportType);
 
   if (Object.keys(payload).length === 0) {
-    info('Info', 'Tidak ada perubahan.')
-    emit('close')
+    info("Info", "Tidak ada perubahan.");
+    emit("close");
 
-    return
+    return;
   }
 
-  saving.value = true
+  saving.value = true;
 
   try {
-    await axios.patch(`/api/delivery-orders/${props.deliveryOrder.id}/transport-details`, payload)
-    success('Berhasil', props.scheduleOnly ? 'Jadwal disimpan.' : 'Isian angkutan disimpan.')
-    emit('saved')
-    emit('close')
+    await axios.patch(`/api/delivery-orders/${props.deliveryOrder.id}/transport-details`, payload);
+    success("Berhasil", props.scheduleOnly ? "Jadwal disimpan." : "Isian angkutan disimpan.");
+    emit("saved");
+    emit("close");
   } catch (e: any) {
-    const status = e.response?.status
+    const status = e.response?.status;
 
     if (status === 422 && e.response?.data?.errors) {
-      applyServerErrors(e.response.data.errors)
-      formError.value = 'Harap periksa isian Anda.'
-      notifyError('Gagal', actionErrorMessage(e, 'Gagal menyimpan isian angkutan.'))
+      applyServerErrors(e.response.data.errors);
+      formError.value = "Harap periksa isian Anda.";
+      notifyError("Gagal", actionErrorMessage(e, "Gagal menyimpan isian angkutan."));
     } else if (status === 422) {
-      formError.value = actionErrorMessage(e, 'Isian angkutan tidak bisa disimpan.')
+      formError.value = actionErrorMessage(e, "Isian angkutan tidak bisa disimpan.");
     } else if (status === 409 || status === 403) {
-      notifyError('Gagal', actionErrorMessage(e, 'Isian angkutan tidak bisa disimpan.'))
-      emit('saved')
-      emit('close')
+      notifyError("Gagal", actionErrorMessage(e, "Isian angkutan tidak bisa disimpan."));
+      emit("saved");
+      emit("close");
     } else {
-      notifyError('Gagal', actionErrorMessage(e, 'Gagal menyimpan isian angkutan.'))
+      notifyError("Gagal", actionErrorMessage(e, "Gagal menyimpan isian angkutan."));
     }
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 </script>

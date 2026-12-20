@@ -169,6 +169,72 @@ class PoCustomer extends Model implements ActivitySubject
         return $query->whereRaw('1 = 0');
     }
 
+    public function scopeSalesConfirmationNeedsActionBy(Builder $query, User $user): Builder
+    {
+        $isAdminFinance = $user->can('submitSalesConfirmation', new static());
+        $isApprover = $user->can('sales-confirmation.approve');
+
+        if (! $isAdminFinance && ! $isApprover) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $roleIds = $user->roles->pluck('id')->all();
+
+        return $query->whereIn('sc_process_state', [
+            PoCustomerScProcessState::Cleared->value,
+            PoCustomerScProcessState::Blocked->value,
+        ])->where(function (Builder $needsAction) use ($isAdminFinance, $isApprover, $roleIds) {
+            if ($isAdminFinance) {
+                $needsAction->orWhere(fn (Builder $blocked) => $blocked->whereScBlocked())
+                    ->orWhere(fn (Builder $pending) => $pending->salesConfirmationAwaitingAdmin());
+            }
+
+            if ($isApprover) {
+                $needsAction->orWhereHas('salesConfirmation', fn (Builder $sc) => $sc
+                    ->whereDisposition(SalesConfirmationStatus::InApproval)
+                    ->whereHas('documentApprovals', fn (Builder $cycle) => $cycle
+                        ->where('status', DocumentApprovalStatus::InProgress)
+                        ->whereHas('steps', fn (Builder $step) => $step
+                            ->whereColumn('document_approval_steps.step_order', 'document_approvals.current_step_order')
+                            ->whereIn('id_role', $roleIds))));
+            }
+        });
+    }
+
+    public function scopeNeedsMarketingActionBy(Builder $query, User $user): Builder
+    {
+        return $query->writableBy($user)->where(fn (Builder $needsAction) => $needsAction
+            ->whereDisplayStatus(PoCustomerDisplayStatus::Draft)
+            ->orWhere(fn (Builder $approved) => $approved
+                ->whereRunning()
+                ->whereHas('items', fn (Builder $items) => $items->wherePlanVolumeRemaining())));
+    }
+
+    public function scopeSalesConfirmationAwaitingAdmin(Builder $query): Builder
+    {
+        return $query
+            ->whereScCleared()
+            ->where(fn (Builder $awaiting) => $awaiting
+                ->whereDoesntHave('salesConfirmation')
+                ->orWhereHas('salesConfirmation', fn (Builder $sc) => $sc
+                    ->whereDisposition(SalesConfirmationStatus::PendingAdmin)));
+    }
+
+    public function scopeWhereScBlocked(Builder $query): Builder
+    {
+        return $query->where('sc_process_state', PoCustomerScProcessState::Blocked->value);
+    }
+
+    public function scopeWhereScCleared(Builder $query): Builder
+    {
+        return $query->where('sc_process_state', PoCustomerScProcessState::Cleared->value);
+    }
+
+    public function scopeWhereScDisposition(Builder $query, SalesConfirmationStatus $status): Builder
+    {
+        return $query->whereHas('salesConfirmation', fn (Builder $sc) => $sc->whereDisposition($status));
+    }
+
     public function isSalesConfirmationVisibleTo(User $user): bool
     {
         return static::whereKey($this->getKey())->salesConfirmationVisibleTo($user)->exists();

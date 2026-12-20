@@ -1,27 +1,27 @@
 <template>
   <div :class="[
-    'relative min-h-screen overflow-hidden bg-surface dark:bg-darkmode-800 lg:dark:bg-darkmode-600',
-    'before:hidden before:lg:block before:content-[\'\'] before:w-[57%] before:-mt-[28%] before:-mb-[16%] before:-ml-[13%] before:absolute before:inset-y-0 before:left-0 before:transform before:rotate-[-4.5deg] before:bg-primary/20 before:rounded-[100%] before:z-20 before:dark:bg-darkmode-400',
-    'after:hidden after:lg:block after:content-[\'\'] after:w-[57%] after:-mt-[20%] after:-mb-[13%] after:-ml-[13%] after:absolute after:inset-y-0 after:left-0 before:transform after:rotate-[-4.5deg] after:bg-primary after:rounded-[100%] after:z-20 after:dark:bg-darkmode-700',
+    'relative min-h-screen overflow-hidden bg-surface',
+    'before:hidden before:lg:block before:content-[\'\'] before:w-[57%] before:-mt-[28%] before:-mb-[16%] before:-ml-[13%] before:absolute before:inset-y-0 before:left-0 before:transform before:rotate-[-4.5deg] before:bg-primary/20 before:rounded-[100%] before:z-20',
+    'after:hidden after:lg:block after:content-[\'\'] after:w-[57%] after:-mt-[20%] after:-mb-[13%] after:-ml-[13%] after:absolute after:inset-y-0 after:left-0 before:transform after:rotate-[-4.5deg] after:bg-primary after:rounded-[100%] after:z-20',
   ]">
     <div class="absolute inset-0 bg-center bg-cover bg-no-repeat"
       :style="{ backgroundImage: `url(${bgLogin})` }"></div>
 
-    <div class="absolute inset-0 bg-surface/80 dark:bg-darkmode-800/90 lg:dark:bg-surface/80"></div>
+    <div class="absolute inset-0 bg-surface/80"></div>
 
     <div class="relative z-30 flex min-h-screen flex-col lg:grid lg:grid-cols-2">
       <header
         class="relative flex h-[290px] shrink-0 flex-col items-center justify-center overflow-hidden px-6 pb-8 text-center md:h-[480px] md:pb-12 lg:hidden">
         <div aria-hidden="true"
-          class="absolute bottom-0 left-1/2 h-[200%] w-[210%] -translate-x-1/2 -rotate-2 rounded-[50%] bg-primary/20 dark:bg-darkmode-400">
+          class="absolute bottom-0 left-1/2 h-[200%] w-[210%] -translate-x-1/2 -rotate-2 rounded-[50%] bg-primary/20">
         </div>
         <div aria-hidden="true"
-          class="absolute bottom-3 left-1/2 h-[200%] w-[210%] -translate-x-1/2 rounded-[50%] bg-primary dark:bg-darkmode-700 md:bottom-5">
+          class="absolute bottom-3 left-1/2 h-[200%] w-[210%] -translate-x-1/2 rounded-[50%] bg-primary md:bottom-5">
         </div>
 
         <img class="relative w-64 -intro-y md:w-[400px]" :src="logoUrll" alt="CRS Logo" />
 
-        <p class="relative -mt-10 text-sm text-ink-on-solid/80 -intro-y md:-mt-16 md:text-base dark:text-ink-secondary">
+        <p class="relative -mt-10 text-sm text-ink-on-solid/80 -intro-y md:-mt-16 md:text-base">
           Integrated Operational System<span class="hidden md:inline"> for Crushed Stone</span>
         </p>
       </header>
@@ -34,7 +34,7 @@
         <div class="my-auto">
           <img class="w-[60%] max-w-md -mt-16 -intro-x" :src="logoUrll" alt="CRS Logo" />
 
-          <div class="mt-5 max-w-xs text-lg leading-relaxed text-ink-on-solid/80 -intro-x xl:max-w-none dark:text-ink-secondary">
+          <div class="mt-5 max-w-xs text-lg leading-relaxed text-ink-on-solid/80 -intro-x xl:max-w-none">
             Integrated Operational System
             for Crushed Stone
           </div>
@@ -48,7 +48,7 @@
       <div
         class="relative -mt-6 flex flex-col items-center px-7 pb-10 md:-mt-7 lg:mt-0 lg:min-h-screen lg:justify-center lg:px-16 lg:py-10">
         <div
-          class="relative z-10 w-full max-w-[500px] rounded-3xl bg-surface px-6 py-7 shadow-xl dark:bg-darkmode-600 md:px-8 md:py-9 lg:max-w-[460px] lg:rounded-2xl lg:bg-surface/70 lg:py-10 lg:backdrop-blur-md lg:dark:bg-darkmode-600/80">
+          class="relative z-10 w-full max-w-[500px] rounded-xl bg-surface px-6 py-7 shadow-lg md:px-8 md:py-9 lg:max-w-[460px] lg:bg-surface/70 lg:py-10 lg:backdrop-blur-md">
           <h2 class="text-2xl font-bold intro-x lg:text-3xl">
             Sign In
           </h2>

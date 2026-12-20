@@ -5,7 +5,7 @@
       <div :id="panelId" class="refund-collapse" :class="{ 'refund-collapse-open': open }" :inert="!open">
         <div class="min-h-0 overflow-hidden">
           <div class="pb-3 refund-collapse-panel">
-            <div class="flex flex-wrap items-start gap-4 bg-slate-50 p-3 rounded-lg">
+            <div class="flex flex-wrap items-start gap-4 bg-subtle p-3 rounded-lg">
               <template v-if="editable">
                 <NumberField class="w-48" format="currency" label="Refund" suffix="/ m³" :model-value="refund"
                   :error="refundError" @update:model-value="emit('update:refund', $event)" />

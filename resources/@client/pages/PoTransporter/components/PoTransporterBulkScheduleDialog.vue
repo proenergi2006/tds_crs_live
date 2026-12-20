@@ -3,7 +3,7 @@
     :submit-disabled="deliveryOrders.length === 0" @close="emit('close')" @submit="submit">
     <div class="space-y-4">
       <ul class="flex flex-wrap gap-2 max-h-28 overflow-y-auto" aria-label="Delivery Order dipilih">
-        <li v-for="deliveryOrder in deliveryOrders" :key="deliveryOrder.id" class="bg-slate-100 px-2 py-1 rounded-md num-micro font-mono">
+        <li v-for="deliveryOrder in deliveryOrders" :key="deliveryOrder.id" class="bg-muted px-2 py-1 rounded-md num-micro font-mono">
           {{ deliveryOrder.number }}
         </li>
       </ul>

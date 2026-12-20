@@ -3,10 +3,11 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, required } from "@vuelidate/validators";
 
+import { FormLabel, FormSwitch, FormTextarea } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
-import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
+import Listbox from "@/components/SystemDesign/Form/Listbox.vue";
 import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
-import { FormLabel, FormSelect, FormSwitch, FormTextarea } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 import { formatCurrency, formatNumber } from "@/utils/format";
@@ -16,7 +17,7 @@ import type { TransportAreaRef, TransportTariff, TransportType, VolumeRef } from
 
 const TRANSPORT_TYPE_OPTIONS: EnumOption<TransportType>[] = [
   { value: "VESSEL", label: "Kapal" },
-  { value: "TRUCK", label: "Truck" },
+  { value: "TRUCK", label: "Truk" },
 ];
 
 const transportTariffApi = createResourceApi("/transport-tariffs");
@@ -25,21 +26,11 @@ const transportAreaApi = createResourceApi("/transport-areas");
 const volumeApi = createResourceApi("/volumes");
 const { success, error } = useNotification();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: TransportTariff | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: TransportTariff | null }>(), {
+  item: null,
+});
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: TransportTariff, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: TransportTariff, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
@@ -73,27 +64,29 @@ const serverErrors = reactive({
 });
 
 const rules = {
-  transporter_id: {
-    required: helpers.withMessage("Transporter wajib dipilih", required),
-  },
-  transport_type: {
-    required: helpers.withMessage("Jenis Angkutan wajib dipilih", required),
-  },
-  transport_area_id: {
-    required: helpers.withMessage("Transport Area wajib dipilih", required),
-  },
-  volume_id: {
-    required: helpers.withMessage("Volume wajib dipilih", required),
-  },
-  rate: {
-    required: helpers.withMessage("COGS transport wajib diisi", required),
-  },
+  transporter_id: { required: helpers.withMessage("Transporter wajib dipilih", required) },
+  transport_type: { required: helpers.withMessage("Jenis Angkutan wajib dipilih", required) },
+  transport_area_id: { required: helpers.withMessage("Area Angkut wajib dipilih", required) },
+  volume_id: { required: helpers.withMessage("Volume wajib dipilih", required) },
+  rate: { required: helpers.withMessage("COGS transport wajib diisi", required) },
 };
 
 const v$ = useVuelidate(rules, form);
 
 const sellingPrice = computed<number | null>(() =>
   form.margin === null ? null : Number(form.rate) + Number(form.margin),
+);
+
+const transporterOptions = computed<SelectOption[]>(() =>
+  options.transporters.value.map((t) => ({ value: t.id, label: t.company_name })),
+);
+
+const transportAreaOptions = computed<SelectOption[]>(() =>
+  options.transportAreas.value.map((w) => ({ value: w.id, label: w.name })),
+);
+
+const volumeOptions = computed<SelectOption[]>(() =>
+  options.volumes.value.map((v) => ({ value: v.id, label: formatNumber(v.volume) })),
 );
 
 watch(
@@ -149,7 +142,6 @@ function resetForm() {
   form.note = "";
   form.is_active = true;
 }
-
 
 function resetErrors() {
   formError.value = null;
@@ -208,11 +200,13 @@ async function submitForm() {
   try {
     const payload = buildPayload();
     const { data } =
-      props.mode === "create" ? await transportTariffApi.store(payload) : await transportTariffApi.update(props.item!.id, payload);
+      props.mode === "create"
+        ? await transportTariffApi.store(payload)
+        : await transportTariffApi.update(props.item!.id, payload);
 
     success(
       "Berhasil",
-      props.mode === "create" ? "Transport Tariff berhasil ditambahkan" : "Transport Tariff berhasil diperbarui",
+      props.mode === "create" ? "Tarif angkut berhasil ditambahkan" : "Tarif angkut berhasil diperbarui",
     );
     emit("success", data.data, props.mode);
   } catch (e: any) {
@@ -224,71 +218,78 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Transport Tariff' : 'Edit Transport Tariff'"
-    :loading="loading" :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" @close="$emit('close')" @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Tarif Angkut' : 'Ubah Tarif Angkut'"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="space-y-4">
-      <div>
-        <FormLabel htmlFor="tariff-transporter">
-          Transporter
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="tariff-transporter" v-model="form.transporter_id"
-          :class="getFieldError('transporter_id') ? 'border-rose-500' : ''">
-          <option disabled value="">-- Pilih Transporter --</option>
-          <option v-for="t in options.transporters.value" :key="t.id" :value="t.id">{{ t.company_name }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('transporter_id')" class="text-caption !text-rose-600">{{
-          getFieldError("transporter_id") }}</small>
-      </div>
+      <Combobox
+        :model-value="form.transporter_id"
+        :options="transporterOptions"
+        label="Transporter"
+        required
+        placeholder="Pilih transporter"
+        :clearable="false"
+        :error="getFieldError('transporter_id')"
+        @update:model-value="(val) => (form.transporter_id = val == null || val === '' ? '' : Number(val))"
+      />
 
-      <div>
-        <FormLabel htmlFor="tariff-transport-type">
-          Jenis Angkutan
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="tariff-transport-type" v-model="form.transport_type"
-          :class="getFieldError('transport_type') ? 'border-rose-500' : ''">
-          <option disabled value="">-- Pilih Jenis Angkutan --</option>
-          <option v-for="opt in TRANSPORT_TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('transport_type')" class="text-caption !text-rose-600">{{
-          getFieldError("transport_type") }}</small>
-      </div>
+      <Listbox
+        :model-value="form.transport_type"
+        :options="TRANSPORT_TYPE_OPTIONS"
+        label="Jenis Angkutan"
+        required
+        placeholder="Pilih jenis angkutan"
+        :error="getFieldError('transport_type')"
+        @update:model-value="(val) => (form.transport_type = (val as TransportType | null) ?? '')"
+      />
 
-      <div>
-        <FormLabel htmlFor="tariff-transport-area">
-          Transport Area
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="tariff-transport-area" v-model="form.transport_area_id"
-          :class="getFieldError('transport_area_id') ? 'border-rose-500' : ''">
-          <option disabled value="">-- Pilih Transport Area --</option>
-          <option v-for="w in options.transportAreas.value" :key="w.id" :value="w.id">{{ w.name }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('transport_area_id')" class="text-caption !text-rose-600">{{
-          getFieldError("transport_area_id") }}</small>
-      </div>
+      <Combobox
+        :model-value="form.transport_area_id"
+        :options="transportAreaOptions"
+        label="Area Angkut"
+        required
+        placeholder="Pilih area angkut"
+        :clearable="false"
+        :error="getFieldError('transport_area_id')"
+        @update:model-value="(val) => (form.transport_area_id = val == null || val === '' ? '' : Number(val))"
+      />
 
-      <div>
-        <FormLabel htmlFor="tariff-volume">
-          Volume
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="tariff-volume" v-model="form.volume_id"
-          :class="getFieldError('volume_id') ? 'border-rose-500' : ''">
-          <option disabled value="">-- Pilih Volume --</option>
-          <option v-for="v in options.volumes.value" :key="v.id" :value="v.id">{{ formatNumber(v.volume) }}</option>
-        </FormSelect>
-        <small v-if="getFieldError('volume_id')" class="text-caption !text-rose-600">{{ getFieldError("volume_id")
-          }}</small>
-      </div>
+      <Combobox
+        :model-value="form.volume_id"
+        :options="volumeOptions"
+        label="Volume"
+        required
+        placeholder="Pilih volume"
+        :clearable="false"
+        :error="getFieldError('volume_id')"
+        @update:model-value="(val) => (form.volume_id = val == null || val === '' ? '' : Number(val))"
+      />
 
-      <NumberField format="currency" id="tariff-rate" v-model="form.rate" label="COGS Transport/m³" required
-        :error="getFieldError('rate')" />
+      <NumberField
+        format="currency"
+        id="tariff-rate"
+        v-model="form.rate"
+        label="COGS Transport/m³"
+        required
+        :error="getFieldError('rate')"
+      />
 
-      <NumberField format="currency" id="tariff-margin" :model-value="form.margin" label="Margin/m³" placeholder="Belum diisi"
-        :error="getFieldError('margin')" @update:model-value="(v) => (form.margin = v)" />
+      <NumberField
+        format="currency"
+        id="tariff-margin"
+        :model-value="form.margin"
+        label="Margin/m³"
+        placeholder="Belum diisi"
+        :error="getFieldError('margin')"
+        @update:model-value="(v) => (form.margin = v)"
+      />
 
       <div>
         <FormLabel>Harga Jual/m³</FormLabel>
@@ -306,10 +307,11 @@ async function submitForm() {
           <FormSwitch>
             <FormSwitch.Input v-model="form.is_active" type="checkbox" />
           </FormSwitch>
-          <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+          <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
         </div>
-        <small v-if="getFieldError('is_active')" class="text-caption !text-rose-600">{{ getFieldError("is_active")
-          }}</small>
+        <small v-if="getFieldError('is_active')" class="text-caption !text-danger-text">{{
+          getFieldError("is_active")
+        }}</small>
       </div>
     </div>
   </FormModal>

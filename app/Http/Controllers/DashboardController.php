@@ -2,52 +2,44 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\BuildMarketingActionItemsAction;
 use App\Actions\Dashboard\BuildMarketingRecentActivityAction;
-use App\Enums\DocumentApprovalStatus;
 use App\Enums\DocumentApprovalStepStatus;
 use App\Enums\PoSupplierStatus;
 use App\Enums\QuotationBrand;
 use App\Enums\QuotationStatus;
 use App\Enums\QuotationVerifierRole;
 use App\Http\Responses\ApiResponse;
-use App\Models\Customer;
 use App\Models\PoSupplier;
 use App\Models\Quotation;
+use App\Queries\MarketingDashboardSummaryQuery;
 use App\Support\ProductPrice\PricePeriodCompletenessQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function marketingSummary(Request $request)
-    {
+    private const MARKETING_ACTIVITY_LIMIT = 5;
+    private const MARKETING_ACTION_ITEMS_LIMIT = 6;
+
+    public function marketingSummary(
+        Request $request,
+        MarketingDashboardSummaryQuery $summary,
+        BuildMarketingRecentActivityAction $recentActivity,
+        BuildMarketingActionItemsAction $actionItems
+    ): JsonResponse {
         $userId = $request->user()->id;
 
-        $customerBase = Customer::where('id_user', $userId);
-        $customerTotal = (clone $customerBase)->count();
-
-        $customerVerified = (clone $customerBase)
-            ->whereHas('latestVerification', fn($vq) => $vq->whereHas('latestDocumentApproval', fn($aq) => $aq->where('status', DocumentApprovalStatus::Approved)))
-            ->count();
-        $customerUnverified = $customerTotal - $customerVerified;
-
-        $quotationBase = Quotation::where('user_id', $userId);
-        $quotationTotal = (clone $quotationBase)->count();
-        $quotationApproved = (clone $quotationBase)->where('status', QuotationStatus::Approved)->count();
-        $quotationUnapproved = $quotationTotal - $quotationApproved;
-
         return response()->json([
-            'customers' => [
-                'total'      => $customerTotal,
-                'verified'   => $customerVerified,
-                'unverified' => $customerUnverified,
-            ],
-            'quotations' => [
-                'total'      => $quotationTotal,
-                'approved'   => $quotationApproved,
-                'unapproved' => $quotationUnapproved,
-            ],
-            'recent_activities' => app(BuildMarketingRecentActivityAction::class)->execute($userId, 10),
+            ...$summary->summary($userId),
+            'recent_activities' => $recentActivity->execute(
+                $userId,
+                self::MARKETING_ACTIVITY_LIMIT
+            ),
+            'action_items'      => $actionItems->execute(
+                $userId,
+                self::MARKETING_ACTION_ITEMS_LIMIT
+            ),
         ]);
     }
 

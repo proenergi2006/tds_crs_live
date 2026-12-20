@@ -1,26 +1,15 @@
 <script setup lang="ts">
 withDefaults(
-  defineProps<{
-    modelValue: string;
-    value: string;
-    title: string;
-    description?: string;
-    disabled?: boolean;
-  }>(),
-  {
-    description: '',
-    disabled: false,
-  },
-)
+  defineProps<{ modelValue: string; value: string; title: string; description?: string; disabled?: boolean }>(),
+  { description: "", disabled: false },
+);
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-}>()
+const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 </script>
 
 <template>
   <label
-    class="flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition"
+    class="flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-[border-color,background-color,box-shadow] duration-motion-fast ease-motion-out motion-reduce:transition-none has-[:focus-visible]:border-focus/55 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus/15"
     :class="[
       modelValue === value ? 'border-primary bg-primary-subtle' : 'border-line hover:bg-subtle',
       disabled ? 'cursor-not-allowed opacity-60 hover:bg-transparent' : '',
@@ -36,10 +25,13 @@ const emit = defineEmits<{
     />
 
     <span
-      class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition"
+      class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-motion-fast ease-motion-out motion-reduce:transition-none"
       :class="modelValue === value ? 'border-primary' : 'border-line-strong'"
     >
-      <span v-if="modelValue === value" class="h-2 w-2 rounded-full bg-primary" />
+      <span
+        class="h-2 w-2 rounded-full bg-primary transition-transform duration-motion-fast ease-motion-out motion-reduce:transition-none"
+        :class="modelValue === value ? 'scale-100' : 'scale-0'"
+      />
     </span>
 
     <span class="text-sm">

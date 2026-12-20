@@ -12,16 +12,34 @@
     <div class="mt-3 space-y-3">
       <div>
         <FormLabel :htmlFor="numberInputId" class="text-caption">{{ numberLabel }}</FormLabel>
-        <FormInput :id="numberInputId" v-model="number" :placeholder="numberPlaceholder" :disabled="disabled"
-          autocomplete="off" :class="numberError ? 'border-danger' : ''" />
-        <small v-if="numberError" class="text-caption !text-danger-text">{{ numberError }}</small>
+        <FormInput
+          :id="numberInputId"
+          v-model="number"
+          :placeholder="numberPlaceholder"
+          :disabled="disabled"
+          autocomplete="off"
+          :aria-invalid="numberError ? 'true' : undefined"
+          :aria-describedby="numberError ? numberErrorId : undefined"
+          :class="numberError ? 'input-error' : ''"
+        />
+        <Transition name="field-error">
+          <small v-if="numberError" :id="numberErrorId" class="block input-error-text">{{ numberError }}</small>
+        </Transition>
       </div>
 
       <div>
         <FormLabel class="text-caption">Berkas</FormLabel>
-        <FileUploadField v-model="file" variant="tile" :accept="accept" :max-size-mb="maxSizeMb"
-          :existing-files="existingFiles" :open-file="openFile" :disabled="disabled" :error="fileError"
-          @remove-existing="$emit('remove-existing', $event)" />
+        <FileUploadField
+          v-model="file"
+          variant="tile"
+          :accept="accept"
+          :max-size-mb="maxSizeMb"
+          :existing-files="existingFiles"
+          :open-file="openFile"
+          :disabled="disabled"
+          :error="fileError"
+          @remove-existing="$emit('remove-existing', $event)"
+        />
       </div>
     </div>
 
@@ -30,19 +48,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId } from "vue";
 
-import { FormInput, FormLabel } from '@/components/Base/Form'
-import FileUploadField from '@/components/SystemDesign/Form/FileUploadField.vue'
-import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
+import { FormInput, FormLabel } from "@/components/Base/Form";
+import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 
-type DocumentExistingFile = {
-  name: string;
-  url?: string;
-}
+type DocumentExistingFile = { name: string; url?: string };
 
-const number = defineModel<string>('number', { default: '' })
-const file = defineModel<File | null>('file', { default: null })
+const number = defineModel<string>("number", { default: "" });
+const file = defineModel<File | null>("file", { default: null });
 
 const props = withDefaults(
   defineProps<{
@@ -61,24 +76,23 @@ const props = withDefaults(
   }>(),
   {
     required: false,
-    numberLabel: 'Nomor',
-    numberPlaceholder: '',
-    accept: '',
+    numberLabel: "Nomor",
+    numberPlaceholder: "",
+    accept: "",
     maxSizeMb: 4,
     existingFile: null,
     openFile: undefined,
-    numberError: '',
-    fileError: '',
+    numberError: "",
+    fileError: "",
     disabled: false,
-    hint: '',
+    hint: "",
   },
-)
+);
 
-defineEmits<{
-  (e: 'remove-existing', file: DocumentExistingFile): void;
-}>()
+defineEmits<{ (e: "remove-existing", file: DocumentExistingFile): void }>();
 
-const numberInputId = useId()
+const numberInputId = useId();
+const numberErrorId = useId();
 
-const existingFiles = computed(() => (props.existingFile ? [props.existingFile] : []))
+const existingFiles = computed(() => (props.existingFile ? [props.existingFile] : []));
 </script>

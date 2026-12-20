@@ -1,152 +1,152 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import axios from 'axios'
+import { computed, onMounted, ref, watch } from "vue";
+import axios from "axios";
 
-import Button from '@/components/Base/Button'
-import Lucide from '@/components/Base/Lucide'
-import TomSelect from '@/components/Base/TomSelect'
-import { Dialog } from '@/components/Base/Headless'
-import { FormLabel } from '@/components/Base/Form'
-import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
-import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-import { createResourceApi } from '@/utils/resourceApi'
+import Button from "@/components/Base/Button";
+import Lucide from "@/components/Base/Lucide";
+import { Dialog } from "@/components/Base/Headless";
+import { FormLabel } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
+import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
+import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import { createResourceApi } from "@/utils/resourceApi";
 
 interface UserOption {
-  id: number
-  name: string
+  id: number;
+  name: string;
 }
 
 interface CustomerRow {
-  id_customer: number
-  company_name: string
+  id_customer: number;
+  company_name: string;
 }
 
-const { success, error: notifyError } = useNotification()
-const userApi = createResourceApi('/users')
+const { success, error: notifyError } = useNotification();
+const userApi = createResourceApi("/users");
 
-const users = ref<UserOption[]>([])
-const loadingUsers = ref(false)
-const selectedFromUserId = ref('')
-const selectedToUserId = ref('')
+const users = ref<UserOption[]>([]);
+const loadingUsers = ref(false);
+const selectedFromUserId = ref("");
+const selectedToUserId = ref("");
 
-const customersOfFromUser = ref<CustomerRow[]>([])
-const loadingCustomers = ref(false)
-const selectedCustomerIds = ref<Set<number>>(new Set())
+const customersOfFromUser = ref<CustomerRow[]>([]);
+const loadingCustomers = ref(false);
+const selectedCustomerIds = ref<Set<number>>(new Set());
 
-const showMigrateModal = ref(false)
-const migrating = ref(false)
+const showMigrateModal = ref(false);
+const migrating = ref(false);
 
-const fromUser = computed(() =>
-  users.value.find(u => u.id === Number(selectedFromUserId.value)) ?? null,
-)
-const toUser = computed(() =>
-  users.value.find(u => u.id === Number(selectedToUserId.value)) ?? null,
-)
-const toUserOptions = computed(() =>
-  users.value.filter(u => u.id !== Number(selectedFromUserId.value)),
-)
+const fromUser = computed(() => users.value.find((u) => u.id === Number(selectedFromUserId.value)) ?? null);
+const toUser = computed(() => users.value.find((u) => u.id === Number(selectedToUserId.value)) ?? null);
+const fromUserOptions = computed<SelectOption[]>(() =>
+  users.value.map((u) => ({ value: String(u.id), label: u.name })),
+);
+const toUserOptions = computed<SelectOption[]>(() =>
+  users.value
+    .filter((u) => u.id !== Number(selectedFromUserId.value))
+    .map((u) => ({ value: String(u.id), label: u.name })),
+);
 
-const selectedCount = computed(() => selectedCustomerIds.value.size)
-const allSelected = computed(() =>
-  customersOfFromUser.value.length > 0 &&
-  selectedCustomerIds.value.size === customersOfFromUser.value.length,
-)
+const selectedCount = computed(() => selectedCustomerIds.value.size);
+const allSelected = computed(
+  () => customersOfFromUser.value.length > 0 && selectedCustomerIds.value.size === customersOfFromUser.value.length,
+);
 
-onMounted(fetchUsers)
+onMounted(fetchUsers);
 
 watch(selectedFromUserId, () => {
-  selectedCustomerIds.value.clear()
-  customersOfFromUser.value = []
+  selectedCustomerIds.value.clear();
+  customersOfFromUser.value = [];
 
   if (selectedFromUserId.value) {
-    fetchCustomersOfFromUser()
+    fetchCustomersOfFromUser();
   }
-})
+});
 
 async function fetchUsers() {
-  loadingUsers.value = true
+  loadingUsers.value = true;
 
   try {
-    const { data } = await userApi.getAll({ as_list: true })
-    const list = Array.isArray(data) ? data : (data.data ?? [])
-    users.value = list.map((u: any) => ({ id: u.id, name: u.name }))
+    const { data } = await userApi.getAll({ as_list: true });
+    const list = Array.isArray(data) ? data : (data.data ?? []);
+    users.value = list.map((u: any) => ({ id: u.id, name: u.name }));
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat daftar user')
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memuat daftar user");
   } finally {
-    loadingUsers.value = false
+    loadingUsers.value = false;
   }
 }
 
 async function fetchCustomersOfFromUser() {
-  loadingCustomers.value = true
+  loadingCustomers.value = true;
 
   try {
-    const { data } = await axios.get('/api/admin/customers/by-owner', {
+    const { data } = await axios.get("/api/admin/customers/by-owner", {
       params: { user_id: selectedFromUserId.value },
-    })
-    customersOfFromUser.value = data.data ?? []
+    });
+    customersOfFromUser.value = data.data ?? [];
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memuat customer milik marketing ini')
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memuat customer milik marketing ini");
   } finally {
-    loadingCustomers.value = false
+    loadingCustomers.value = false;
   }
 }
 
 function isChecked(idCustomer: number) {
-  return selectedCustomerIds.value.has(idCustomer)
+  return selectedCustomerIds.value.has(idCustomer);
 }
 
 function toggleCustomer(idCustomer: number, checked: boolean) {
   if (checked) {
-    selectedCustomerIds.value.add(idCustomer)
+    selectedCustomerIds.value.add(idCustomer);
   } else {
-    selectedCustomerIds.value.delete(idCustomer)
+    selectedCustomerIds.value.delete(idCustomer);
   }
 }
 
 function toggleSelectAll(checked: boolean) {
   if (checked) {
-    customersOfFromUser.value.forEach(c => selectedCustomerIds.value.add(c.id_customer))
+    customersOfFromUser.value.forEach((c) => selectedCustomerIds.value.add(c.id_customer));
   } else {
-    selectedCustomerIds.value.clear()
+    selectedCustomerIds.value.clear();
   }
 }
 
 function openMigrateModal() {
-  if (selectedCount.value === 0) return
-  selectedToUserId.value = ''
-  showMigrateModal.value = true
+  if (selectedCount.value === 0) return;
+  selectedToUserId.value = "";
+  showMigrateModal.value = true;
 }
 
 function closeMigrateModal() {
-  if (migrating.value) return
-  showMigrateModal.value = false
+  if (migrating.value) return;
+  showMigrateModal.value = false;
 }
 
 async function confirmMigrate() {
-  if (!selectedToUserId.value || selectedCustomerIds.value.size === 0) return
+  if (!selectedToUserId.value || selectedCustomerIds.value.size === 0) return;
 
-  migrating.value = true
+  migrating.value = true;
 
   try {
-    const { data } = await axios.post('/api/admin/customers/migrate-ownership', {
+    const { data } = await axios.post("/api/admin/customers/migrate-ownership", {
       customer_ids: Array.from(selectedCustomerIds.value),
       to_user_id: Number(selectedToUserId.value),
-    })
+    });
 
     success(
-      'Berhasil',
-      `${data.migrated_count} customer berhasil dipindahkan ke ${toUser.value?.name ?? 'marketing baru'}.`,
-    )
+      "Berhasil",
+      `${data.migrated_count} customer berhasil dipindahkan ke ${toUser.value?.name ?? "marketing baru"}.`,
+    );
 
-    showMigrateModal.value = false
-    selectedCustomerIds.value.clear()
-    await fetchCustomersOfFromUser()
+    showMigrateModal.value = false;
+    selectedCustomerIds.value.clear();
+    await fetchCustomersOfFromUser();
   } catch (e: any) {
-    notifyError('Gagal', e.response?.data?.message ?? 'Gagal memigrasi kepemilikan customer')
+    notifyError("Gagal", e.response?.data?.message ?? "Gagal memigrasi kepemilikan customer");
   } finally {
-    migrating.value = false
+    migrating.value = false;
   }
 }
 </script>
@@ -154,9 +154,10 @@ async function confirmMigrate() {
 <template>
   <div class="page-content-wrapper">
     <div class="intro-y flex flex-col gap-4">
-
-      <PageHeader title="Migrasi Kepemilikan Customer"
-        description="Pindahkan kepemilikan customer dari satu marketing/pemilik ke marketing/pemilik lain, bisa sekaligus banyak customer." />
+      <PageHeader
+        title="Migrasi Kepemilikan Customer"
+        description="Pindahkan kepemilikan customer dari satu marketing/pemilik ke marketing/pemilik lain, bisa sekaligus banyak customer."
+      />
 
       <CardSection title="Pilih Marketing/Pemilik Lama">
         <template #meta>
@@ -165,24 +166,29 @@ async function confirmMigrate() {
 
         <div class="max-w-md">
           <FormLabel for="from-user">Marketing/Pemilik Lama</FormLabel>
-          <TomSelect id="from-user" v-model="selectedFromUserId" class="w-full"
-            :options="{ placeholder: 'Cari marketing/pemilik...', dropdownParent: 'body' }">
-            <option value="">-- Pilih marketing/pemilik --</option>
-            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
-          </TomSelect>
+          <Combobox
+            id="from-user"
+            :model-value="selectedFromUserId"
+            :options="fromUserOptions"
+            placeholder="Cari marketing/pemilik..."
+            @update:model-value="(val) => (selectedFromUserId = String(val ?? ''))"
+          />
           <small v-if="loadingUsers" class="text-caption mt-1 block">Memuat daftar user...</small>
         </div>
       </CardSection>
 
-      <CardSection v-if="selectedFromUserId" title="Customer Milik Marketing Ini"
-        flush>
+      <CardSection v-if="selectedFromUserId" title="Customer Milik Marketing Ini" flush>
         <template #meta>
-          <span class="text-caption">Customer aktif yang saat ini dimiliki oleh {{ fromUser?.name ?? '-' }}.</span>
+          <span class="text-caption">Customer aktif yang saat ini dimiliki oleh {{ fromUser?.name ?? "-" }}.</span>
         </template>
 
         <template #action>
-          <Button variant="primary" class="inline-flex items-center gap-2" :disabled="selectedCount === 0"
-            @click="openMigrateModal">
+          <Button
+            variant="primary"
+            class="inline-flex items-center gap-2"
+            :disabled="selectedCount === 0"
+            @click="openMigrateModal"
+          >
             <Lucide icon="ArrowRightLeft" class="h-4 w-4" />
             Migrasi ke Marketing Lain
             <span v-if="selectedCount > 0" class="num-sm">({{ selectedCount }})</span>
@@ -194,9 +200,13 @@ async function confirmMigrate() {
             <thead class="bg-subtle">
               <tr>
                 <th class="w-12 px-4 py-3 text-center">
-                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-input"
-                    :checked="allSelected" :disabled="customersOfFromUser.length === 0"
-                    @change="toggleSelectAll(($event.target as HTMLInputElement).checked)" />
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-line-input"
+                    :checked="allSelected"
+                    :disabled="customersOfFromUser.length === 0"
+                    @change="toggleSelectAll(($event.target as HTMLInputElement).checked)"
+                  />
                 </th>
                 <th class="px-4 py-3 text-form-label text-left">Nama Perusahaan</th>
               </tr>
@@ -204,9 +214,7 @@ async function confirmMigrate() {
 
             <tbody class="divide-y divide-line bg-surface">
               <tr v-if="loadingCustomers">
-                <td colspan="2" class="px-4 py-8 text-center text-body">
-                  Memuat customer...
-                </td>
+                <td colspan="2" class="px-4 py-8 text-center text-body">Memuat customer...</td>
               </tr>
 
               <tr v-else-if="customersOfFromUser.length === 0">
@@ -217,9 +225,12 @@ async function confirmMigrate() {
 
               <tr v-for="c in customersOfFromUser" :key="c.id_customer" class="transition hover:bg-subtle">
                 <td class="px-4 py-3 text-center">
-                  <input type="checkbox" class="h-4 w-4 cursor-pointer rounded border-line-input"
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-line-input"
                     :checked="isChecked(c.id_customer)"
-                    @change="toggleCustomer(c.id_customer, ($event.target as HTMLInputElement).checked)" />
+                    @change="toggleCustomer(c.id_customer, ($event.target as HTMLInputElement).checked)"
+                  />
                 </td>
                 <td class="break-words px-4 py-3 text-body">{{ c.company_name }}</td>
               </tr>
@@ -227,39 +238,42 @@ async function confirmMigrate() {
           </table>
         </div>
       </CardSection>
-
     </div>
 
     <Dialog :open="showMigrateModal" size="md" @close="closeMigrateModal">
       <Dialog.Panel>
         <div class="p-6">
           <h3 class="text-section-title">Migrasi ke Marketing Lain</h3>
-          <p class="text-body mt-1">
-            Pilih marketing/pemilik baru untuk customer yang sudah dipilih.
-          </p>
+          <p class="text-body mt-1">Pilih marketing/pemilik baru untuk customer yang sudah dipilih.</p>
 
           <div class="mt-4">
             <FormLabel for="to-user">Marketing/Pemilik Baru</FormLabel>
-            <TomSelect id="to-user" v-model="selectedToUserId" class="w-full"
-              :options="{ placeholder: 'Cari marketing/pemilik...', dropdownParent: 'body' }">
-              <option value="">-- Pilih marketing/pemilik baru --</option>
-              <option v-for="u in toUserOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
-            </TomSelect>
+            <Combobox
+              id="to-user"
+              :model-value="selectedToUserId"
+              :options="toUserOptions"
+              placeholder="Cari marketing/pemilik baru..."
+              @update:model-value="(val) => (selectedToUserId = String(val ?? ''))"
+            />
           </div>
 
           <div class="mt-4 rounded-md bg-subtle p-3 text-body">
             <span class="num-sm font-semibold">{{ selectedCount }}</span>
             customer akan dipindahkan dari
-            <span class="font-semibold">{{ fromUser?.name ?? '-' }}</span>
+            <span class="font-semibold">{{ fromUser?.name ?? "-" }}</span>
             ke
-            <span class="font-semibold">{{ toUser?.name ?? '-' }}</span>.
+            <span class="font-semibold">{{ toUser?.name ?? "-" }}</span>.
           </div>
         </div>
 
         <div class="flex flex-wrap justify-end gap-3 border-t border-line px-6 py-4">
           <Button variant="outline-secondary" :disabled="migrating" @click="closeMigrateModal">Batal</Button>
-          <Button variant="primary" class="inline-flex items-center gap-2" :disabled="!selectedToUserId || migrating"
-            @click="confirmMigrate">
+          <Button
+            variant="primary"
+            class="inline-flex items-center gap-2"
+            :disabled="!selectedToUserId || migrating"
+            @click="confirmMigrate"
+          >
             <Lucide v-if="migrating" icon="Loader" class="h-4 w-4 animate-spin" />
             Konfirmasi
           </Button>

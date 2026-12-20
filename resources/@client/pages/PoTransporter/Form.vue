@@ -2,16 +2,16 @@
   <FormPage :guard-unsaved="false" surface="plain" size="full" :title="pageTitle" :description="pageDescription" :loading="saving"
     :error="formError" :show-footer="false" @submit="submit">
     <template #action>
-      <Button type="button" variant="white" class="inline-flex items-center gap-2" @click="goBack">
+      <Button type="button" variant="white" class="inline-flex items-center gap-2 max-lg:min-h-11" @click="goBack">
         <Lucide icon="ArrowLeft" class="w-4 h-4" />
         Kembali
       </Button>
     </template>
 
     <div v-if="loading" class="space-y-4 animate-pulse" aria-busy="true">
-      <div class="bg-slate-100 rounded-lg h-24"></div>
-      <div class="bg-slate-100 rounded-lg h-40"></div>
-      <div class="bg-slate-100 rounded-lg h-48"></div>
+      <div class="bg-muted rounded-lg h-24"></div>
+      <div class="bg-muted rounded-lg h-40"></div>
+      <div class="bg-muted rounded-lg h-48"></div>
     </div>
 
     <div v-else-if="loadError" class="space-y-3">
@@ -34,15 +34,15 @@
     <div v-else-if="options" class="items-start gap-4 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside class="lg:top-4 lg:sticky space-y-4 min-w-0" aria-label="Ringkasan PO Transporter">
         <InfoGrid v-if="planSummary" :items="planInfoItems" direction="vertical" />
-        <div v-else class="bg-white shadow-sm px-5 py-3 border border-slate-200 rounded-xl text-body-strong">Delivery
+        <div v-else class="bg-surface shadow-sm px-5 py-3 border border-line rounded-xl text-body-strong">Delivery
           Plan
           #{{ planId }}</div>
 
-        <div class="space-y-3 bg-white shadow-sm px-5 py-4 border border-slate-200 rounded-xl">
+        <div class="hidden lg:block space-y-3 bg-surface shadow-sm px-5 py-4 border border-line rounded-xl">
           <ul class="space-y-0.5">
             <li v-for="req in requirements" :key="req.key" class="flex items-center gap-1.5 text-caption">
               <Lucide :icon="req.done ? 'CheckCircle2' : 'Circle'" class="w-3.5 h-3.5 shrink-0"
-                :class="req.done ? 'text-success' : 'text-slate-300'" />
+                :class="req.done ? 'text-success' : 'text-ink-disabled'" />
               {{ req.label }}
             </li>
           </ul>
@@ -80,6 +80,46 @@
       </div>
     </div>
 
+    <LogisticsStickyActionBar
+      v-if="isCompactViewport && options && !noEligibleDeliveryOrders"
+      aria-label="Ringkasan dan simpan PO Transporter"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 text-body-strong">
+            <Lucide
+              :icon="completedRequirementsCount === requirements.length ? 'CheckCircle2' : 'Circle'"
+              class="h-4 w-4 shrink-0"
+              :class="completedRequirementsCount === requirements.length ? 'text-success' : 'text-ink-disabled'"
+            />
+            <span>{{ completedRequirementsCount }}/{{ requirements.length }} syarat siap</span>
+          </div>
+          <div class="truncate text-caption">
+            <template v-if="estimate !== null">
+              {{ form.tripIds.length }} DO ({{ formatVolume(selectedVolume) }}) · {{ formatCurrency(estimate) }}
+            </template>
+            <template v-else-if="nextMissingRequirement">
+              Berikutnya: {{ nextMissingRequirement }}
+            </template>
+            <template v-else>
+              {{ form.tripIds.length }} DO ({{ formatVolume(selectedVolume) }})
+            </template>
+          </div>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 px-4"
+          :disabled="saving || !canSubmit"
+        >
+          <Lucide v-if="saving" icon="Loader2" class="h-4 w-4 animate-spin" />
+          <Lucide v-else icon="Save" class="h-4 w-4" />
+          {{ isEdit ? "Simpan perubahan" : "Simpan draft" }}
+        </Button>
+      </div>
+    </LogisticsStickyActionBar>
+
     <ConfirmDialog :open="discardDialog.isOpen.value" variant="warning" icon="AlertTriangle"
       icon-class="bg-warning/10 text-warning" title="Buang perubahan?"
       description="Perubahan yang belum disimpan akan hilang." confirm-text="Buang" @close="settleDiscard(false)"
@@ -97,12 +137,14 @@ import axios from "axios";
 import Alert from "@/components/Base/Alert";
 import Button from "@/components/Base/Button";
 import Lucide from "@/components/Base/Lucide";
+import LogisticsStickyActionBar from "@/components/Logistics/LogisticsStickyActionBar.vue";
 import ConfirmDialog from "@/components/SystemDesign/Dialog/ConfirmDialog.vue";
 import FormPage from "@/components/SystemDesign/Form/FormPage.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
 import InfoGrid from "@/components/SystemDesign/Page/InfoGrid.vue";
-import { formatDate } from "@/utils/format";
+import { useViewport } from "@/composables/useViewport";
+import { formatCurrency, formatDate, formatVolume } from "@/utils/format";
 import { actionErrorMessage, redirectToErrorPage } from "@/utils/http-error-route";
 import type {
   ApiResponse,
@@ -143,6 +185,9 @@ interface PlanSummary {
 const route = useRoute();
 const router = useRouter();
 const { success, error: notifyError } = useNotification();
+const { isPhone, isTabletPortrait } = useViewport();
+
+const isCompactViewport = computed(() => isPhone.value || isTabletPortrait.value);
 
 const KNOWN_ERROR_KEY =
   /^(transporter_id|transport_type|transport_tariff_id|manual_rates(\.\d+\.(rate|delivery_plan_item_id))?|trip_ids(\.\d+)?)$/;
@@ -355,6 +400,10 @@ const requirements = computed(() => [
   { key: "transporter", label: "Transportir dipilih", done: form.transporterId > 0 },
   { key: "rate", label: "Tarif lengkap", done: estimate.value !== null },
 ]);
+
+const completedRequirementsCount = computed(() => requirements.value.filter((req) => req.done).length);
+
+const nextMissingRequirement = computed(() => requirements.value.find((req) => !req.done)?.label ?? "");
 
 const isDirty = computed<boolean>(() => initialSnapshot.value !== "" && takeSnapshot() !== initialSnapshot.value);
 

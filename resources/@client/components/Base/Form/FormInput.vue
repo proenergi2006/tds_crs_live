@@ -41,7 +41,7 @@ const computedClass = computed(() =>
   twMerge([
     "disabled:bg-muted disabled:text-ink-disabled disabled:cursor-not-allowed",
     "[&[readonly]]:bg-muted [&[readonly]]:cursor-not-allowed",
-    "transition duration-200 ease-in-out w-full text-sm bg-surface text-ink border-line-input shadow-sm rounded-md py-3 px-3 placeholder:text-ink-tertiary focus:ring-[3px] focus:ring-focus/15 focus:border-focus",
+    "transition-[border-color,box-shadow,background-color] duration-motion-fast ease-motion-out motion-reduce:transition-none w-full text-sm bg-surface text-ink border-line-input shadow-sm rounded-md py-3 px-3 placeholder:text-ink-tertiary focus:outline-none focus:ring-2 focus:ring-focus/10 focus:border-focus/55",
     props.formInputSize == "sm" && "text-xs py-1.5 px-2",
     props.formInputSize == "lg" && "text-lg py-1.5 px-4",
     props.rounded && "rounded-full",

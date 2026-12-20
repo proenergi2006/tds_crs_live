@@ -4,15 +4,21 @@
       v-for="tile in tiles"
       :key="tile.key"
       :title="tile.title"
-      class="flex flex-col gap-0.5 bg-slate-50 px-3 py-2 rounded-lg"
+      class="flex flex-col gap-0.5 bg-subtle px-3 py-2 rounded-lg"
     >
-      <span class="text-caption !text-slate-500">{{ tile.label }}</span>
-      <span class="num-md" :class="tile.count > 0 ? '!text-slate-900' : '!text-slate-500'">{{ tile.count }}</span>
+      <span class="text-caption !text-ink-tertiary">{{ tile.label }}</span>
+      <span class="num-md" :class="tile.count > 0 ? '!text-ink' : '!text-ink-tertiary'">{{ tile.count }}</span>
     </div>
   </div>
   <div v-else-if="chips.length" class="flex items-center gap-1.5 whitespace-nowrap max-md:flex-wrap">
-    <Badge v-for="chip in chips" :key="chip.key" :title="chip.title" variant="soft-secondary" size="sm"
-      class="items-center gap-1">
+    <Badge
+      v-for="chip in chips"
+      :key="chip.key"
+      :title="chip.title"
+      variant="soft-secondary"
+      size="sm"
+      class="items-center gap-1"
+    >
       {{ chip.label }}
       <span class="num-micro text-ink">{{ chip.count }}</span>
     </Badge>
@@ -21,17 +27,13 @@
 </template>
 
 <script setup lang="ts">
-import Badge from '@/components/SystemDesign/Data/Badge.vue'
 import { computed } from "vue";
 
-const props = withDefaults(
-  defineProps<{
-    quotations: number;
-    poCustomers: number;
-    variant?: "chips" | "tiles";
-  }>(),
-  { variant: "chips" },
-);
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+
+const props = withDefaults(defineProps<{ quotations: number; poCustomers: number; variant?: "chips" | "tiles" }>(), {
+  variant: "chips",
+});
 
 const tiles = computed(() => [
   { key: "quotation", label: "Penawaran", count: props.quotations, title: `${props.quotations} penawaran` },

@@ -1,6 +1,63 @@
 <template>
   <div>
-    <SimpleTable min-width="40rem" class="!border-0 !rounded-none">
+    <div class="lg:hidden">
+      <div v-if="eligibleDeliveryOrders.length > 0" class="border-b border-line bg-subtle px-4 py-3">
+        <LogisticsSelectionRow
+          :selected="allSelected"
+          label="Pilih semua DO yang layak"
+          selected-label="Semua DO layak dipilih"
+          :caption="`${eligibleDeliveryOrders.length} DO`"
+          aria-label="Pilih semua Delivery Order"
+          @toggle="emit('toggle-all', !allSelected)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2.5 p-3">
+        <LogisticsSelectionRow
+          v-for="deliveryOrder in deliveryOrders"
+          :key="`mobile:${deliveryOrder.id}`"
+          :selected="selectedIds.includes(deliveryOrder.id)"
+          :disabled="!deliveryOrder.eligible"
+          :aria-label="`Pilih Delivery Order ${deliveryOrder.number}`"
+          @toggle="emit('toggle', deliveryOrder.id)"
+        >
+          <span class="flex items-baseline justify-between gap-2">
+            <span class="num-sm font-mono font-semibold" :class="selectedIds.includes(deliveryOrder.id) && deliveryOrder.eligible ? '!text-primary-text' : ''">
+              {{ deliveryOrder.number }}
+            </span>
+            <span class="text-caption">#{{ deliveryOrder.trip_no }}</span>
+          </span>
+
+          <span class="mt-0.5 block text-body">
+            {{ productLabelOf(deliveryOrder.delivery_plan_item_id) }}
+          </span>
+
+          <span class="mt-2.5 grid grid-cols-3 gap-2 border-t border-line pt-2">
+            <span class="block min-w-0">
+              <span class="block text-caption">Volume</span>
+              <span class="block num-sm truncate">{{ formatVolume(deliveryOrder.planned_volume) }}</span>
+            </span>
+            <span class="block min-w-0">
+              <span class="block text-caption">Penawaran</span>
+              <span class="block num-sm truncate">{{ quotationText(deliveryOrder.delivery_plan_item_id) }}</span>
+            </span>
+            <span class="block min-w-0 text-right">
+              <span class="block text-caption">Biaya PO</span>
+              <span class="block num-sm truncate">{{ rateText(deliveryOrder.delivery_plan_item_id) }}</span>
+            </span>
+          </span>
+
+          <span v-if="deliveryOrderErrors[deliveryOrder.id]" class="mt-2 block text-caption !text-danger-text">
+            {{ deliveryOrderErrors[deliveryOrder.id] }}
+          </span>
+          <span v-else-if="!deliveryOrder.eligible" class="mt-2 block text-caption !text-ink-secondary">
+            {{ reasonOf(deliveryOrder) }}
+          </span>
+        </LogisticsSelectionRow>
+      </div>
+    </div>
+
+    <SimpleTable min-width="40rem" class="hidden lg:block !border-0 !rounded-none">
       <template #head>
         <tr>
           <th class="w-10">
@@ -58,6 +115,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import LogisticsSelectionRow from "@/components/Logistics/LogisticsSelectionRow.vue";
 import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
 import { formatCurrency, formatNumber, formatVolume, VOLUME_UNIT } from "@/utils/format";
 import type { PoTransporterOptionTrip } from "@/types";

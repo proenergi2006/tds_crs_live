@@ -101,6 +101,7 @@ class QuotationController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_penawaran', 'ilike', "%{$search}%")
+                    ->orWhere('keterangan', 'ilike', "%{$search}%")
                     ->orWhereHas('customer', fn($cq) => $cq->where('company_name', 'ilike', "%{$search}%"))
                     ->orWhereHas('customerContact', fn($cq) => $cq->where('full_name', 'ilike', "%{$search}%"));
             });
@@ -276,9 +277,7 @@ class QuotationController extends Controller
                 ->where('status', QuotationStatus::Approved)
                 ->whereHas('poCustomers')
                 ->count(),
-            'expiring_soon'         => (clone $ready)
-                ->whereDate('sampai_dengan', '<=', $today->copy()->addDays(self::EXPIRING_SOON_DAYS)->toDateString())
-                ->count(),
+            'expiring_soon'         => Quotation::visibleTo($user)->expiringSoon($today, self::EXPIRING_SOON_DAYS)->count(),
             'expiring_soon_days'    => self::EXPIRING_SOON_DAYS,
             ...$this->needsActionSummary($user, $today),
         ];

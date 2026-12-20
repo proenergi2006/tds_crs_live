@@ -1,5 +1,5 @@
 <template>
-  <div v-if="legs.length > 0" class="bg-slate-50 border border-slate-200 rounded-xl">
+  <div v-if="legs.length > 0" class="bg-subtle border border-line rounded-xl">
     <button
       type="button"
       class="flex justify-between items-center gap-3 px-4 py-2.5 w-full text-left"
@@ -7,11 +7,11 @@
       @click="open = !open"
     >
       <span class="text-overline">Referensi transport di penawaran</span>
-      <Lucide icon="ChevronDown" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0" :class="open ? 'rotate-180' : ''" />
+      <Lucide icon="ChevronDown" class="w-4 h-4 text-ink-tertiary transition-transform duration-200 shrink-0" :class="open ? 'rotate-180' : ''" />
     </button>
 
     <div v-show="open" class="flex flex-col gap-3 px-4 pb-3">
-      <div v-for="(leg, index) in legs" :key="index" class="bg-white px-4 py-3 border border-slate-200 rounded-lg">
+      <div v-for="(leg, index) in legs" :key="index" class="bg-surface px-4 py-3 border border-line rounded-lg">
         <div class="flex justify-between items-baseline gap-3">
           <span class="text-body-strong">{{ transportTypeLabel(leg.transport_type) }}</span>
           <span class="num-sm">

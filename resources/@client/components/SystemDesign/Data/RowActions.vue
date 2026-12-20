@@ -1,5 +1,5 @@
 <template>
-  <div class="inline-flex justify-center items-center gap-2 max-md:[&_button]:!min-h-10 max-md:[&_button]:!min-w-10 max-md:[&_a]:!min-h-10 max-md:[&_a]:!min-w-10">
+  <div class="inline-flex justify-center items-center gap-2 max-md:[&_button]:!min-h-11 max-md:[&_button]:!min-w-11 max-md:[&_a]:!min-h-11 max-md:[&_a]:!min-w-11">
     <Button v-if="primary" :as="primary.to && !isInactive(primary) ? RouterLink : 'button'"
       :to="isInactive(primary) ? undefined : primary.to"
       :type="primary.to && !isInactive(primary) ? undefined : 'button'" variant="soft-secondary"

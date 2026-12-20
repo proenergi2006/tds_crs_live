@@ -20,6 +20,9 @@ interface Colors extends DefaultColors {
   danger: string;
   light: string;
   dark: string;
+  surface: string;
+  line: { DEFAULT: string; strong: string; input: string };
+  ink: { DEFAULT: string; secondary: string; tertiary: string };
   darkmode: {
     50: string;
     100: string;

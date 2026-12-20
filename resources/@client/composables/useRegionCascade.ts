@@ -1,5 +1,7 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import axios from "axios";
+
+import type { SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 
 export interface RegionOption {
   id: string;
@@ -17,6 +19,14 @@ export function useRegionCascade() {
   const loadingRegencies = ref(false);
   const loadingDistricts = ref(false);
   const loadingVillages = ref(false);
+
+  const toOptions = (items: RegionOption[]): SelectOption[] =>
+    items.map((item) => ({ value: item.id, label: item.name }));
+
+  const provinceOptions = computed(() => toOptions(provinces.value));
+  const regencyOptions = computed(() => toOptions(regencies.value));
+  const districtOptions = computed(() => toOptions(districts.value));
+  const villageOptions = computed(() => toOptions(villages.value));
 
   function extractList(raw: any): RegionOption[] {
     return Array.isArray(raw?.data) ? raw.data : [];
@@ -39,9 +49,7 @@ export function useRegionCascade() {
     if (!provinceId) return;
     loadingRegencies.value = true;
     try {
-      const { data } = await axios.get(
-        `/api/provinces/${provinceId}/regencies`,
-      );
+      const { data } = await axios.get(`/api/provinces/${provinceId}/regencies`);
       regencies.value = extractList(data);
     } catch {
       regencies.value = [];
@@ -83,6 +91,10 @@ export function useRegionCascade() {
     regencies,
     districts,
     villages,
+    provinceOptions,
+    regencyOptions,
+    districtOptions,
+    villageOptions,
     loadingProvinces,
     loadingRegencies,
     loadingDistricts,

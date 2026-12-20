@@ -51,11 +51,8 @@ export interface QuotationItemLine {
 }
 
 export interface QuotationIndexRowItem {
-  id: number
-  quantity: number | string | null
   product: {
     nama_produk: string
-    jenis: { nama: string } | null
     ukuran: { nama_ukuran: string } | null
   } | null
 }
@@ -65,42 +62,22 @@ export interface QuotationIndexRow {
   nomor_penawaran: string | null
   keterangan: string | null
   user_id: number
-  status: QuotationStatus
-  status_label: string | null
   display_status: QuotationDisplayStatus
   display_status_label: string
   is_period_expired: boolean
   period_status: QuotationPeriodStatus
   brand: QuotationBrand
-  brand_label: string
-  masa_berlaku: string | null
   sampai_dengan: string | null
+  created_at: string | null
   total_volume: number | string | null
+  dpp: number
+  price_tier?: QuotationPriceTier | null
+  verifier_role?: string | null
+  can_verify: boolean
   customer: { id_customer: number; company_name: string } | null
   marketing: { name: string } | null
   lokasi_pengiriman: string | null
   items: QuotationIndexRowItem[]
-  has_po_customer: boolean
-  created_at: string
-}
-
-export interface QuotationQueueRow {
-  id: number
-  nomor_penawaran: string | null
-  status: QuotationStatus
-  display_status: QuotationDisplayStatus
-  display_status_label: string
-  period_status: QuotationPeriodStatus
-  brand: QuotationBrand
-  brand_label: string
-  price_tier: QuotationPriceTier | null
-  masa_berlaku: string | null
-  sampai_dengan: string | null
-  customer: { company_name: string } | null
-  created_at: string | null
-  marketing: { name: string } | null
-  verifier_role: string | null
-  can_verify: boolean
 }
 
 export interface QuotationRefundLine {
@@ -318,6 +295,8 @@ export interface PoCustomerIndexRow {
   can_update: boolean
 }
 
+export type PoCustomerQueueTab = "needs_action" | "all";
+
 export interface PoCustomerIndexSummary {
   total_count: number
   total_value: number
@@ -325,6 +304,7 @@ export interface PoCustomerIndexSummary {
   unplanned_volume: number
   overdue_count: number
   awaiting_sc_count: number
+  needs_action: number
 }
 
 export type DeliveryPlanningFilter = 'open' | 'complete'
@@ -487,6 +467,17 @@ export interface PoCustomerDetail {
   progress: PoCustomerProgress
   next_action: PoCustomerNextAction | null
   credit_position: PoCustomerCreditPosition | null
+}
+
+export type SalesConfirmationQueueTab = "needs_action" | "all";
+
+export interface SalesConfirmationQueueSummary {
+  needs_action: number;
+  pending_admin: number;
+  in_approval: number;
+  blocked: number;
+  confirmed: number;
+  rejected: number;
 }
 
 export interface SalesConfirmationIndexRow {
@@ -944,4 +935,56 @@ export interface QuotationFormChecklistItem {
   anchor: string
   complete: boolean
   detail: string
+  optional?: boolean
+}
+
+export interface MarketingCustomerSummary {
+  total: number;
+  verified: number;
+  unverified: number;
+}
+
+export interface MarketingQuotationSummary {
+  total: number;
+  approved: number;
+  unapproved: number;
+  converted_to_po_customer: number;
+  ready_for_po_customer: number;
+  my_draft_active: number;
+  my_rejected: number;
+  expiring_soon: number;
+  expiring_soon_days: number;
+  ready_value: number;
+}
+
+export type MarketingActivityType = "customer_created" | "penawaran_created" | "penawaran_status_changed";
+
+export interface MarketingActivity {
+  type: MarketingActivityType;
+  subject_type: "quotation" | "customer";
+  subject_id: number;
+  subject_label: string;
+  status: string | null;
+  occurred_at: string;
+}
+
+export type MarketingActionReason = "expiring" | "rejected" | "draft";
+
+export interface MarketingActionItem {
+  quotation_id: number;
+  nomor_penawaran: string | null;
+  customer_name: string | null;
+  keterangan: string | null;
+  reason: MarketingActionReason;
+  dpp: number;
+  sampai_dengan: string | null;
+  occurred_at: string | null;
+  days_left: number | null;
+}
+
+export interface MarketingDashboardSummary {
+  customers: MarketingCustomerSummary;
+  quotations: MarketingQuotationSummary;
+  recent_activities: MarketingActivity[];
+  action_items: MarketingActionItem[];
 }

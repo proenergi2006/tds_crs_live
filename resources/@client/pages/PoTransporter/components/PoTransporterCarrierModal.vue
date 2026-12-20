@@ -15,7 +15,7 @@
 
       <div
         v-if="visibleCandidates.length > 0"
-        class="max-h-80 overflow-y-auto border border-slate-200 rounded-md divide-y divide-slate-200"
+        class="max-h-80 overflow-y-auto border border-line rounded-md divide-y divide-line"
         role="radiogroup"
         aria-label="Transportir"
       >
@@ -23,7 +23,7 @@
           v-for="candidate in visibleCandidates"
           :key="candidate.id"
           class="flex items-center gap-3 px-3.5 py-2.5 transition cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary/30"
-          :class="candidate.id === pendingId ? 'bg-primary/5' : 'hover:bg-slate-50'"
+          :class="candidate.id === pendingId ? 'bg-primary/5' : 'hover:bg-subtle'"
         >
           <input
             type="radio"
@@ -35,7 +35,7 @@
           />
           <span
             class="flex justify-center items-center border-2 rounded-full w-4 h-4 transition shrink-0"
-            :class="candidate.id === pendingId ? 'border-primary' : 'border-slate-300'"
+            :class="candidate.id === pendingId ? 'border-primary' : 'border-line-strong'"
           >
             <span v-if="candidate.id === pendingId" class="bg-primary rounded-full w-2 h-2" />
           </span>

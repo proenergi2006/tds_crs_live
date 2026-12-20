@@ -110,9 +110,37 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+.quill-editor {
+  border-radius: theme("borderRadius.md");
+  transition: box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.quill-editor:focus-within {
+  box-shadow: var(--shadow-focus);
+}
+
+.quill-editor:focus-within .ql-toolbar.ql-snow,
+.quill-editor:focus-within .ql-container.ql-snow {
+  border-color: rgb(var(--c-focus) / 0.55);
+}
+
 .quill-editor .ql-toolbar.ql-snow,
 .quill-editor .ql-container.ql-snow {
   font-family: inherit;
+  border-color: theme("colors.line.input");
+  background-color: theme("colors.surface");
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.quill-editor .ql-toolbar.ql-snow {
+  border-top-left-radius: theme("borderRadius.md");
+  border-top-right-radius: theme("borderRadius.md");
+  background-color: theme("colors.subtle");
+}
+
+.quill-editor .ql-container.ql-snow {
+  border-bottom-left-radius: theme("borderRadius.md");
+  border-bottom-right-radius: theme("borderRadius.md");
 }
 
 .quill-editor .ql-container {
@@ -128,5 +156,13 @@ onBeforeUnmount(() => {
 .quill-editor .ql-editor.ql-blank::before {
   font-style: normal;
   color: theme("colors.ink.tertiary");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quill-editor,
+  .quill-editor .ql-toolbar.ql-snow,
+  .quill-editor .ql-container.ql-snow {
+    transition: none;
+  }
 }
 </style>

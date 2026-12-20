@@ -4,46 +4,46 @@
       <div class="text-body">Memuat data dashboard...</div>
     </div>
 
-    <div v-else-if="error" class="bg-red-50 p-6 border border-red-200 rounded-2xl box">
+    <div v-else-if="error" class="bg-danger-subtle p-6 border border-danger-border rounded-2xl box">
       <div class="flex items-center gap-3">
-        <Lucide icon="AlertCircle" class="w-5 h-5 text-red-600 shrink-0" />
-        <div class="text-body !text-red-700">{{ error }}</div>
+        <Lucide icon="AlertCircle" class="w-5 h-5 text-danger-text shrink-0" />
+        <div class="text-body !text-danger-text">{{ error }}</div>
       </div>
     </div>
 
     <template v-else-if="summary">
       <div class="gap-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <div
-          class="relative flex flex-col justify-center bg-gradient-to-br from-primary/85 via-primary to-emerald-900 shadow-sm p-5 rounded-2xl overflow-hidden">
-          <svg class="-right-6 -bottom-6 absolute w-36 h-36 pointer-events-none" viewBox="0 0 160 160" fill="none"
+          class="relative flex flex-col justify-center bg-primary shadow-sm p-5 rounded-2xl overflow-hidden">
+          <svg class="-right-6 -bottom-6 absolute text-ink-on-solid w-36 h-36 pointer-events-none" viewBox="0 0 160 160" fill="none"
             aria-hidden="true">
-            <rect x="64" y="24" width="44" height="44" rx="6" transform="rotate(20 68 30)" stroke="white"
+            <rect x="64" y="24" width="44" height="44" rx="6" transform="rotate(20 68 30)" stroke="currentColor"
               stroke-opacity="0.3" stroke-width="2" />
-            <circle cx="112" cy="70" r="38" fill="white" fill-opacity="0.1" />
-            <circle cx="88" cy="118" r="24" stroke="white" stroke-opacity="0.35" stroke-width="2" />
-            <circle cx="128" cy="128" r="16" fill="white" fill-opacity="0.2" />
-            <circle cx="145" cy="95" r="9" fill="white" fill-opacity="0.28" />
+            <circle cx="112" cy="70" r="38" fill="currentColor" fill-opacity="0.1" />
+            <circle cx="88" cy="118" r="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" />
+            <circle cx="128" cy="128" r="16" fill="currentColor" fill-opacity="0.2" />
+            <circle cx="145" cy="95" r="9" fill="currentColor" fill-opacity="0.28" />
           </svg>
 
           <div class="z-10 relative">
-            <div class="text-white/80 text-lg">{{ greeting }},</div>
-            <div class="mt-1 font-bold text-white text-2xl">{{ userName }}</div>
+            <div class="text-ink-on-solid/80 text-lg">{{ greeting }},</div>
+            <div class="mt-1 font-bold text-ink-on-solid text-2xl">{{ userName }}</div>
           </div>
         </div>
         <DashboardSummaryCard label="Antrian Approval PO" :value="kpiApprovalQueueTotal" icon="ClipboardCheck"
-          icon-class="bg-blue-100 text-blue-600" description="Menunggu verifikasi CEO"
+          icon-class="bg-info-subtle text-info-text" description="Menunggu verifikasi CEO"
           :link-to="{ name: 'verification.po-suppliers.index' }" link-label="Lihat semua" />
         <DashboardSummaryCard label="Nilai PO Supplier disetujui" :value="kpiApprovedPoValue" icon="Banknote"
-          icon-class="bg-primary/10 text-primary" description="Total PO Supplier disetujui tahun ini"
+          icon-class="bg-primary-subtle text-primary-text" description="Total PO Supplier disetujui tahun ini"
           :link-to="{ name: 'po-suppliers.index', query: { status: 'approved' } }" link-label="Lihat Supplier PO" />
         <DashboardSummaryCard label="Periode Harga Menunggu CEO" :value="kpiPendingCeoPriceTotal" icon="FileClock"
-          icon-class="bg-amber-100 text-amber-600" description="Margin/pricelist belum diisi"
+          icon-class="bg-warning-subtle text-warning-text" description="Margin/pricelist belum diisi"
           :link-to="{ name: 'product-prices' }" link-label="Kelola harga" />
       </div>
 
       <div class="gap-4 grid grid-cols-1 lg:grid-cols-2">
         <DashboardSummaryCard title="Tren PO Supplier per Bulan" :description="`Jumlah PO per bulan — ${selectedYear}`"
-          icon="TrendingUp" icon-class="bg-blue-100 text-blue-600">
+          icon="TrendingUp" icon-class="bg-info-subtle text-info-text">
           <template #action>
             <FormSelect v-model.number="selectedYear" class="!w-28">
               <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
@@ -62,7 +62,7 @@
 
         <DashboardSummaryCard title="Nilai PO Supplier per Supplier"
           :description="`Pembagian nilai PO Supplier disetujui per supplier — ${selectedSupplierYear}`" icon="Banknote"
-          icon-class="bg-emerald-100 text-emerald-600">
+          icon-class="bg-success-subtle text-success-text">
           <template #action>
             <FormSelect v-model.number="selectedSupplierYear" class="!w-28">
               <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
@@ -214,7 +214,7 @@ const dashedYGridPlugin: Plugin<'line'> = {
 
     ctx.save()
     ctx.setLineDash([4, 4])
-    ctx.strokeStyle = getColor('slate.200')
+    ctx.strokeStyle = getColor('line.DEFAULT')
     ctx.lineWidth = 1
     scales.y.ticks.forEach((_, index) => {
       const y = scales.y.getPixelForTick(index)
@@ -265,11 +265,11 @@ const monthlyTrendChartOptions = computed<ChartOptions<'line'>>(() => ({
     ...({ dashedYGrid: true } as Record<string, unknown>),
   },
   scales: {
-    x: { grid: { display: false }, ticks: { color: getColor('slate.500') } },
+    x: { grid: { display: false }, ticks: { color: getColor('ink.secondary') } },
     y: {
       beginAtZero: true,
       max: monthlyTrendYMax.value,
-      ticks: { color: getColor('slate.500'), precision: 0, stepSize: 1 },
+      ticks: { color: getColor('ink.secondary'), precision: 0, stepSize: 1 },
       grid: { display: false },
     },
   },
@@ -286,7 +286,7 @@ const supplierChartData = computed<ChartData<'doughnut'>>(() => ({
       data: bySupplierList.value.map(supplier => supplier.total_order),
       backgroundColor: getDonutColors(bySupplierList.value.map(supplier => supplier.total_order)),
       borderWidth: 2,
-      borderColor: getColor('white'),
+      borderColor: getColor('surface'),
     },
   ],
 }))
@@ -298,7 +298,7 @@ const supplierChartOptions = computed<ChartOptions<'doughnut'>>(() => ({
       position: 'right',
       align: 'center',
       labels: {
-        color: getColor('slate.600'),
+        color: getColor('ink.secondary'),
         boxWidth: 10,
         padding: 12,
         generateLabels(chart) {

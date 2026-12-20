@@ -1,14 +1,21 @@
 @layer components {
   .zoom-in {
     transition-property: transform, box-shadow;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-    transition-duration: 300ms;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-timing-function: var(--motion-ease-out);
+    transition-duration: var(--motion-duration-normal);
     cursor: pointer;
     &:hover {
       transform: scale(theme("scale.105"));
       box-shadow: theme("boxShadow.xl");
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .zoom-in {
+      transition: none;
+      &:hover {
+        transform: none;
+      }
     }
   }
 }

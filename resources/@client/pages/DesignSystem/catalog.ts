@@ -35,6 +35,7 @@ import DocumentDownloadModalSection from "./sections/Feedback/DocumentDownloadMo
 import FormModalSection from "./sections/Feedback/FormModal.vue";
 import FormWizardModalSection from "./sections/Feedback/FormWizardModal.vue";
 import NotificationSection from "./sections/Feedback/Notification.vue";
+import ComboboxSection from "./sections/Form/Combobox.vue";
 import DateFieldSection from "./sections/Form/DateField.vue";
 import DateRangeFieldSection from "./sections/Form/DateRangeField.vue";
 import DateRangeInlineSection from "./sections/Form/DateRangeInline.vue";
@@ -42,6 +43,7 @@ import DocumentFieldSection from "./sections/Form/DocumentField.vue";
 import DocumentNumberFieldSection from "./sections/Form/DocumentNumberField.vue";
 import FileUploadFieldSection from "./sections/Form/FileUploadField.vue";
 import ImageUploadFieldSection from "./sections/Form/ImageUploadField.vue";
+import ListboxSection from "./sections/Form/Listbox.vue";
 import NumberFieldSection from "./sections/Form/NumberField.vue";
 import RadioCardSection from "./sections/Form/RadioCard.vue";
 import RequiredAsteriskSection from "./sections/Form/RequiredAsterisk.vue";
@@ -525,6 +527,22 @@ export const catalogSections: CatalogSection[] = [
     source: "components/SystemDesign/Form/RichTextField.vue",
     usage: 2,
     component: RichTextFieldSection,
+  },
+  {
+    id: "form-listbox",
+    label: "Listbox",
+    group: "Form",
+    source: "components/SystemDesign/Form/Listbox.vue",
+    usage: 0,
+    component: ListboxSection,
+  },
+  {
+    id: "form-combobox",
+    label: "Combobox",
+    group: "Form",
+    source: "components/SystemDesign/Form/Combobox.vue",
+    usage: 0,
+    component: ComboboxSection,
   },
   {
     id: "dialog-confirm-dialog",

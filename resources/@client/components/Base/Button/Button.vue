@@ -53,10 +53,10 @@ const { as = "button", size, variant, elevated, rounded } = defineProps<ButtonPr
 const attrs = useAttrs();
 
 const generalStyles = [
-  "transition duration-200 border shadow-sm inline-flex items-center justify-center py-2 px-3 rounded-md font-medium cursor-pointer",
-  "focus:ring-4 focus:ring-opacity-40",
-  "focus-visible:outline-none",
+  "transition-[color,background-color,border-color,box-shadow,transform] duration-motion-fast ease-motion-out border shadow-sm inline-flex items-center justify-center py-2 px-3 rounded-md font-medium cursor-pointer",
+  "focus:outline-none focus-visible:ring-2",
   "[&:hover:not(:disabled)]:bg-opacity-90 [&:hover:not(:disabled)]:border-opacity-90",
+  "[&:active:not(:disabled):not([aria-disabled='true'])]:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
   "[&:not(button)]:text-center",
   "disabled:opacity-70 disabled:cursor-not-allowed",
 ];
@@ -100,22 +100,12 @@ const softDark = "bg-muted border-line-strong text-ink-secondary [&:hover:not(:d
 const softWhite =
   "bg-ink-on-solid/10 border-ink-on-solid/20 text-ink-on-solid [&:hover:not(:disabled)]:bg-ink-on-solid/25";
 
-const focusRing: Record<string, string> = {
-  primary: "focus:ring-primary",
-  secondary: "focus:ring-line-input",
-  success: "focus:ring-success",
-  warning: "focus:ring-warning",
-  pending: "focus:ring-pending",
-  danger: "focus:ring-danger",
-  dark: "focus:ring-inverse",
-  white: "focus:ring-ink-on-solid",
-  info: "focus:ring-info",
-};
+const isWhiteVariant = computed(() => String(variant).split("-").pop() === "white");
 
 const computedClass = computed(() =>
   twMerge([
     generalStyles,
-    focusRing[String(variant).split("-").pop() ?? "primary"] ?? focusRing.primary,
+    isWhiteVariant.value ? "focus-visible:ring-ink-on-solid/40" : "focus-visible:ring-focus/20",
     size == "sm" && small,
     size == "lg" && large,
     variant == "primary" && primary,

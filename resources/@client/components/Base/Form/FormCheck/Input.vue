@@ -22,13 +22,13 @@ const attrs = useAttrs();
 
 const computedClass = computed(() =>
   twMerge([
-    "transition-all duration-100 ease-in-out",
+    "transition-[background-color,border-color,box-shadow] duration-motion-fast ease-motion-out motion-reduce:transition-none",
 
     props.type == "radio" &&
-      "bg-surface shadow-sm border-line-input cursor-pointer focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
+      "bg-surface shadow-sm border-line-input cursor-pointer focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:ring-focus/20",
 
     props.type == "checkbox" &&
-      "bg-surface shadow-sm border-line-input cursor-pointer rounded focus:ring-[3px] focus:ring-offset-0 focus:ring-focus/15",
+      "bg-surface shadow-sm border-line-input cursor-pointer rounded focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:ring-focus/20",
 
     "[&[type='radio']]:checked:bg-primary [&[type='radio']]:checked:border-primary [&[type='radio']]:checked:border-opacity-10",
     "[&[type='checkbox']]:checked:bg-primary [&[type='checkbox']]:checked:border-primary [&[type='checkbox']]:checked:border-opacity-10",

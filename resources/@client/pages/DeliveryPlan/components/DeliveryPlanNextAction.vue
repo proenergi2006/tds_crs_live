@@ -42,33 +42,33 @@ const BUTTON_ICONS = {
 
 const STYLES = {
   mine: {
-    surface: 'bg-emerald-50 border-emerald-200',
-    icon: 'bg-emerald-100 text-emerald-700',
-    label: '!text-emerald-700',
+    surface: 'bg-success-subtle border-success-border',
+    icon: 'bg-surface text-success-text',
+    label: '!text-success-text',
     name: 'ArrowRight',
   },
   wait: {
-    surface: 'bg-slate-50 border-slate-200',
-    icon: 'bg-slate-200 text-slate-600',
-    label: '!text-slate-500',
+    surface: 'bg-subtle border-line',
+    icon: 'bg-muted text-ink-secondary',
+    label: '!text-ink-tertiary',
     name: 'Clock',
   },
   done: {
-    surface: 'bg-white border-slate-200',
-    icon: 'bg-slate-100 text-slate-600',
-    label: '!text-slate-500',
+    surface: 'bg-surface border-line',
+    icon: 'bg-muted text-ink-secondary',
+    label: '!text-ink-tertiary',
     name: 'CheckCircle2',
   },
   rejected: {
-    surface: 'bg-rose-50 border-rose-200',
-    icon: 'bg-rose-100 text-rose-700',
-    label: '!text-rose-700',
+    surface: 'bg-danger-subtle border-danger-border',
+    icon: 'bg-surface text-danger-text',
+    label: '!text-danger-text',
     name: 'AlertTriangle',
   },
   returned: {
-    surface: 'bg-white border-slate-200',
-    icon: 'bg-slate-100 text-slate-600',
-    label: '!text-slate-500',
+    surface: 'bg-surface border-line',
+    icon: 'bg-muted text-ink-secondary',
+    label: '!text-ink-tertiary',
     name: 'Undo2',
   },
 } as const

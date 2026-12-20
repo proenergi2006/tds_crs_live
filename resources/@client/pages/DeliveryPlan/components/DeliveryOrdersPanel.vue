@@ -1,8 +1,8 @@
 <template>
   <div class="space-y-4">
     <div v-if="loading" class="space-y-4 animate-pulse" aria-busy="true">
-      <div class="h-32 rounded-xl bg-slate-100"></div>
-      <div class="h-72 rounded-xl bg-slate-100"></div>
+      <div class="h-32 rounded-xl bg-muted"></div>
+      <div class="h-72 rounded-xl bg-muted"></div>
     </div>
 
     <div v-else-if="loadError" class="space-y-3">
@@ -27,14 +27,14 @@
           <DeliveryPlanNextAction :action="nextActionBanner" @run="runNextAction" />
         </template>
 
-        <template v-if="canSplit" #footer>
-          <div class="space-y-3">
+        <template v-if="showTableFooter" #footer>
+          <div v-if="canSplit" class="space-y-3">
             <Alert v-if="formError || itemErrorLines.length" variant="soft-danger" class="flex items-start gap-2">
               <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
               <span class="whitespace-pre-line">{{ [...itemErrorLines, formError].filter(Boolean).join('\n') }}</span>
             </Alert>
 
-            <div class="flex flex-wrap items-center justify-end gap-3">
+            <div v-if="!isCompactViewport" class="flex flex-wrap items-center justify-end gap-3">
               <div class="flex items-center gap-2">
                 <Button type="button" variant="outline-secondary" :disabled="saving || !isDirty" @click="cancelEdit">
                   Batal
@@ -55,18 +55,57 @@
                 </span>
               </div>
             </div>
-          </div>
-        </template>
 
-        <template v-else-if="showCreatePoButton" #footer>
-          <div class="flex justify-end">
-            <Button type="button" variant="primary" class="inline-flex items-center gap-2" @click="openCreatePo">
+            <div v-else-if="canSubmitAllocation && hasSavedDeliveryOrders">
+              <Button type="button" variant="primary" class="inline-flex w-full min-h-11 items-center justify-center gap-2"
+                :disabled="saving || submitDisabledTitle !== undefined" :title="submitDisabledTitle"
+                @click="submitDialog.isOpen.value = true">
+                <Lucide icon="Send" class="h-4 w-4" />
+                Ajukan Alokasi Stok
+              </Button>
+            </div>
+          </div>
+
+          <div v-else-if="showCreatePoButton" class="flex justify-end">
+            <Button type="button" variant="primary" class="inline-flex items-center justify-center gap-2 max-lg:w-full max-lg:min-h-11"
+              @click="openCreatePo">
               <Lucide icon="FilePlus2" class="h-4 w-4" />
               Buat PO Transporter
             </Button>
           </div>
         </template>
       </DeliveryScheduleTable>
+
+      <LogisticsStickyActionBar v-if="isCompactViewport && canSplit && isDirty" aria-label="Simpan pembagian trip">
+        <template v-if="stickyErrorText" #top>
+          <Alert variant="soft-danger" class="flex items-start gap-2 !px-3 !py-2 text-caption">
+            <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span class="whitespace-pre-line">{{ stickyErrorText }}</span>
+          </Alert>
+        </template>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <Button type="button" variant="outline-secondary" class="min-h-11 px-4 shrink-0" :disabled="saving || !isDirty"
+              @click="cancelEdit">
+              Batal
+            </Button>
+            <Button type="button" variant="primary" class="inline-flex flex-1 min-h-11 items-center justify-center gap-2"
+              :loading="saving" :disabled="!canSave" :title="saveDisabledTitle" @click="save">
+              <Lucide icon="Save" class="h-4 w-4" />
+              Simpan pembagian
+            </Button>
+          </div>
+
+          <Button v-if="canSubmitAllocation && hasSavedDeliveryOrders" type="button" variant="outline-secondary"
+            class="inline-flex w-full min-h-11 items-center justify-center gap-2"
+            :disabled="saving || submitDisabledTitle !== undefined" :title="submitDisabledTitle"
+            @click="submitDialog.isOpen.value = true">
+            <Lucide icon="Send" class="h-4 w-4" />
+            Ajukan Alokasi Stok
+          </Button>
+        </div>
+      </LogisticsStickyActionBar>
     </template>
 
     <AutoSplitTripsDialog :open="autoSplitDialog.isOpen.value"
@@ -103,8 +142,10 @@ import axios from 'axios'
 import Alert from '@/components/Base/Alert'
 import Button from '@/components/Base/Button'
 import Lucide from '@/components/Base/Lucide'
+import LogisticsStickyActionBar from '@/components/Logistics/LogisticsStickyActionBar.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
+import { useViewport } from '@/composables/useViewport'
 import { useApprovalBadgeStore } from '@/stores/approvalBadge'
 import { useAuthStore } from '@/stores/auth'
 import { formatVolume, toCents } from '@/utils/format'
@@ -144,6 +185,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const approvalBadge = useApprovalBadgeStore()
 const { success, error: notifyError } = useNotification()
+const { isPhone, isTabletPortrait } = useViewport()
 
 const MAX_DELIVERY_ORDERS_PER_ITEM = 1000
 
@@ -264,6 +306,26 @@ const itemErrorLines = computed(() =>
     .filter(item => itemErrors.value[item.delivery_plan_item_id])
     .map(item => `${itemLabel(item)}: ${itemErrors.value[item.delivery_plan_item_id]}`),
 )
+
+const isCompactViewport = computed(() => isPhone.value || isTabletPortrait.value)
+
+const stickyErrorText = computed(() =>
+  [
+    ...itemErrorLines.value,
+    formError.value,
+    splitExceeded.value ? 'Total volume tiap produk tidak boleh melebihi volume Delivery Plan.' : '',
+  ]
+    .filter(Boolean)
+    .join('\n'),
+)
+
+const showTableFooter = computed(() => {
+  if (!isCompactViewport.value) return canSplit.value || showCreatePoButton.value
+  if (showCreatePoButton.value) return true
+  if (!canSplit.value || isDirty.value) return false
+
+  return Boolean(formError.value) || itemErrorLines.value.length > 0 || (canSubmitAllocation.value && hasSavedDeliveryOrders.value)
+})
 
 watch(isDirty, dirty => emit('dirty-change', dirty))
 

@@ -18,7 +18,9 @@ const { as = "div" } = defineProps<PanelProps>();
 const dialog = inject<ProvideDialog>("dialog");
 
 const wrapperClass = computed(() =>
-  dialog?.position.value === "center" ? "fixed inset-0 flex items-center justify-center p-4" : "fixed inset-0 mt-16",
+  dialog?.position.value === "center"
+    ? "fixed inset-0 flex items-center justify-center p-4 origin-center"
+    : "fixed inset-0 mt-16 origin-top",
 );
 
 const attrs = useAttrs();
@@ -39,10 +41,10 @@ const computedClass = computed(() =>
 <template>
   <TransitionChild
     as="div"
-    enter="ease-in-out duration-500"
+    enter="transition-opacity ease-motion-out duration-motion-normal motion-reduce:transition-none motion-reduce:duration-0"
     enterFrom="opacity-0"
     enterTo="opacity-100"
-    leave="ease-in-out duration-[400ms]"
+    leave="transition-opacity ease-motion-in duration-motion-fast motion-reduce:transition-none motion-reduce:duration-0"
     leaveFrom="opacity-100"
     leaveTo="opacity-0"
     class="fixed inset-0 bg-overlay backdrop-blur-sm"
@@ -50,12 +52,12 @@ const computedClass = computed(() =>
   />
   <TransitionChild
     as="div"
-    enter="transition-opacity ease-in-out duration-300"
-    enterFrom="opacity-0"
-    enterTo="opacity-100"
-    leave="transition-opacity ease-in-out duration-200"
-    leaveFrom="opacity-100"
-    leaveTo="opacity-0"
+    enter="transition-[transform,opacity,filter] ease-motion-out duration-motion-normal will-change-[transform,opacity,filter] motion-reduce:transition-none motion-reduce:duration-0"
+    enterFrom="opacity-0 translate-y-2 scale-[0.97] blur-[2px]"
+    enterTo="opacity-100 translate-y-0 scale-100 blur-0"
+    leave="transition-[transform,opacity] ease-motion-in duration-motion-fast will-change-[transform,opacity] motion-reduce:transition-none motion-reduce:duration-0"
+    leaveFrom="opacity-100 translate-y-0 scale-100"
+    leaveTo="opacity-0 translate-y-1 scale-[0.98]"
     :class="wrapperClass"
   >
     <HeadlessDialogPanel as="template">

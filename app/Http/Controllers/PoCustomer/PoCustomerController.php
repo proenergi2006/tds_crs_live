@@ -28,6 +28,8 @@ class PoCustomerController extends Controller
 {
     private const PLANNING_FILTERS = ['open', 'complete'];
 
+    private const QUEUES = ['needs_action', 'all'];
+
     private const SORT_COLUMNS = [
         'customer_po_number'      => 'po_customers.customer_po_number',
         'customer_po_date'        => 'po_customers.customer_po_date',
@@ -48,6 +50,7 @@ class PoCustomerController extends Controller
             'display_status' => ['nullable', Rule::enum(PoCustomerDisplayStatus::class)],
             'sort'           => ['nullable', Rule::in(array_keys(self::SORT_COLUMNS))],
             'direction'      => ['nullable', Rule::in(['asc', 'desc'])],
+            'queue'          => ['nullable', 'string', Rule::in(self::QUEUES)],
         ]);
 
         $query = PoCustomer::readableBy($request->user())->with([
@@ -73,14 +76,23 @@ class PoCustomerController extends Controller
             $query->whereDisplayStatus($validated['display_status']);
         }
 
+        if (($validated['queue'] ?? 'all') === 'needs_action') {
+            $query->needsMarketingActionBy($request->user());
+        }
+
         $this->applyOrdering($query, $validated['sort'] ?? null, $validated['direction'] ?? 'asc');
 
         $paginator = $query->paginate($validated['per_page'] ?? 10);
 
+        $needsAction = PoCustomer::query()->needsMarketingActionBy($request->user());
+
         return ApiResponse::success(
             PoCustomerIndexResource::collection($paginator),
             'Daftar PO Customer berhasil dimuat.',
-            meta: ['summary' => $metrics->summary(PoCustomer::readableBy($request->user()))]
+            meta: ['summary' => $metrics->summary(
+                PoCustomer::readableBy($request->user()),
+                $needsAction
+            )]
         );
     }
 

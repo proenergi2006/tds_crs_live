@@ -36,17 +36,13 @@
 
               <div>
                 <div class="px-3 pb-2 text-overline">Supplier</div>
-                <TomSelect
-                  :model-value="String(filters.supplierId.value)"
-                  :options="{ placeholder: 'Cari supplier...', dropdownParent: 'body' }"
-                  class="w-full !box"
+                <Combobox
+                  :model-value="filters.supplierId.value"
+                  :options="supplierOptions"
+                  placeholder="Semua supplier"
+                  clearable
                   @update:model-value="setIdFilter(filters.supplierId, $event)"
-                >
-                  <option value="">Semua</option>
-                  <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
-                    {{ supplier.name }}
-                  </option>
-                </TomSelect>
+                />
               </div>
 
               <FormCheck class="px-3">
@@ -227,12 +223,12 @@ import Button from "@/components/Base/Button";
 import { FormCheck } from "@/components/Base/Form";
 import Lucide from "@/components/Base/Lucide";
 import Table from "@/components/Base/Table";
-import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
+import Combobox, { type SelectOption, type SelectOptionValue } from "@/components/SystemDesign/Form/Combobox.vue";
 import DateRangeInline from "@/components/SystemDesign/Form/DateRangeInline.vue";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
@@ -258,6 +254,9 @@ const PENDING_PO_QUERY = { status: "approved", realization: "none,partial" } as 
 
 const rows = ref<GoodsReceiptIndexRow[]>([]);
 const suppliers = ref<SupplierListOption[]>([]);
+const supplierOptions = computed<SelectOption[]>(() =>
+  suppliers.value.map((supplier) => ({ value: supplier.id, label: supplier.name })),
+);
 const searchQuery = ref("");
 const perPage = ref(10);
 const currentPage = ref(1);
@@ -357,7 +356,7 @@ function resetFilters(): void {
   filters.includeCancelled.value = false;
 }
 
-function setIdFilter(target: Ref<number | "">, value: string | string[]): void {
+function setIdFilter(target: Ref<number | "">, value: SelectOptionValue | SelectOptionValue[] | null): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   target.value = Number.isInteger(id) && id > 0 ? id : "";
 }

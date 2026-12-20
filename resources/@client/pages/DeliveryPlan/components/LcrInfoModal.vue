@@ -1,23 +1,23 @@
 <template>
   <Dialog :open="open" size="xl" @close="emit('close')">
     <Dialog.Panel>
-      <div class="flex justify-between items-start gap-3 px-6 py-4 border-slate-200 border-b">
+      <div class="flex justify-between items-start gap-3 px-6 py-4 border-line border-b">
         <div class="min-w-0">
           <h3 class="text-section-title truncate">{{ detail?.site_name || 'Info LCR' }}</h3>
-          <p v-if="subtitle" class="text-caption text-slate-500 truncate">{{ subtitle }}</p>
+          <p v-if="subtitle" class="text-caption text-ink-tertiary truncate">{{ subtitle }}</p>
           <div v-if="modeLabel" class="mt-1.5 flex flex-wrap gap-1.5">
             <Badge variant="soft-dark">{{ modeLabel }}</Badge>
           </div>
         </div>
-        <button type="button" class="text-slate-400 hover:text-slate-600" title="Tutup" @click="emit('close')">
+        <button type="button" class="text-ink-tertiary hover:text-ink-secondary" title="Tutup" @click="emit('close')">
           <Lucide icon="X" class="w-5 h-5" />
         </button>
       </div>
 
       <div class="p-6 max-h-[70vh] overflow-y-auto">
         <div v-if="loading" class="space-y-4 animate-pulse" aria-busy="true">
-          <div class="bg-slate-100 rounded-xl h-10"></div>
-          <div class="bg-slate-100 rounded-xl h-72"></div>
+          <div class="bg-muted rounded-xl h-10"></div>
+          <div class="bg-muted rounded-xl h-72"></div>
         </div>
 
         <div v-else-if="loadError" class="space-y-3">
@@ -36,7 +36,7 @@
         <LcrDetailView v-else-if="detail" :detail="detail" />
       </div>
 
-      <div class="flex justify-end px-6 py-4 border-slate-200 border-t">
+      <div class="flex justify-end px-6 py-4 border-line border-t">
         <Button type="button" variant="outline-secondary" @click="emit('close')">Tutup</Button>
       </div>
     </Dialog.Panel>

@@ -21,13 +21,14 @@ use App\Models\CustomerAdminArnya;
 use App\Models\PoCustomer;
 use App\Models\SalesConfirmation;
 use App\Models\SalesConfirmationApproval;
+use App\Queries\SalesConfirmationMetricsQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class SalesConfirmationController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, SalesConfirmationMetricsQuery $metricsQuery): JsonResponse
     {
         $this->authorize('viewAny', SalesConfirmation::class);
 
@@ -35,13 +36,23 @@ class SalesConfirmationController extends Controller
             'per_page'  => ['nullable', 'integer', 'min:1', 'max:100'],
             'search'    => ['nullable', 'string', 'max:150'],
             'disposisi' => ['nullable', 'integer', Rule::enum(SalesConfirmationStatus::class)],
+            'queue'     => ['nullable', 'string', Rule::in(['needs_action', 'all'])],
         ]);
 
         $perPage  = (int) ($validated['per_page'] ?? 25);
         $search   = trim($validated['search'] ?? '');
         $scFilter = $validated['disposisi'] ?? null;
+        $queue    = $validated['queue'] ?? 'all';
+        $user     = $request->user();
 
-        $query = PoCustomer::query()
+        $baseScope = PoCustomer::query()
+            ->whereIn('sc_process_state', [
+                PoCustomerScProcessState::Cleared->value,
+                PoCustomerScProcessState::Blocked->value,
+            ])
+            ->salesConfirmationVisibleTo($user);
+
+        $query = (clone $baseScope)
             ->with([
                 'customer:id_customer,customer_code,company_name',
                 'quotation',
@@ -49,12 +60,11 @@ class SalesConfirmationController extends Controller
                 'salesConfirmation:id,po_customer_id,disposisi,lastupdate_time,created_time',
                 'salesConfirmation.latestDocumentApproval.steps',
             ])
-            ->whereIn('sc_process_state', [
-                PoCustomerScProcessState::Cleared->value,
-                PoCustomerScProcessState::Blocked->value,
-            ])
-            ->withOrderAggregates()
-            ->salesConfirmationVisibleTo($request->user());
+            ->withOrderAggregates();
+
+        if ($queue === 'needs_action') {
+            $query->salesConfirmationNeedsActionBy($user);
+        }
 
         if ($search !== '') {
             $like = "%{$search}%";
@@ -80,7 +90,13 @@ class SalesConfirmationController extends Controller
 
         return ApiResponse::success(
             SalesConfirmationIndexResource::collection($data),
-            'Daftar Sales Confirmation berhasil dimuat.'
+            'Daftar Sales Confirmation berhasil dimuat.',
+            meta: [
+                'summary' => $metricsQuery->summary(
+                    $baseScope,
+                    PoCustomer::query()->salesConfirmationNeedsActionBy($user)
+                ),
+            ]
         );
     }
 

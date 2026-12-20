@@ -12,7 +12,7 @@
     @submit="saveDraft"
   >
     <div class="space-y-4">
-      <div class="flex justify-between items-center gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-lg">
+      <div class="flex justify-between items-center gap-3 bg-subtle px-4 py-3 border border-line rounded-lg">
         <div>
           <div class="text-overline">Volume muat</div>
           <div class="num-lg">{{ formatVolume(loadedVolume) }}</div>
@@ -54,7 +54,7 @@
             @update:model-value="setResult"
           />
         </div>
-        <small v-if="fieldError('result')" class="text-caption !text-rose-600">{{ fieldError('result') }}</small>
+        <small v-if="fieldError('result')" class="text-caption !text-danger-text">{{ fieldError('result') }}</small>
       </div>
 
       <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
@@ -95,7 +95,7 @@
         <div
           v-if="shrinkage"
           class="flex justify-between items-center gap-3 px-4 py-3 rounded-lg text-body"
-          :class="overTolerance ? 'bg-warning/10' : 'bg-slate-50 border border-slate-200'"
+          :class="overTolerance ? 'bg-warning/10' : 'bg-subtle border border-line'"
         >
           <span>
             <span class="text-body-strong">
@@ -118,11 +118,11 @@
           rows="3"
           :maxlength="REASON_MAX_LENGTH"
           :disabled="locked"
-          :class="fieldError('rejectionReason') ? 'border-rose-500' : ''"
+          :class="fieldError('rejectionReason') ? 'border-danger-border' : ''"
           @update:model-value="clearServerError('rejectionReason')"
         />
         <div class="flex justify-between items-start gap-3">
-          <small v-if="fieldError('rejectionReason')" class="text-caption !text-rose-600">
+          <small v-if="fieldError('rejectionReason')" class="text-caption !text-danger-text">
             {{ fieldError('rejectionReason') }}
           </small>
           <span v-else></span>
@@ -138,15 +138,15 @@
           rows="2"
           placeholder="Opsional"
           :disabled="locked"
-          :class="fieldError('notes') ? 'border-rose-500' : ''"
+          :class="fieldError('notes') ? 'border-danger-border' : ''"
           @update:model-value="clearServerError('notes')"
         />
-        <small v-if="fieldError('notes')" class="text-caption !text-rose-600">{{ fieldError('notes') }}</small>
+        <small v-if="fieldError('notes')" class="text-caption !text-danger-text">{{ fieldError('notes') }}</small>
       </div>
 
       <div
         v-if="hasDocument && file === null"
-        class="flex justify-between items-center gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-lg"
+        class="flex justify-between items-center gap-3 bg-subtle px-4 py-3 border border-line rounded-lg"
       >
         <div class="min-w-0">
           <div class="text-body-strong">Surat Jalan bertanda tangan</div>

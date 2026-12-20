@@ -6,11 +6,9 @@ use App\Enums\PriceTier;
 use App\Enums\QuotationStatus;
 use App\Models\Quotation;
 use App\Models\User;
-use App\Support\Approval\QuotationVerifierSummary;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
-use Illuminate\Support\Arr;
 
 class ResolveQuotationQueueAction
 {
@@ -23,8 +21,7 @@ class ResolveQuotationQueueAction
         $query = Quotation::whereIn('brand', $brands)
             ->where('status', '!=', QuotationStatus::Draft->value)
             ->whereHas('documentApprovals.steps', fn ($q) => $q->whereIn('id_role', $roleIds))
-            ->with(['customer', 'branch', 'user', 'items.product', 'latestDocumentApproval.steps.role'])
-            ->withExists('poCustomers as has_po_customer')
+            ->with(['customer', 'user', 'items.product.ukuran', 'latestDocumentApproval.steps.role'])
             ->withDppAggregates();
 
         if ($search) {
@@ -46,15 +43,6 @@ class ResolveQuotationQueueAction
         return $query
             ->awaitingDecisionFirst($roleIds, Carbon::today())
             ->orderBy('created_at', 'desc')
-            ->paginate($perPage)
-            ->through(fn (Quotation $q) => [
-                ...Arr::except($q->toArray(), ['user']),
-                'marketing'   => $q->user ? ['name' => $q->user->name] : null,
-                'brand_label' => $q->brand->label(),
-                ...$q->displayStatusPayload(),
-                'price_tier' => $q->price_tier?->value,
-                'dpp'        => $q->aggregatedDpp(),
-                ...QuotationVerifierSummary::for($q, $user),
-            ]);
+            ->paginate($perPage);
     }
 }

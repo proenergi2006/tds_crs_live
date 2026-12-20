@@ -14,21 +14,14 @@
           <div
             :class="[
               'flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl',
-              showsTdsMark ? 'bg-surface' : 'bg-ink-on-solid/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]',
+              showsTdsMark ? 'bg-surface' : 'bg-ink-on-solid/10 ring-1 ring-inset ring-ink-on-solid/20',
             ]"
           >
             <img v-if="isAgenRole" alt="Application Logo" class="w-8 h-8 object-contain" :src="agenLogoUrl" />
             <BrandMark v-else-if="showsTdsMark" class="w-8 h-8" />
           </div>
           <div class="flex min-w-0 flex-col leading-tight">
-            <span
-              class="font-semibold truncate"
-              :class="
-                isAgenRole
-                  ? 'bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500 bg-clip-text text-transparent'
-                  : 'text-ink-on-solid'
-              "
-            >
+            <span class="font-semibold truncate text-ink-on-solid">
               {{ appName }}
             </span>
             <span class="mt-0.5 truncate text-overline font-medium tracking-[0.14em] text-ink-on-solid/70">

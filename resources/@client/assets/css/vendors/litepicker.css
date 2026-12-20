@@ -6,6 +6,8 @@
   margin-top: 7px;
   box-shadow: theme("boxShadow.md");
   border: 1px solid theme("colors.line.DEFAULT");
+  transform-origin: top left;
+  animation: litepicker-in var(--motion-duration-normal) var(--motion-ease-out);
   @media (max-width: calc(theme("screens.lg") - 1px)) {
     width: 310px;
   }
@@ -156,6 +158,9 @@
   .container__days {
     .day-item {
       color: theme("colors.ink.DEFAULT");
+      transition:
+        background-color var(--motion-duration-fast) var(--motion-ease-out),
+        color var(--motion-duration-fast) var(--motion-ease-out);
       &:hover {
         box-shadow: none;
         background-color: theme("colors.muted");
@@ -187,5 +192,25 @@
 @media (max-width: calc(theme("screens.lg") - 1px)) {
   :root {
     --litepicker-day-width: 35px;
+  }
+}
+
+@keyframes litepicker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .litepicker {
+    animation: none;
+    .container__days .day-item {
+      transition: none;
+    }
   }
 }

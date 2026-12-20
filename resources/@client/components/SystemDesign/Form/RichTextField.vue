@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { defineAsyncComponent, h } from 'vue'
+import { defineAsyncComponent, h } from "vue";
 
-import { FormLabel } from '@/components/Base/Form'
-import RequiredAsterisk from '@/components/SystemDesign/Form/RequiredAsterisk.vue'
+import { FormLabel } from "@/components/Base/Form";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 
 const QuillEditor = defineAsyncComponent({
-  loader: () => import('@/components/Base/Quill/QuillEditor.vue'),
-  loadingComponent: {
-    render: () => h('div', { class: 'h-40 animate-pulse rounded-lg border border-line bg-subtle' }),
-  },
+  loader: () => import("@/components/Base/Quill/QuillEditor.vue"),
+  loadingComponent: { render: () => h("div", { class: "h-40 animate-pulse rounded-lg border border-line bg-subtle" }) },
   delay: 0,
-})
+});
 
 const props = withDefaults(
   defineProps<{
@@ -21,18 +19,10 @@ const props = withDefaults(
     error?: string;
     maxHeight?: string;
   }>(),
-  {
-    label: '',
-    required: false,
-    disabled: false,
-    error: '',
-    maxHeight: '400px',
-  },
-)
+  { label: "", required: false, disabled: false, error: "", maxHeight: "400px" },
+);
 
-defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-}>()
+defineEmits<{ (e: "update:modelValue", value: string): void }>();
 </script>
 
 <template>
@@ -42,12 +32,18 @@ defineEmits<{
       <RequiredAsterisk v-if="required" />
     </FormLabel>
 
-    <QuillEditor :model-value="modelValue" :disabled="disabled"
-      @update:model-value="(v: string) => $emit('update:modelValue', v)" />
+    <QuillEditor
+      :model-value="modelValue"
+      :disabled="disabled"
+      :class="error && error.trim() ? 'input-error' : ''"
+      @update:model-value="(v: string) => $emit('update:modelValue', v)"
+    />
 
-    <small v-if="error && error.trim()" class="block input-error-text">
-      {{ error }}
-    </small>
+    <Transition name="field-error">
+      <small v-if="error && error.trim()" class="block input-error-text">
+        {{ error }}
+      </small>
+    </Transition>
   </div>
 </template>
 

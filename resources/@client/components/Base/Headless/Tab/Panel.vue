@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { TabPanel as HeadlessTabPanel, TransitionRoot } from "@headlessui/vue";
 
-export interface PanelProps
-  extends /* @vue-ignore */ ExtractProps<typeof HeadlessTabPanel> {}
+export interface PanelProps extends /* @vue-ignore */ ExtractProps<typeof HeadlessTabPanel> {}
 
 defineProps<PanelProps>();
 </script>
@@ -13,12 +12,9 @@ defineProps<PanelProps>();
       appear
       as="div"
       :show="selected"
-      enter="transition-opacity duration-300"
-      enterFrom="opacity-0"
-      enterTo="opacity-100"
-      leave="transition-opacity duration-300"
-      leaveFrom="opacity-100"
-      leaveTo="opacity-0"
+      enter="transition-[opacity,transform] ease-motion-out duration-motion-normal motion-reduce:transition-none motion-reduce:duration-0"
+      enterFrom="opacity-0 translate-y-1"
+      enterTo="opacity-100 translate-y-0"
     >
       <slot :selected="selected"></slot>
     </TransitionRoot>

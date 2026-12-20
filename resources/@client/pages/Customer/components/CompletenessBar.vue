@@ -1,7 +1,13 @@
 <template>
   <div class="flex items-center gap-1 whitespace-nowrap max-md:flex-wrap" role="group" :aria-label="ariaLabel">
-    <Badge v-for="segment in segments" :key="segment.key" :variant="segment.variant" size="sm"
-      class="items-center gap-1" :title="segment.title">
+    <Badge
+      v-for="segment in segments"
+      :key="segment.key"
+      :variant="segment.variant"
+      size="sm"
+      class="items-center gap-1"
+      :title="segment.title"
+    >
       <Lucide :icon="segment.icon" class="w-3.5 h-3.5 shrink-0" />
       {{ segment.label }}
     </Badge>
@@ -12,14 +18,14 @@
 import { computed } from "vue";
 
 import Lucide from "@/components/Base/Lucide";
+import type { Icon } from "@/components/Base/Lucide/Lucide.vue";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import type { BadgeVariant } from "@/components/SystemDesign/Data/badge";
-import type { Icon } from "@/components/Base/Lucide/Lucide.vue";
 import type { CustomerTabState, CustomerTabStatus } from "@/types";
 
-const props = defineProps<{
-  status?: CustomerTabStatus | null;
-}>();
+import { CUSTOMER_STATUS_TABS } from "../status";
+
+const props = defineProps<{ status?: CustomerTabStatus | null }>();
 
 const stateLabels: Record<CustomerTabState, string> = {
   complete: "Lengkap",
@@ -42,24 +48,17 @@ const stateVariants: Record<CustomerTabState, BadgeVariant> = {
   rejected: "soft-danger",
 };
 
-const segmentDefinitions: { key: keyof CustomerTabStatus; label: string; name: string }[] = [
-  { key: "data_customer", label: "Data", name: "Data Customer" },
-  { key: "review", label: "Review", name: "Sales Review" },
-  { key: "credit", label: "Kredit", name: "Credit Application / TOP" },
-  { key: "lcr", label: "LCR", name: "LCR" },
-];
-
 const segments = computed(() =>
-  segmentDefinitions.map((segment) => {
-    const raw = props.status?.[segment.key];
+  CUSTOMER_STATUS_TABS.map((segment) => {
+    const raw = props.status?.[segment.statusKey];
     const state = raw && raw in stateLabels ? raw : null;
 
     return {
-      key: segment.key,
-      label: segment.label,
+      key: segment.statusKey,
+      label: segment.shortLabel,
       icon: state ? stateIcons[state] : ("Circle" as Icon),
       variant: state ? stateVariants[state] : ("soft-secondary" as BadgeVariant),
-      title: `${segment.name}: ${state ? stateLabels[state] : "Belum diketahui"}`,
+      title: `${segment.label}: ${state ? stateLabels[state] : "Belum diketahui"}`,
     };
   }),
 );

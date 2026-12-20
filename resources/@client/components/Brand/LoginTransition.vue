@@ -3,7 +3,7 @@
     <div v-show="isVisible" ref="rootRef" class="fixed inset-0 z-[100000]" aria-live="polite">
       <div
         ref="panelRef"
-        class="absolute inset-0 bg-primary dark:bg-darkmode-800"
+        class="absolute inset-0 bg-primary"
       ></div>
 
       <div ref="combHostRef" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
         >
           <img v-if="isProenergi" :src="agenLogoUrl" alt="" class="h-full w-full object-contain" />
           <template v-else>
-            <div ref="tileRef" class="absolute inset-0 rounded-[28.2609%] bg-white"></div>
+            <div ref="tileRef" class="absolute inset-0 rounded-[28.2609%] bg-ink-on-solid"></div>
             <BrandMark class="relative h-[69.5652%] w-[69.5652%]" />
           </template>
         </div>
@@ -59,8 +59,8 @@ const BASE_EASING = "cubic-bezier(.65,0,.2,1)";
 const LAND_EASING = "cubic-bezier(.7,0,.15,1)";
 const ASSEMBLE_EASING = "cubic-bezier(.34,1.56,.64,1)";
 const CONTENT_EASING = "cubic-bezier(.2,.8,.2,1)";
-// Hijau terang dari logo (BrandMark), dipakai sebagai tepi menyala sel honeycomb.
-const HONEYCOMB_GLINT = "#8cc63f";
+// Tepi menyala sel honeycomb, diambil dari token brand.
+const readHoneycombGlint = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue("--brand-400").trim()})`;
 const SIDEBAR_ITEM_SELECTOR =
   ".side-nav__body > .side-nav__tree > ul > li, .side-nav__body > .side-nav__rail-wrap > ul > li";
 
@@ -264,7 +264,7 @@ const land = async () => {
       host: combHost,
       origin: { x: logoRect.left + logoRect.width / 2, y: logoRect.top + logoRect.height / 2 },
       fill: readPanelFill(panel),
-      glint: HONEYCOMB_GLINT,
+      glint: readHoneycombGlint(),
       onFirstFrame: () => {
         panel.style.backgroundColor = "transparent";
       },

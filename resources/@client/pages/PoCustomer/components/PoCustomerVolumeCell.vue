@@ -1,19 +1,15 @@
 <template>
   <template v-if="isApproved">
-    <div class="whitespace-nowrap text-body">
-      Total: {{ formatVolume(progress.ordered - progress.closed) }}
-    </div>
+    <div class="whitespace-nowrap text-body">Total: {{ formatVolume(progress.ordered - progress.closed) }}</div>
     <div class="flex items-center gap-1" :title="caption">
-      <div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+      <div class="flex-1 bg-muted rounded-full h-2.5 overflow-hidden">
         <div class="bg-primary rounded-full h-full" :style="{ width: `${percent}%` }"></div>
       </div>
-      <span class="w-9 tabular-nums text-caption text-slate-600 text-right">{{ percent }}%</span>
+      <span class="w-9 tabular-nums text-caption text-ink-secondary text-right">{{ percent }}%</span>
     </div>
   </template>
   <template v-else>
-    <div class="whitespace-nowrap text-body">
-      Total: {{ formatVolume(row.total_volume) }}
-    </div>
+    <div class="whitespace-nowrap text-body">Total: {{ formatVolume(row.total_volume) }}</div>
   </template>
 </template>
 

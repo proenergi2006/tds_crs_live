@@ -14,7 +14,7 @@ const propRows = [
     type: "string",
     description: "Judul di header; tanpa title, header hanya muncul bila ada slot atau collapsible",
   },
-  { name: "description", type: "string", description: "Ditampilkan sebagai InfoTip di samping judul" },
+  { name: "description", type: "string", description: "Teks pendukung satu atau dua kalimat di bawah judul" },
   { name: "flush", type: "boolean", default: "false", description: "Menghilangkan padding isi (untuk tabel)" },
   { name: "contentClass", type: "string", description: "Kelas tambahan untuk wadah isi" },
   { name: "collapsible", type: "boolean", default: "false", description: "Header dapat diklik untuk melipat" },
@@ -24,7 +24,7 @@ const propRows = [
 
 const slotRows = [
   { name: "default", description: "Isi kartu" },
-  { name: "meta", description: "Baris kecil di bawah judul" },
+  { name: "meta", description: "Baris kecil di bawah judul dan description" },
   { name: "action", description: "Aksi di kanan header; klik tidak melipat kartu" },
   { name: "footer", description: "Strip bawah kartu" },
 ];

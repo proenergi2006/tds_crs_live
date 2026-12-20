@@ -10,17 +10,14 @@
       <div>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
           <div>
-            <FormLabel>Jenis Dokumen</FormLabel>
-            <FormSelect v-model="documentForm.document_type"
-              :class="getDocumentFieldError('document_type') ? 'border-danger-border' : ''">
-              <option disabled value="">-- Pilih Jenis Dokumen --</option>
-              <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </FormSelect>
-            <small v-if="getDocumentFieldError('document_type')" class="text-caption !text-danger-text">
-              {{ getDocumentFieldError("document_type") }}
-            </small>
+            <Listbox
+              :model-value="documentForm.document_type"
+              :options="allowedTypes"
+              label="Jenis Dokumen"
+              placeholder="Pilih jenis dokumen"
+              :error="getDocumentFieldError('document_type')"
+              @update:model-value="(val) => (documentForm.document_type = String(val ?? ''))"
+            />
           </div>
 
           <div>
@@ -29,18 +26,29 @@
         </div>
 
         <div class="mt-4">
-          <FileUploadField v-model="documentForm.file" accept=".pdf,.jpg,.jpeg,.png" :max-size-mb="5"
-            :error="getDocumentFieldError('file')" />
+          <FileUploadField
+            v-model="documentForm.file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            :max-size-mb="5"
+            :error="getDocumentFieldError('file')"
+          />
         </div>
 
-        <div v-if="documentFormState.error.value"
-          class="bg-danger-subtle mt-4 px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text">
+        <div
+          v-if="documentFormState.error.value"
+          class="bg-danger-subtle mt-4 px-4 py-3 border border-danger-border rounded-lg text-body !text-danger-text"
+        >
           {{ documentFormState.error.value }}
         </div>
 
         <div class="flex justify-end mt-4">
-          <Button type="button" variant="primary" class="inline-flex justify-center items-center gap-2"
-            :disabled="documentFormState.isSubmitting.value" @click="submitDocumentForm">
+          <Button
+            type="button"
+            variant="primary"
+            class="inline-flex justify-center items-center gap-2"
+            :disabled="documentFormState.isSubmitting.value"
+            @click="submitDocumentForm"
+          >
             <Lucide v-if="documentFormState.isSubmitting.value" icon="Loader2" class="w-4 h-4 animate-spin" />
             <Lucide v-else :icon="isParentSaved ? 'Upload' : 'Plus'" class="w-4 h-4" />
             {{ isParentSaved ? "Unggah" : "Tambah ke Daftar" }}
@@ -49,8 +57,14 @@
       </div>
 
       <div>
-        <DataTable v-if="isParentSaved" min-width="840px" :colspan="5" :loading="documentList.loading.value"
-          :empty="documentList.rows.value.length === 0" empty-description="Belum ada dokumen.">
+        <DataTable
+          v-if="isParentSaved"
+          min-width="840px"
+          :colspan="5"
+          :loading="documentList.loading.value"
+          :empty="documentList.rows.value.length === 0"
+          empty-description="Belum ada dokumen."
+        >
           <template #head>
             <Table.Th class="w-48">Jenis</Table.Th>
             <Table.Th>File</Table.Th>
@@ -65,7 +79,13 @@
                 <span class="line-clamp-2" :title="doc.document_type.label">{{ doc.document_type.label }}</span>
               </Table.Td>
               <Table.Td>
-                <a v-if="doc.file_url" :href="doc.file_url" target="_blank" class="line-clamp-2 text-body !text-primary underline" :title="doc.file_name ?? undefined">
+                <a
+                  v-if="doc.file_url"
+                  :href="doc.file_url"
+                  target="_blank"
+                  class="line-clamp-2 text-body !text-primary underline"
+                  :title="doc.file_name ?? undefined"
+                >
                   {{ doc.file_name }}
                 </a>
                 <span v-else>-</span>
@@ -77,8 +97,13 @@
               </Table.Td>
               <Table.Td class="text-center">
                 <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="confirmDeleteDocument(doc.id)">
+                  <Button
+                    variant="soft-danger"
+                    rounded
+                    class="!shadow-none !p-0 !w-8 !h-8"
+                    title="Hapus"
+                    @click="confirmDeleteDocument(doc.id)"
+                  >
                     <Lucide icon="Trash2" class="w-4 h-4" />
                   </Button>
                 </div>
@@ -87,16 +112,29 @@
           </template>
 
           <template #cards>
-            <DataCard v-for="doc in documentList.rows.value" :key="doc.id" :title="doc.document_type.label"
-              :fields="savedDocumentFields(doc)">
-              <a v-if="doc.file_url" :href="doc.file_url" target="_blank"
-                class="break-words text-body !text-primary underline">
+            <DataCard
+              v-for="doc in documentList.rows.value"
+              :key="doc.id"
+              :title="doc.document_type.label"
+              :fields="savedDocumentFields(doc)"
+            >
+              <a
+                v-if="doc.file_url"
+                :href="doc.file_url"
+                target="_blank"
+                class="break-words text-body !text-primary underline"
+              >
                 {{ doc.file_name }}
               </a>
 
               <template #actions>
-                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                  @click="confirmDeleteDocument(doc.id)">
+                <Button
+                  variant="soft-danger"
+                  rounded
+                  class="!shadow-none !p-0 !w-8 !h-8"
+                  title="Hapus"
+                  @click="confirmDeleteDocument(doc.id)"
+                >
                   <Lucide icon="Trash2" class="w-4 h-4" />
                 </Button>
               </template>
@@ -104,8 +142,13 @@
           </template>
         </DataTable>
 
-        <DataTable v-else :colspan="4" :loading="false" :empty="modelValue.length === 0"
-          empty-description="Belum ada dokumen yang ditambahkan.">
+        <DataTable
+          v-else
+          :colspan="4"
+          :loading="false"
+          :empty="modelValue.length === 0"
+          empty-description="Belum ada dokumen yang ditambahkan."
+        >
           <template #head>
             <Table.Th class="w-48">Jenis</Table.Th>
             <Table.Th>File</Table.Th>
@@ -116,7 +159,9 @@
           <template #body>
             <Table.Tr v-for="(doc, index) in modelValue" :key="index" class="hover:bg-subtle transition">
               <Table.Td>
-                <span class="line-clamp-2" :title="documentTypeLabel(doc.document_type)">{{ documentTypeLabel(doc.document_type) }}</span>
+                <span class="line-clamp-2" :title="documentTypeLabel(doc.document_type)">{{
+                  documentTypeLabel(doc.document_type)
+                }}</span>
               </Table.Td>
               <Table.Td>
                 <span class="line-clamp-2" :title="doc.file.name">{{ doc.file.name }}</span>
@@ -125,8 +170,13 @@
               <Table.Td>{{ doc.valid_until ? formatDate(doc.valid_until) : "-" }}</Table.Td>
               <Table.Td class="text-center">
                 <div class="inline-flex justify-center items-center gap-2">
-                  <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                    @click="removeStagedDocument(index)">
+                  <Button
+                    variant="soft-danger"
+                    rounded
+                    class="!shadow-none !p-0 !w-8 !h-8"
+                    title="Hapus"
+                    @click="removeStagedDocument(index)"
+                  >
                     <Lucide icon="Trash2" class="w-4 h-4" />
                   </Button>
                 </div>
@@ -135,15 +185,25 @@
           </template>
 
           <template #cards>
-            <DataCard v-for="(doc, index) in modelValue" :key="index" :title="documentTypeLabel(doc.document_type)"
-              :subtitle="doc.file.name" :fields="[{ label: 'Berlaku s/d', value: doc.valid_until ? formatDate(doc.valid_until) : '-' }]">
+            <DataCard
+              v-for="(doc, index) in modelValue"
+              :key="index"
+              :title="documentTypeLabel(doc.document_type)"
+              :subtitle="doc.file.name"
+              :fields="[{ label: 'Berlaku s/d', value: doc.valid_until ? formatDate(doc.valid_until) : '-' }]"
+            >
               <template #status>
                 <Badge variant="soft-pending" size="sm">Belum diunggah</Badge>
               </template>
 
               <template #actions>
-                <Button variant="soft-danger" rounded class="!shadow-none !p-0 !w-8 !h-8" title="Hapus"
-                  @click="removeStagedDocument(index)">
+                <Button
+                  variant="soft-danger"
+                  rounded
+                  class="!shadow-none !p-0 !w-8 !h-8"
+                  title="Hapus"
+                  @click="removeStagedDocument(index)"
+                >
                   <Lucide icon="Trash2" class="w-4 h-4" />
                 </Button>
               </template>
@@ -153,8 +213,13 @@
       </div>
     </div>
 
-    <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Dokumen" :loading="deleteDialog.isLoading.value"
-      @close="closeDeleteDialog" @confirm="submitDeleteDocument" />
+    <DeleteRecordDialog
+      :open="deleteDialog.isOpen.value"
+      title="Hapus Dokumen"
+      :loading="deleteDialog.isLoading.value"
+      @close="closeDeleteDialog"
+      @confirm="submitDeleteDocument"
+    />
   </div>
 </template>
 
@@ -166,13 +231,13 @@ import { helpers, required } from "@vuelidate/validators";
 import Button from "@/components/Base/Button";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
-import { FormLabel, FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
 import DateField from "@/components/SystemDesign/Form/DateField.vue";
 import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
+import Listbox from "@/components/SystemDesign/Form/Listbox.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 import { formatDate, formatDateTime } from "@/utils/format";
@@ -181,9 +246,9 @@ import type { EnumOption, LogisticDocument, LogisticParentType, StagedDocument }
 
 const PARENT_LABELS: Record<LogisticParentType, string> = {
   transporters: "Transporter",
-  personnels: "Personnel",
-  vessels: "Vessel",
-  trucks: "Truck",
+  personnels: "Personel",
+  vessels: "Kapal",
+  trucks: "Truk",
 };
 
 const props = withDefaults(
@@ -193,44 +258,22 @@ const props = withDefaults(
     allowedTypes: EnumOption[];
     modelValue?: StagedDocument[];
   }>(),
-  {
-    modelValue: () => [],
-  },
+  { modelValue: () => [] },
 );
 
-const emit = defineEmits<{
-  (e: "update:modelValue", value: StagedDocument[]): void;
-}>();
+const emit = defineEmits<{ (e: "update:modelValue", value: StagedDocument[]): void }>();
 
 const { success, error } = useNotification();
 
-const documentList = {
-  rows: ref<LogisticDocument[]>([]),
-  loading: ref(false),
-};
+const documentList = { rows: ref<LogisticDocument[]>([]), loading: ref(false) };
 
-const documentForm = reactive({
-  document_type: "",
-  file: null as File | null,
-  valid_until: "",
-});
+const documentForm = reactive({ document_type: "", file: null as File | null, valid_until: "" });
 
-const documentFormState = {
-  isSubmitting: ref(false),
-  error: ref<string | null>(null),
-};
+const documentFormState = { isSubmitting: ref(false), error: ref<string | null>(null) };
 
-const documentServerErrors = reactive({
-  document_type: "",
-  file: "",
-  valid_until: "",
-});
+const documentServerErrors = reactive({ document_type: "", file: "", valid_until: "" });
 
-const deleteDialog = {
-  isOpen: ref(false),
-  isLoading: ref(false),
-  targetId: ref<number | null>(null),
-};
+const deleteDialog = { isOpen: ref(false), isLoading: ref(false), targetId: ref<number | null>(null) };
 
 const isParentSaved = computed(() => props.parentId !== null);
 
@@ -241,12 +284,8 @@ const documentApi = computed(() =>
 const parentLabel = computed(() => PARENT_LABELS[props.parentType]);
 
 const documentRules = {
-  document_type: {
-    required: helpers.withMessage("Jenis dokumen wajib dipilih", required),
-  },
-  file: {
-    required: helpers.withMessage("File wajib dipilih", (value: File | null) => value instanceof File),
-  },
+  document_type: { required: helpers.withMessage("Jenis dokumen wajib dipilih", required) },
+  file: { required: helpers.withMessage("File wajib dipilih", (value: File | null) => value instanceof File) },
 };
 
 const v$ = useVuelidate(documentRules, documentForm, { $scope: false });

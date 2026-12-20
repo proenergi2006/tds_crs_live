@@ -36,37 +36,29 @@ const computedClass = computed(() =>
 
 const triggerElRef = inject(PopoverTriggerKey);
 const panelElRef = ref<HTMLElement | null>(null);
-const { floatingStyles, isPositioned, placement: resolvedPlacement } = useFloatingPanel(
+const { floatingStyles, isPositioned, transformOrigin } = useFloatingPanel(
   triggerElRef ?? ref(null),
   panelElRef,
   computed(() => placement),
 );
-
-// Panel tumbuh dari sisi yang menempel ke pemicunya (mengikuti hasil flip), bukan dari tengah.
-const transformOrigin = computed(() => {
-  const [side, align = "center"] = resolvedPlacement.value.split("-");
-  const cross = { start: side === "top" || side === "bottom" ? "left" : "top", end: side === "top" || side === "bottom" ? "right" : "bottom", center: "center" }[align] ?? "center";
-
-  if (side === "bottom") return `${cross} top`;
-  if (side === "top") return `${cross} bottom`;
-  if (side === "right") return `left ${cross}`;
-
-  return `right ${cross}`;
-});
 </script>
 
 <template>
   <Teleport to="body">
     <TransitionRoot
       as="template"
-      enter="transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+      enter="transition-[opacity,transform,filter] duration-motion-normal ease-motion-popover motion-reduce:transition-none motion-reduce:duration-0"
       enterFrom="opacity-0 scale-95 blur-[2px]"
       enterTo="opacity-100 scale-100 blur-0"
-      leave="transition-[opacity,transform] duration-100 ease-in motion-reduce:transition-none"
+      leave="transition-[opacity,transform] duration-motion-fast ease-motion-in motion-reduce:transition-none motion-reduce:duration-0"
       leaveFrom="opacity-100 scale-100"
       leaveTo="opacity-0 scale-[.98]"
     >
-      <div ref="panelElRef" class="z-[9999]" :style="[floatingStyles, { transformOrigin }, !isPositioned ? { visibility: 'hidden' } : {}]">
+      <div
+        ref="panelElRef"
+        class="z-[9999]"
+        :style="[floatingStyles, { transformOrigin }, !isPositioned ? { visibility: 'hidden' } : {}]"
+      >
         <HeadlessPopoverPanel :as="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">
           <slot></slot>
         </HeadlessPopoverPanel>

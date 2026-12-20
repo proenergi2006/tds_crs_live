@@ -82,7 +82,8 @@
         </div>
       </div>
 
-      <Table v-else bordered :aria-busy="loading" :style="{ minWidth }"
+      <Table v-else :bordered="borders === 'grid'" :aria-busy="loading" :style="{ minWidth }"
+        :class="BORDER_CLASS[borders]"
         class="data-table-list w-full table-fixed border-collapse [&>tbody>tr>td]:break-words [&>tbody>tr:hover]:!bg-transparent [&>tbody>tr:not(:has(>td[colspan])):hover>td]:[background-image:linear-gradient(rgb(var(--color-primary)/0.012),rgb(var(--color-primary)/0.012))]">
         <Table.Thead class="bg-subtle [&_th]:font-semibold text-overline">
           <Table.Tr v-if="$slots['head-group']">
@@ -221,6 +222,16 @@ const VIEW_OPTIONS: { value: DataTableView; label: string; icon: 'List' | 'Layou
   { value: 'grid', label: 'Tampilan kartu', icon: 'LayoutGrid' },
 ];
 
+export type DataTableBorders = 'grid' | 'rows' | 'columns' | 'header' | 'none';
+
+const BORDER_CLASS: Record<DataTableBorders, string> = {
+  grid: '',
+  rows: '',
+  columns: '[&_td]:border-b-0 [&_td]:border-x [&_th]:border-x',
+  header: '[&_td]:border-b-0',
+  none: '[&_td]:border-b-0 [&_th]:border-b-0',
+};
+
 const props = withDefaults(
   defineProps<{
     loading?: boolean;
@@ -249,6 +260,7 @@ const props = withDefaults(
     view?: DataTableView;
     showViewSwitch?: boolean;
     numbered?: boolean;
+    borders?: DataTableBorders;
   }>(),
   {
     loading: true,
@@ -273,6 +285,7 @@ const props = withDefaults(
     minWidth: '720px',
     view: undefined,
     showViewSwitch: false,
+    borders: 'grid',
   },
 );
 

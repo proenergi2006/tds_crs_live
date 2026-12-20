@@ -16,18 +16,20 @@ class PoCustomerMetricsQuery
 
     private const VALUE_SQL = 'ROUND(po_customer_items.volume * (po_customer_items.unit_price + po_customer_items.transport_price), 2)';
 
-    public function summary(Builder $scope): array
+    public function summary(Builder $scope, Builder $needsAction): array
     {
         [$awaitingSql, $awaitingBindings] = $this->idsSubquery(PoCustomer::query()->whereAwaitingSalesConfirmation());
         [$overdueSql, $overdueBindings]   = $this->idsSubquery($this->overdue(PoCustomer::query()));
+        [$needsActionSql, $needsActionBindings] = $this->idsSubquery(clone $needsAction);
         [$runningSql, $runningBindings]   = $this->idsSubquery(PoCustomer::query()->whereRunning());
         [$scopeSql, $scopeBindings]       = $this->idsSubquery(clone $scope);
 
         $counts = (clone $scope)->toBase()->selectRaw(
             'COUNT(*) AS total_count, '
             . "COUNT(*) FILTER (WHERE po_customers.id IN ({$awaitingSql})) AS awaiting_sc_count, "
-            . "COUNT(*) FILTER (WHERE po_customers.id IN ({$overdueSql})) AS overdue_count",
-            [...$awaitingBindings, ...$overdueBindings]
+            . "COUNT(*) FILTER (WHERE po_customers.id IN ({$overdueSql})) AS overdue_count, "
+            . "COUNT(*) FILTER (WHERE po_customers.id IN ({$needsActionSql})) AS needs_action_count",
+            [...$awaitingBindings, ...$overdueBindings, ...$needsActionBindings]
         )->first();
 
         $volumes = PoCustomerItem::query()
@@ -48,6 +50,7 @@ class PoCustomerMetricsQuery
             'unplanned_volume'  => round((float) $volumes->unplanned_volume, 2),
             'overdue_count'     => (int) $counts->overdue_count,
             'awaiting_sc_count' => (int) $counts->awaiting_sc_count,
+            'needs_action'      => (int) $counts->needs_action_count,
         ];
     }
 

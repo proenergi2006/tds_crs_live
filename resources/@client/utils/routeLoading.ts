@@ -1,35 +1,56 @@
-import { ref } from 'vue'
+import { ref } from "vue";
 
-export const routeLoading = ref(false)
+export const routeLoading = ref(false);
 
-let holdTimer: ReturnType<typeof setTimeout> | null = null
-let visibleSince = 0
+const SHOW_DELAY_MS = 120;
 
-/**
- * Tampilkan overlay segera.
- */
-export function startRouteLoading() {
-  if (holdTimer) {
-    clearTimeout(holdTimer)
-    holdTimer = null
+let showTimer: ReturnType<typeof setTimeout> | null = null;
+let hideTimer: ReturnType<typeof setTimeout> | null = null;
+let visibleSince = 0;
+
+function clearTimers() {
+  if (showTimer) {
+    clearTimeout(showTimer);
+    showTimer = null;
   }
-  if (!routeLoading.value) {
-    routeLoading.value = true
-    visibleSince = Date.now()
+  if (hideTimer) {
+    clearTimeout(hideTimer);
+    hideTimer = null;
   }
 }
 
 /**
- * Sembunyikan overlay, tetapi tahan minimal `minVisibleMs` milidetik
- * agar mata sempat melihat (anti “kedip tak terlihat”).
+ * Jadwalkan progress bar setelah jeda singkat agar perpindahan route yang cepat
+ * dan sudah ter-cache tidak memunculkan indikator loading sama sekali.
  */
-export function stopRouteLoading(minVisibleMs = 250) {
-  const elapsed = Date.now() - visibleSince
-  const wait = Math.max(0, minVisibleMs - elapsed)
+export function startRouteLoading() {
+  clearTimers();
+  if (routeLoading.value) return;
 
-  if (holdTimer) clearTimeout(holdTimer)
-  holdTimer = setTimeout(() => {
-    routeLoading.value = false
-    holdTimer = null
-  }, wait)
+  showTimer = setTimeout(() => {
+    showTimer = null;
+    routeLoading.value = true;
+    visibleSince = Date.now();
+  }, SHOW_DELAY_MS);
+}
+
+/**
+ * Hentikan progress bar. Jika belum sempat tampil, batalkan saja.
+ */
+export function stopRouteLoading(minVisibleMs = 180) {
+  if (showTimer) {
+    clearTimeout(showTimer);
+    showTimer = null;
+  }
+
+  if (!routeLoading.value) return;
+
+  const elapsed = Date.now() - visibleSince;
+  const wait = Math.max(0, minVisibleMs - elapsed);
+
+  if (hideTimer) clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    routeLoading.value = false;
+    hideTimer = null;
+  }, wait);
 }

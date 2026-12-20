@@ -5,7 +5,6 @@ namespace App\Support\Approval;
 use App\Enums\DocumentApprovalStatus;
 use App\Enums\DocumentApprovalStepStatus;
 use App\Enums\QuotationStatus;
-use App\Enums\QuotationVerifierRole;
 use App\Models\DocumentApproval;
 use App\Models\DocumentApprovalStep;
 use Carbon\CarbonInterface;
@@ -83,19 +82,16 @@ class QuotationApprovalStepsBuilder
 
     private function decisionStep(DocumentApprovalStep $step, DocumentApproval $cycle): array
     {
-        $name    = QuotationVerifierRole::tryFrom((int) $step->id_role)?->shortLabel()
-            ?? $step->displayName()
-            ?? "Tahap {$step->step_order}";
         $actor   = $step->actor?->name;
         $current = $cycle->status === DocumentApprovalStatus::InProgress
             && $step->step_order === $cycle->current_step_order;
 
         return [
-            'title'           => "Verifikasi {$name}",
+            'title'           => 'Verifikasi',
             'description'     => match ($step->status) {
                 DocumentApprovalStepStatus::Approved => $actor ? "Disetujui oleh {$actor}." : 'Disetujui.',
                 DocumentApprovalStepStatus::Rejected => $actor ? "Ditolak oleh {$actor}." : 'Ditolak.',
-                default                              => "Menunggu keputusan {$name}.",
+                default                              => 'Menunggu verifikator.',
             },
             'note'            => $this->cleanNote($step->decision_note),
             'status'          => match (true) {
@@ -131,7 +127,7 @@ class QuotationApprovalStepsBuilder
         [$status, $approvalStatus, $description] = match ($quotation->status) {
             QuotationStatus::Approved => ['completed', 'approved', 'Disetujui. Penawaran final.'],
             QuotationStatus::Rejected => ['rejected', 'rejected', 'Ditolak oleh verifikator.'],
-            default                   => ['active', 'pending', 'Menunggu keputusan verifikator.'],
+            default                   => ['active', 'pending', 'Menunggu verifikator.'],
         };
 
         return [

@@ -4,24 +4,11 @@ import { useRoute } from "vue-router";
 import Lucide from "@/components/Base/Lucide";
 import { useApprovalBadgeStore } from "@/stores/approvalBadge";
 import type { NavItem } from "@/stores/menu";
-import {
-  enter,
-  leave,
-  getMenuBadge,
-  isNodeCurrent,
-  itemContainsCurrent,
-  navItemKey,
-} from "./side-menu";
+import { enter, leave, getMenuBadge, isNodeCurrent, itemContainsCurrent, navItemKey } from "./side-menu";
 
-const props = defineProps<{
-  item: NavItem;
-  sectionKey: string;
-  isOpen: boolean;
-}>();
+const props = defineProps<{ item: NavItem; sectionKey: string; isOpen: boolean }>();
 
-const emit = defineEmits<{
-  (e: "toggle-item", itemKey: string): void;
-}>();
+const emit = defineEmits<{ (e: "toggle-item", itemKey: string): void }>();
 
 const route = useRoute();
 const badgeStore = useApprovalBadgeStore();
@@ -34,10 +21,7 @@ const isCurrent = computed(() => isNodeCurrent(props.item, routeName.value));
 const containsCurrent = computed(() => itemContainsCurrent(props.item, routeName.value));
 const itemBadge = computed(() => getMenuBadge(props.item.badgeKey, badgeStore));
 
-const levelOneClass = computed(() => [
-  "side-menu",
-  (isCurrent.value || containsCurrent.value) && "side-menu--active",
-]);
+const levelOneClass = computed(() => ["side-menu", (isCurrent.value || containsCurrent.value) && "side-menu--active"]);
 
 const emitToggle = () => {
   emit("toggle-item", itemKey.value);
@@ -46,11 +30,7 @@ const emitToggle = () => {
 
 <template>
   <li class="side-nav__item">
-    <RouterLink
-      v-if="item.pageName && !hasChildren"
-      :to="{ name: item.pageName }"
-      :class="levelOneClass"
-    >
+    <RouterLink v-if="item.pageName && !hasChildren" :to="{ name: item.pageName }" :class="levelOneClass">
       <div class="side-menu__icon">
         <Lucide :icon="item.icon" />
       </div>
@@ -102,7 +82,7 @@ const emitToggle = () => {
       </div>
     </button>
 
-    <Transition v-if="hasChildren" @enter="enter" @leave="leave">
+    <Transition v-if="hasChildren" :css="false" @enter="enter" @leave="leave">
       <ul v-if="isOpen" :id="childListId" class="side-nav__children">
         <li v-for="child in item.children" :key="child.pageName">
           <RouterLink
@@ -114,10 +94,7 @@ const emitToggle = () => {
             </div>
             <div class="side-menu__title">
               <span class="side-nav__label">{{ child.title }}</span>
-              <span
-                v-if="getMenuBadge(child.badgeKey, badgeStore) > 0"
-                class="side-nav__badge"
-              >
+              <span v-if="getMenuBadge(child.badgeKey, badgeStore) > 0" class="side-nav__badge">
                 {{ getMenuBadge(child.badgeKey, badgeStore) }}
               </span>
             </div>

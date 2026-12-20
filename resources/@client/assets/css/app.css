@@ -10,6 +10,7 @@
 @import "./components/base/_typing-dots.css";
 @import "./components/base/_zoom-in.css";
 @import "./components/base/_intro.css";
+@import "./components/base/_motion.css";
 @import "./components/base/_form-error.css";
 @import "./components/base/_table-frozen-edge.css";
 
@@ -33,4 +34,55 @@
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* Cetak: hanya isi halaman (page-content-wrapper). Cangkang aplikasi disembunyikan dan rantai pembungkusnya dilepas dari tinggi layar agar seluruh isi tercetak. */
+@page {
+  margin: 0;
+}
+
+@media print {
+  .print-hide,
+  .mobile-shell__menu,
+  .mobile-shell__glass,
+  .bottom-bar,
+  .notification-sheet {
+    display: none !important;
+  }
+
+  .app-layout.print-shell {
+    display: block;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .app-layout.print-shell::before {
+    display: none;
+  }
+
+  .print-shell__content,
+  .print-shell__main,
+  .print-shell__scroll {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: transparent;
+    border-radius: 0;
+    padding-bottom: 0;
+  }
+
+  .print-desktop {
+    zoom: 0.62;
+  }
+
+  .print-desktop aside {
+    order: 0 !important;
+  }
+
+  .page-content-wrapper {
+    padding: 24px 32px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

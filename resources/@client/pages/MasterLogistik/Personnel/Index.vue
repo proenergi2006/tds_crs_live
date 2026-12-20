@@ -1,7 +1,7 @@
 <template>
   <div class="page-content-wrapper">
     <div class="flex flex-col gap-4 intro-y">
-      <PageHeader variant="index" title="Personnel" description="Kelola data personel transporter">
+      <PageHeader variant="index" title="Personel" description="Kelola data personel transporter">
         <template #action>
           <Button variant="primary" class="inline-flex items-center gap-2" @click="openCreate">
             <Lucide icon="Plus" class="w-4 h-4" />
@@ -11,29 +11,53 @@
       </PageHeader>
 
       <div>
-        <DataTable min-width="800px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" numbered :colspan="5" :show-footer="true"
-          :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
-          :active-filter-count="activeFilterCount" search-placeholder="Cari personnel..."
-          loading-text="Memuat data personnel..." empty-description="Belum ada personnel untuk ditampilkan."
-          @page-change="goToPage">
+        <DataTable
+          min-width="800px"
+          v-model:search="table.searchQuery.value"
+          v-model:per-page="table.perPage.value"
+          :loading="table.loading.value"
+          :empty="paginatedRows.length === 0"
+          numbered
+          :colspan="5"
+          :show-footer="true"
+          :show-toolbar="true"
+          :total="totalRecords"
+          :current-page="table.currentPage.value"
+          :total-pages="totalPages"
+          :active-filter-count="activeFilterCount"
+          search-placeholder="Cari personel..."
+          loading-text="Memuat data personel..."
+          empty-description="Belum ada personel untuk ditampilkan."
+          @page-change="goToPage"
+        >
           <template #filters="{ close }">
             <div class="space-y-4 p-1">
               <div>
                 <div class="px-3 pt-1 pb-2 text-overline">Transporter</div>
 
-                <TomSelect :model-value="filters.transporterId.value"
-                  @update:model-value="(val) => { setFilterTransporter(val as string); close() }"
-                  :options="{ placeholder: 'Cari transporter...', dropdownParent: 'body' }" class="w-full !box">
-                  <option value="">Semua Transporter</option>
-                  <option v-for="t in transporterOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
-                </TomSelect>
+                <Combobox
+                  :model-value="filters.transporterId.value"
+                  :options="transporterOptions"
+                  placeholder="Semua transporter"
+                  clearable
+                  @update:model-value="
+                    (val) => {
+                      setFilterTransporter(String(val ?? ''));
+                      close();
+                    }
+                  "
+                />
               </div>
 
               <div class="pt-3 border-line border-t">
-                <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-                  @click="resetFilters">
-                  Clear Filter
+                <Button
+                  type="button"
+                  variant="outline-secondary"
+                  class="w-full"
+                  :disabled="activeFilterCount === 0"
+                  @click="resetFilters"
+                >
+                  Reset filter
                 </Button>
               </div>
             </div>
@@ -43,51 +67,89 @@
             <Table.Th>Nama</Table.Th>
             <Table.Th class="w-56">Transporter</Table.Th>
             <Table.Th class="w-36 text-center">Status</Table.Th>
-            <Table.Th class="w-36 text-center">Aksi</Table.Th>
+            <Table.Th class="w-36 text-center right-0 z-10 sticky bg-subtle table-frozen-edge">Aksi</Table.Th>
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-subtle transition">
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="group hover:bg-subtle transition">
               <DataTableNumberCell :index="idx" />
-              <Table.Td><span class="line-clamp-2" :title="item.name">{{ item.name }}</span></Table.Td>
-              <Table.Td><span class="line-clamp-2" :title="item.transporter?.company_name ?? ''">{{ item.transporter?.company_name ?? "-" }}</span></Table.Td>
+              <Table.Td
+                ><span class="line-clamp-2" :title="item.name">{{ item.name }}</span></Table.Td
+              >
+              <Table.Td
+                ><span class="line-clamp-2" :title="item.transporter?.company_name ?? ''">{{
+                  item.transporter?.company_name ?? "-"
+                }}</span></Table.Td
+              >
               <Table.Td class="text-center">
                 <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
-                  {{ item.is_active ? "Active" : "Inactive" }}
+                  {{ item.is_active ? "Aktif" : "Nonaktif" }}
                 </Badge>
               </Table.Td>
-              <Table.Td class="text-center">
+              <Table.Td class="text-center right-0 z-10 sticky bg-surface table-frozen-edge">
                 <RowActions
-                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
-                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                  :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[
+                    {
+                      key: 'delete',
+                      label: 'Hapus',
+                      icon: 'Trash2',
+                      danger: true,
+                      onClick: () => confirmDelete(item.id),
+                    },
+                  ]"
+                />
               </Table.Td>
             </Table.Tr>
           </template>
 
           <template #cards>
-            <DataCard v-for="item in paginatedRows" :key="item.id" :title="item.name"
-              :subtitle="item.transporter?.company_name ?? '-'">
+            <DataCard
+              v-for="item in paginatedRows"
+              :key="item.id"
+              :title="item.name"
+              :subtitle="item.transporter?.company_name ?? '-'"
+            >
               <template #status>
                 <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
-                  {{ item.is_active ? "Active" : "Inactive" }}
+                  {{ item.is_active ? "Aktif" : "Nonaktif" }}
                 </Badge>
               </template>
 
               <template #actions>
                 <RowActions
-                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
-                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                  :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[
+                    {
+                      key: 'delete',
+                      label: 'Hapus',
+                      icon: 'Trash2',
+                      danger: true,
+                      onClick: () => confirmDelete(item.id),
+                    },
+                  ]"
+                />
               </template>
             </DataCard>
           </template>
         </DataTable>
       </div>
 
-      <PersonnelFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value"
-        :item="formModal.selectedItem.value" @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
+      <PersonnelFormModal
+        :open="formModal.isOpen.value"
+        :mode="formModal.mode.value"
+        :item="formModal.selectedItem.value"
+        @close="formModal.isOpen.value = false"
+        @success="handleFormSuccess"
+      />
 
-      <DeleteRecordDialog :open="deleteDialog.isOpen.value" title="Hapus Personnel"
-        :loading="deleteDialog.isLoading.value" @close="deleteDialog.isOpen.value = false" @confirm="submitDelete" />
+      <DeleteRecordDialog
+        :open="deleteDialog.isOpen.value"
+        title="Hapus Personel"
+        :loading="deleteDialog.isLoading.value"
+        @close="deleteDialog.isOpen.value = false"
+        @confirm="submitDelete"
+      />
     </div>
   </div>
 </template>
@@ -99,13 +161,13 @@ import { debounce } from "lodash";
 import Button from "@/components/Base/Button";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
-import TomSelect from "@/components/Base/TomSelect";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataCard from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
@@ -125,23 +187,13 @@ const table = {
   loading: ref(false),
 };
 
-const filters = {
-  transporterId: ref(""),
-};
+const filters = { transporterId: ref("") };
 
-const formModal = {
-  isOpen: ref(false),
-  mode: ref<FormMode>("create"),
-  selectedItem: ref<Personnel | null>(null),
-};
+const formModal = { isOpen: ref(false), mode: ref<FormMode>("create"), selectedItem: ref<Personnel | null>(null) };
 
-const deleteDialog = {
-  isOpen: ref(false),
-  isLoading: ref(false),
-  targetId: ref<number | null>(null),
-};
+const deleteDialog = { isOpen: ref(false), isLoading: ref(false), targetId: ref<number | null>(null) };
 
-const transporterOptions = computed(() => {
+const transporterOptions = computed<SelectOption[]>(() => {
   const options = new Map<string, string>();
 
   table.allRows.value.forEach((item) => {
@@ -150,7 +202,9 @@ const transporterOptions = computed(() => {
     }
   });
 
-  return Array.from(options.entries()).map(([id, name]) => ({ id, name }));
+  return Array.from(options.entries())
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "id"));
 });
 
 const activeFilterCount = computed(() => (filters.transporterId.value ? 1 : 0));
@@ -162,7 +216,12 @@ const filteredRows = computed(() => {
     const matchesTransporter =
       !filters.transporterId.value || String(item.transporter?.id ?? "") === filters.transporterId.value;
     const matchesSearch =
-      !query || [item.name, item.transporter?.company_name].some((value) => String(value ?? "").toLowerCase().includes(query));
+      !query ||
+      [item.name, item.transporter?.company_name].some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
+      );
 
     return matchesTransporter && matchesSearch;
   });
@@ -190,7 +249,7 @@ async function fetchData() {
     const { data } = await personnelApi.getAll({ as_list: true });
     table.allRows.value = data.data;
   } catch (e: any) {
-    error("Gagal", e.response?.data?.message ?? "Gagal memuat data personnel");
+    error("Gagal", e.response?.data?.message ?? "Gagal memuat data personel");
   } finally {
     table.loading.value = false;
   }
@@ -261,7 +320,7 @@ async function submitDelete() {
     }
 
     deleteDialog.isOpen.value = false;
-    success("Berhasil", "Personnel berhasil dihapus.");
+    success("Berhasil", "Personel berhasil dihapus.");
   } catch (e: any) {
     error("Gagal menghapus", e.response?.data?.message ?? "Terjadi kesalahan saat menghapus data.");
   } finally {

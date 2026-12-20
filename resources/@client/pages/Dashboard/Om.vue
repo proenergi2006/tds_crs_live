@@ -80,7 +80,7 @@ const funnelChartData = computed<ChartData<'doughnut'>>(() => {
         data: values,
         backgroundColor: getDonutColors(values),
         borderWidth: 2,
-        borderColor: getColor('white'),
+        borderColor: getColor('surface'),
       },
     ],
   }
@@ -93,7 +93,7 @@ const funnelChartOptions = computed<ChartOptions<'doughnut'>>(() => ({
       position: 'right',
       align: 'center',
       labels: {
-        color: getColor('slate.600'),
+        color: getColor('ink.secondary'),
         boxWidth: 10,
         padding: 12,
         generateLabels(chart) {
@@ -140,39 +140,39 @@ onMounted(async () => {
       <div class="text-body">Memuat data dashboard...</div>
     </div>
 
-    <div v-else-if="error" class="bg-red-50 p-6 border border-red-200 rounded-2xl box">
+    <div v-else-if="error" class="bg-danger-subtle p-6 border border-danger-border rounded-2xl box">
       <div class="flex items-center gap-3">
-        <Lucide icon="AlertCircle" class="w-5 h-5 text-red-600 shrink-0" />
-        <div class="text-body !text-red-700">{{ error }}</div>
+        <Lucide icon="AlertCircle" class="w-5 h-5 text-danger-text shrink-0" />
+        <div class="text-body !text-danger-text">{{ error }}</div>
       </div>
     </div>
 
     <template v-else-if="summary">
       <div class="gap-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <div
-          class="relative flex flex-col justify-center bg-gradient-to-br from-primary/85 via-primary to-emerald-900 shadow-sm p-5 rounded-2xl overflow-hidden">
-          <svg class="-right-6 -bottom-6 absolute w-36 h-36 pointer-events-none" viewBox="0 0 160 160" fill="none"
+          class="relative flex flex-col justify-center bg-primary shadow-sm p-5 rounded-2xl overflow-hidden">
+          <svg class="-right-6 -bottom-6 absolute text-ink-on-solid w-36 h-36 pointer-events-none" viewBox="0 0 160 160" fill="none"
             aria-hidden="true">
-            <rect x="64" y="24" width="44" height="44" rx="6" transform="rotate(20 68 30)" stroke="white"
+            <rect x="64" y="24" width="44" height="44" rx="6" transform="rotate(20 68 30)" stroke="currentColor"
               stroke-opacity="0.3" stroke-width="2" />
-            <circle cx="112" cy="70" r="38" fill="white" fill-opacity="0.1" />
-            <circle cx="88" cy="118" r="24" stroke="white" stroke-opacity="0.35" stroke-width="2" />
-            <circle cx="128" cy="128" r="16" fill="white" fill-opacity="0.2" />
-            <circle cx="145" cy="95" r="9" fill="white" fill-opacity="0.28" />
+            <circle cx="112" cy="70" r="38" fill="currentColor" fill-opacity="0.1" />
+            <circle cx="88" cy="118" r="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" />
+            <circle cx="128" cy="128" r="16" fill="currentColor" fill-opacity="0.2" />
+            <circle cx="145" cy="95" r="9" fill="currentColor" fill-opacity="0.28" />
           </svg>
 
           <div class="z-10 relative">
-            <div class="text-white/80 text-lg">{{ greeting }},</div>
-            <div class="mt-1 font-bold text-white text-2xl">{{ userName }}</div>
+            <div class="text-ink-on-solid/80 text-lg">{{ greeting }},</div>
+            <div class="mt-1 font-bold text-ink-on-solid text-2xl">{{ userName }}</div>
           </div>
         </div>
 
         <DashboardSummaryCard label="Penawaran Disetujui" :value="kpiApprovedTotal" icon="BadgeCheck"
-          icon-class="bg-emerald-100 text-emerald-600" description="Total Penawaran yang sudah disetujui"
+          icon-class="bg-success-subtle text-success-text" description="Total Penawaran yang sudah disetujui"
           :link-to="{ name: 'verification.quotations.index' }" link-label="Lihat semua" />
 
         <DashboardSummaryCard class="lg:row-span-2" label="Antrian Approval Penawaran" :value="kpiApprovalQueueTotal"
-          icon="ClipboardCheck" icon-class="bg-blue-100 text-blue-600" description="Menunggu verifikasi OM">
+          icon="ClipboardCheck" icon-class="bg-info-subtle text-info-text" description="Menunggu verifikasi OM">
           <template #action>
             <div class="flex flex-col gap-3 px-5 pt-4 pb-5">
               <div class="text-form-label">Quick Links</div>
@@ -182,9 +182,9 @@ onMounted(async () => {
               <div v-else class="flex flex-col gap-2">
                 <RouterLink v-for="p in summary.penawaran_approval_queue.items" :key="p.quotation_id"
                   :to="{ name: 'verification.quotations.show', params: { id: p.quotation_id } }"
-                  class="flex justify-between items-center bg-white hover:bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl text-body text-sm">
+                  class="flex justify-between items-center bg-surface hover:bg-subtle px-4 py-3 border border-line rounded-xl text-body text-sm">
                   <span class="font-mono">{{ p.nomor_penawaran }}</span>
-                  <Lucide icon="ArrowRight" class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <Lucide icon="ArrowRight" class="w-3.5 h-3.5 text-ink-tertiary shrink-0" />
                 </RouterLink>
               </div>
             </div>
@@ -193,7 +193,7 @@ onMounted(async () => {
 
         <DashboardSummaryCard class="lg:col-span-2" title="Funnel Penawaran"
           description="Distribusi status seluruh Penawaran" icon="BarChart3"
-          icon-class="bg-emerald-100 text-emerald-600">
+          icon-class="bg-success-subtle text-success-text">
           <div class="h-full min-h-64">
             <Chart type="doughnut" :data="funnelChartData" :options="funnelChartOptions" />
           </div>

@@ -2,10 +2,17 @@
   <div>
     <div v-if="isPhone">
       <ul v-if="items.length" class="divide-y divide-line">
-        <li v-for="item in items" :key="item.id" class="flex flex-col gap-2 px-4 py-3" :class="isNotTaken(item) ? 'opacity-60' : ''">
+        <li
+          v-for="item in items"
+          :key="item.id"
+          class="flex flex-col gap-2 px-4 py-3"
+          :class="isNotTaken(item) ? 'opacity-60' : ''"
+        >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-body-strong">{{ item.product?.name || '-' }}</span>
-            <span v-if="isNotTaken(item)" class="inline-block bg-muted px-2 rounded-full text-caption">Tidak diambil</span>
+            <span class="text-body-strong">{{ item.product?.name || "-" }}</span>
+            <span v-if="isNotTaken(item)" class="inline-block bg-muted px-2 rounded-full text-caption"
+              >Tidak diambil</span
+            >
           </div>
           <div v-if="productMeta(item)" class="text-caption">{{ productMeta(item) }}</div>
 
@@ -26,8 +33,13 @@
             </div>
           </dl>
 
-          <SegmentedProgress v-if="progressOf(item)" show-percent remainder-label="sisa" :total="progressOf(item)!.total"
-            :segments="progressOf(item)!.segments" />
+          <SegmentedProgress
+            v-if="progressOf(item)"
+            show-percent
+            remainder-label="sisa"
+            :total="progressOf(item)!.total"
+            :segments="progressOf(item)!.segments"
+          />
         </li>
       </ul>
       <p v-else class="py-6 text-body text-center">Belum ada item.</p>
@@ -41,7 +53,7 @@
       <template #head>
         <tr>
           <th class="text-left">Produk</th>
-          <th class="text-left">{{ showDeliveryProgress ? 'Volume dan realisasi' : 'Volume' }}</th>
+          <th class="text-left">{{ showDeliveryProgress ? "Volume dan realisasi" : "Volume" }}</th>
           <th class="text-right">Harga/{{ VOLUME_UNIT }}</th>
           <th class="text-right">Subtotal</th>
         </tr>
@@ -50,7 +62,7 @@
       <tr v-for="item in items" :key="item.id" :class="isNotTaken(item) ? 'opacity-60' : ''">
         <td>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-body-strong">{{ item.product?.name || '-' }}</span>
+            <span class="text-body-strong">{{ item.product?.name || "-" }}</span>
             <Badge v-if="isNotTaken(item)" variant="soft-secondary" size="sm">Tidak diambil</Badge>
           </div>
           <div v-if="productMeta(item)" class="text-caption">{{ productMeta(item) }}</div>
@@ -58,14 +70,22 @@
         <td class="min-w-[230px] text-left">
           <div class="whitespace-nowrap num-sm">{{ formatNumber(item.volume) }} {{ VOLUME_UNIT }}</div>
           <template v-if="progressOf(item)">
-            <SegmentedProgress class="mt-1.5" show-percent remainder-label="sisa" :total="progressOf(item)!.total"
-              :segments="progressOf(item)!.segments" />
-
+            <SegmentedProgress
+              class="mt-1.5"
+              show-percent
+              remainder-label="sisa"
+              :total="progressOf(item)!.total"
+              :segments="progressOf(item)!.segments"
+            />
           </template>
         </td>
         <td class="text-right whitespace-nowrap num-sm">
-          <Tippy :content="priceBreakdown(item)" :options="{ allowHTML: true }" as="span"
-            class="inline-flex items-center gap-1 border-slate-400 border-b border-dotted !cursor-help">
+          <Tippy
+            :content="priceBreakdown(item)"
+            :options="{ allowHTML: true }"
+            as="span"
+            class="inline-flex items-center gap-1 border-line-strong border-b border-dotted !cursor-help"
+          >
             {{ formatCurrency(item.final_price) }}
           </Tippy>
         </td>
@@ -88,44 +108,39 @@
 </template>
 
 <script setup lang="ts">
-import Badge from '@/components/SystemDesign/Data/Badge.vue'
-import Tippy from '@/components/Base/Tippy'
-import SegmentedProgress from '@/components/SystemDesign/Data/SegmentedProgress.vue'
-import SimpleTable from '@/components/SystemDesign/Data/SimpleTable.vue'
-import { useViewport } from '@/composables/useViewport'
-import { formatCurrency, formatNumber, VOLUME_UNIT } from '@/utils/format'
-import type {
-  PoCustomerItem,
-  PoCustomerItemProgressView,
-  PoCustomerProgressItem,
-  PoCustomerTotals,
-} from '@/types'
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import Tippy from "@/components/Base/Tippy";
+import SegmentedProgress from "@/components/SystemDesign/Data/SegmentedProgress.vue";
+import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
+import { useViewport } from "@/composables/useViewport";
+import { formatCurrency, formatNumber, VOLUME_UNIT } from "@/utils/format";
+import type { PoCustomerItem, PoCustomerItemProgressView, PoCustomerProgressItem, PoCustomerTotals } from "@/types";
 
-import PoCustomerValueBreakdown from './PoCustomerValueBreakdown.vue'
-import { buildItemProgress } from '../progress'
+import PoCustomerValueBreakdown from "./PoCustomerValueBreakdown.vue";
+import { buildItemProgress } from "../progress";
 
 const props = defineProps<{
-  items: PoCustomerItem[]
-  totals: PoCustomerTotals
-  progressItems: PoCustomerProgressItem[]
-  showDeliveryProgress: boolean
-}>()
+  items: PoCustomerItem[];
+  totals: PoCustomerTotals;
+  progressItems: PoCustomerProgressItem[];
+  showDeliveryProgress: boolean;
+}>();
 
-const { isPhone } = useViewport()
+const { isPhone } = useViewport();
 
 function priceBreakdown(item: PoCustomerItem): string {
-  return `Material/${VOLUME_UNIT}: ${formatCurrency(item.unit_price)}<br>Transport/${VOLUME_UNIT}: ${formatCurrency(item.transport_price)}`
+  return `Material/${VOLUME_UNIT}: ${formatCurrency(item.unit_price)}<br>Transport/${VOLUME_UNIT}: ${formatCurrency(item.transport_price)}`;
 }
 
 function isNotTaken(item: PoCustomerItem): boolean {
-  return Number(item.volume) <= 0
+  return Number(item.volume) <= 0;
 }
 
 function productMeta(item: PoCustomerItem): string {
-  return [item.product?.size, item.source_branch?.name].filter(Boolean).join(' · ')
+  return [item.product?.size, item.source_branch?.name].filter(Boolean).join(" · ");
 }
 
 function progressOf(item: PoCustomerItem): PoCustomerItemProgressView | null {
-  return props.showDeliveryProgress ? buildItemProgress(item, props.progressItems) : null
+  return props.showDeliveryProgress ? buildItemProgress(item, props.progressItems) : null;
 }
 </script>

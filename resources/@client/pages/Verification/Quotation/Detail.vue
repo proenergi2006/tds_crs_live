@@ -1,25 +1,6 @@
 <template>
-  <div class="page-content-wrapper">
+  <div class="page-content-wrapper print-desktop">
     <div class="flex flex-col gap-4 intro-x">
-      <PageHeader
-        variant="plain"
-        :title="QUOTATION_VERIFICATION_DETAIL.title"
-        :description="pageDescription"
-      >
-        <template #action>
-          <div class="flex flex-wrap justify-end items-center gap-2">
-            <Button variant="white" @click="goBack">
-              <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
-              Kembali
-            </Button>
-            <Button v-if="isLoaded" variant="white" @click="previewLangDialogOpen = true">
-              <Lucide icon="Printer" class="mr-2 w-4 h-4" />
-              Preview PDF
-            </Button>
-          </div>
-        </template>
-      </PageHeader>
-
       <div v-if="loading" class="flex justify-center items-center gap-3 min-h-[320px] text-ink-secondary">
         <Lucide icon="Loader" class="w-6 h-6 animate-spin" />
         <span class="text-body">Memuat data penawaran...</span>
@@ -34,24 +15,50 @@
       </div>
 
       <template v-else-if="isLoaded">
-        <QuotationIdentityBand :quotation="quotation" />
+        <QuotationDetailHeader :quotation="quotation">
+          <template #actions>
+            <Button variant="white" @click="goBack">
+              <Lucide icon="ArrowLeft" class="mr-2 w-4 h-4" />
+              Kembali
+            </Button>
+            <Button variant="white" @click="previewLangDialogOpen = true">
+              <Lucide icon="Printer" class="mr-2 w-4 h-4" />
+              Preview PDF
+            </Button>
+          </template>
+
+          <template #phone-actions>
+            <ActionMenu button-variant="white" title="Aksi" :actions="phoneMenuActions" />
+          </template>
+        </QuotationDetailHeader>
 
         <SidebarLayout
           width="narrow"
           sidebar-first-on-mobile
           sidebar-label="Status dan keputusan"
           :sticky="stickySidebar"
+          class="print:grid-cols-[minmax(0,1fr)_360px]"
         >
           <template #default>
             <QuotationInfoCard :quotation="quotation" />
             <QuotationProductPriceCard :quotation="quotation" />
-            <QuotationDeliveryCard :quotation="quotation" />
-            <QuotationTermsCard :quotation="quotation" />
+            <div v-if="hasRefund" class="grid items-stretch gap-4 lg:grid-cols-2 print:grid-cols-2">
+              <div class="flex flex-col gap-4">
+                <QuotationDeliveryCard :quotation="quotation" />
+                <QuotationTermsCard :quotation="quotation" />
+              </div>
+              <QuotationRefundCard :quotation="quotation" class="h-full" />
+            </div>
+            <template v-else>
+              <QuotationDeliveryCard :quotation="quotation" />
+              <QuotationTermsCard :quotation="quotation" />
+            </template>
             <QuotationNotesCard :catatan="quotation.catatan" :syarat-ketentuan="quotation.syarat_ketentuan" />
           </template>
 
           <template #sidebar>
             <ActionCard
+              class="print-hide"
               :variant="actionCard.variant"
               :icon="actionCard.icon"
               :overline="actionCard.overline"
@@ -106,7 +113,29 @@
                   {{ decisionNote }}
                 </p>
               </template>
+
+              <template v-if="stepProgress" #secondary>
+                <span class="text-caption">Langkah {{ stepProgress.current }} dari {{ stepProgress.total }}</span>
+                <Button
+                  v-if="isBelowDesktop && historySteps.length > 0"
+                  variant="outline-secondary"
+                  class="inline-flex items-center gap-1.5 min-h-11"
+                  aria-haspopup="dialog"
+                  @click="historyOpen = true"
+                >
+                  Riwayat
+                  <Lucide icon="ChevronUp" class="w-4 h-4" />
+                </Button>
+              </template>
             </ActionCard>
+
+            <CardSection
+              v-if="historySteps.length > 0"
+              title="Riwayat persetujuan"
+              :class="isBelowDesktop && 'hidden print:block'"
+            >
+              <Stepper :steps="historySteps" direction="vertical" size="md" />
+            </CardSection>
 
             <QuotationDetailSummary :quotation="quotation" />
           </template>
@@ -114,6 +143,8 @@
       </template>
     </div>
   </div>
+
+  <QuotationHistorySheet :open="historyOpen" :steps="historySteps" @close="historyOpen = false" />
 
   <ConfirmDialog
     :open="approveDialogOpen"
@@ -158,34 +189,43 @@ import Alert from '@/components/Base/Alert'
 import Button from '@/components/Base/Button'
 import { FormLabel, FormTextarea } from '@/components/Base/Form'
 import Lucide from '@/components/Base/Lucide'
+import ActionMenu from '@/components/SystemDesign/Data/ActionMenu.vue'
+import type { RowAction } from '@/components/SystemDesign/Data/RowActions.vue'
 import ConfirmDialog from '@/components/SystemDesign/Dialog/ConfirmDialog.vue'
 import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
 import ActionCard from '@/components/SystemDesign/Page/ActionCard.vue'
+import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
 import type { CardVariant } from '@/components/SystemDesign/Page/cardVariants'
-import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
 import SidebarLayout from '@/components/SystemDesign/Page/SidebarLayout.vue'
+import Stepper from '@/components/SystemDesign/Stepper/Stepper.vue'
+import { useViewport } from '@/composables/useViewport'
 import { formatCurrency, formatDateTime, toDateKey, todayDateKey } from '@/utils/format'
 import { openPdfLoadingTab } from '@/utils/pdfPreviewTab'
 import { actionErrorMessage, redirectToErrorPage } from '@/utils/http-error-route'
 import type { ApiResponse, QuotationApprovalStep, QuotationDetail } from '@/types'
 import QuotationDeliveryCard from '@/pages/Quotation/components/QuotationDeliveryCard.vue'
 import QuotationDetailSummary from '@/pages/Quotation/components/QuotationDetailSummary.vue'
-import QuotationIdentityBand from '@/pages/Quotation/components/QuotationIdentityBand.vue'
+import QuotationDetailHeader from '@/pages/Quotation/components/QuotationDetailHeader.vue'
+import QuotationHistorySheet from '@/pages/Quotation/components/QuotationHistorySheet.vue'
 import QuotationInfoCard from '@/pages/Quotation/components/QuotationInfoCard.vue'
 import QuotationNotesCard from '@/pages/Quotation/components/QuotationNotesCard.vue'
 import QuotationPdfDialog from '@/pages/Quotation/components/QuotationPdfDialog.vue'
 import QuotationProductPriceCard from '@/pages/Quotation/components/QuotationProductPriceCard.vue'
+import QuotationRefundCard from '@/pages/Quotation/components/QuotationRefundCard.vue'
 import QuotationTermsCard from '@/pages/Quotation/components/QuotationTermsCard.vue'
+import { buildQuotationHistorySteps, quotationStepProgress } from '@/pages/Quotation/approvalHistory'
 import {
   QUOTATION_STATUS,
   isQuotationSidebarSticky,
   marginPercentText,
+  quotationStatusLabel,
 } from '@/pages/Quotation/status'
 import { QUOTATION_VERIFICATION_DETAIL } from './config'
 
 const route = useRoute()
 const router = useRouter()
 const { success, error: notifyError } = useNotification()
+const { isPhone, isTabletPortrait } = useViewport()
 
 const quotation = ref<any>({})
 const loading = ref(false)
@@ -199,6 +239,7 @@ const rejectDialogOpen = ref(false)
 const rejectLoading = ref(false)
 const previewLangDialogOpen = ref(false)
 const previewLoading = ref(false)
+const historyOpen = ref(false)
 
 const id = computed(() => Number(route.params.id))
 
@@ -211,7 +252,20 @@ const isExpired = computed<boolean>(() => {
 
 const stickySidebar = computed<boolean>(() => isQuotationSidebarSticky(quotation.value.approval_attempts))
 
-const pageDescription = 'Tinjau harga dan margin penawaran, lalu beri keputusan.'
+const hasRefund = computed<boolean>(() =>
+  (quotation.value.items ?? []).some((item: { refund_per_unit: number }) => item.refund_per_unit > 0),
+)
+
+const isBelowDesktop = computed<boolean>(() => isPhone.value || isTabletPortrait.value)
+
+const historySteps = computed(() => (quotation.value.id ? buildQuotationHistorySteps(quotation.value) : []))
+
+const stepProgress = computed(() => quotationStepProgress(historySteps.value))
+
+const phoneMenuActions = computed<RowAction[]>(() => [
+  { key: 'back', label: 'Kembali', icon: 'ArrowLeft', onClick: goBack },
+  { key: 'preview-pdf', label: 'Preview PDF', icon: 'Printer', onClick: () => (previewLangDialogOpen.value = true) },
+])
 
 const isDecided = computed<boolean>(
   () => quotation.value.status === QUOTATION_STATUS.Approved || quotation.value.status === QUOTATION_STATUS.Rejected,
@@ -288,7 +342,7 @@ const actionCard = computed<{
     variant: 'soft-secondary',
     icon: 'Info',
     overline: 'Status',
-    title: q.display_status_label ?? '-',
+    title: quotationStatusLabel(q.display_status),
     description: '',
   }
 })
@@ -303,6 +357,10 @@ watch(
   },
   { immediate: true },
 )
+
+watch(isBelowDesktop, (below) => {
+  if (!below) historyOpen.value = false
+})
 
 watch(note, () => (noteError.value = ''))
 

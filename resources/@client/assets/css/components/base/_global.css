@@ -2,12 +2,14 @@ html {
     font-family: theme("fontFamily.sans");
 
     &.dark {
-        body {
-            color: theme("colors.slate.300");
-            *,
-            ::before,
-            ::after {
-                border-color: theme("colors.white" / 5%);
+        @media not print {
+            body {
+                color: theme("colors.slate.300");
+                *,
+                ::before,
+                ::after {
+                    border-color: theme("colors.white" / 5%);
+                }
             }
         }
     }

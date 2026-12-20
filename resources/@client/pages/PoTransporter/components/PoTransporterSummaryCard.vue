@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-2 px-4 py-3.5">
       <h3 class="text-screen-title" :class="po.number ? 'font-mono' : ''">{{ po.number ?? "Draft PO Transporter" }}</h3>
 
-      <div class="flex flex-wrap gap-x-6 gap-y-1 text-body !text-slate-500">
+      <div class="flex flex-wrap gap-x-6 gap-y-1 text-body !text-ink-secondary">
         <span class="inline-flex items-center gap-1.5">
           <Lucide icon="Truck" class="w-4 h-4" />
           {{ po.transporter.name ?? "-" }} · {{ transportTypeLabel(po.transport_type) }}
@@ -19,11 +19,11 @@
       </div>
     </div>
 
-    <div class="border-slate-200 border-t [container-type:inline-size]" aria-live="polite">
+    <div class="border-line border-t [container-type:inline-size]" aria-live="polite">
       <div class="gap-y-4 grid grid-cols-1 px-4 py-3.5 [@container(min-width:900px)]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [@container(min-width:900px)]:gap-x-5">
         <Stepper :steps="steps" direction="horizontal" size="sm" class="[@container(max-width:899px)]:max-w-lg [&_p]:leading-tight [&_p+p]:!mt-0" />
 
-        <div class="flex flex-wrap justify-end items-center gap-3 pt-4 [@container(min-width:900px)]:pt-0 pl-0 [@container(min-width:900px)]:pl-5 border-slate-200 border-t [@container(min-width:900px)]:border-t-0 [@container(min-width:900px)]:border-l min-w-0">
+        <div class="flex flex-wrap justify-end items-center gap-3 pt-4 [@container(min-width:900px)]:pt-0 pl-0 [@container(min-width:900px)]:pl-5 border-line border-t [@container(min-width:900px)]:border-t-0 [@container(min-width:900px)]:border-l min-w-0">
           <div class="min-w-0">
             <p class="text-body-strong" :class="TITLE_COLOR[next.tone]">{{ next.title }}</p>
             <p v-if="next.description" class="text-caption whitespace-pre-line">{{ next.description }}</p>
@@ -57,14 +57,14 @@ const props = defineProps<{
 
 const CARD_BORDER: Record<PoTransporterNextStepTone, string> = {
   normal: "",
-  warn: "!border-amber-300",
-  danger: "!border-rose-300",
+  warn: "!border-warning-border",
+  danger: "!border-danger-border",
 };
 
 const TITLE_COLOR: Record<PoTransporterNextStepTone, string> = {
   normal: "",
-  warn: "!text-amber-700",
-  danger: "!text-rose-600",
+  warn: "!text-warning-text",
+  danger: "!text-danger-text",
 };
 
 const plannedDateText = computed(() =>

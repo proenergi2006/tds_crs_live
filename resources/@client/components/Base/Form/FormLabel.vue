@@ -1,7 +1,5 @@
 <script lang="ts">
-export default {
-  inheritAttrs: false,
-};
+export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
@@ -16,10 +14,10 @@ const formInline = inject<ProvideFormInline>("formInline", false);
 
 const computedClass = computed(() =>
   twMerge([
-    "inline-block mb-2",
+    "inline-block mb-2 text-form-label",
     formInline && "mb-2 sm:mb-0 sm:mr-5 sm:text-right",
     typeof attrs.class === "string" && attrs.class,
-  ])
+  ]),
 );
 </script>
 

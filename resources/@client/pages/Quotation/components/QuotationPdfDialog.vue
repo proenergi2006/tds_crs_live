@@ -40,7 +40,7 @@ function submit() {
     <Dialog.Panel>
       <div class="p-6">
         <div class="text-center">
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-subtle text-primary-text">
             <Lucide icon="Printer" class="h-8 w-8" />
           </div>
           <h3 class="text-section-title mt-5">Cetak PDF Penawaran</h3>
@@ -52,12 +52,12 @@ function submit() {
             <FormLabel class="mb-2 block">Bahasa</FormLabel>
             <div class="flex gap-2">
               <button type="button" class="flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition"
-                :class="lang === 'id' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                :class="lang === 'id' ? 'border-primary-border bg-primary-subtle text-primary-text' : 'border-line text-ink-secondary hover:bg-subtle'"
                 :disabled="loading" @click="lang = 'id'">
                 Bahasa Indonesia
               </button>
               <button type="button" class="flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition"
-                :class="lang === 'en' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                :class="lang === 'en' ? 'border-primary-border bg-primary-subtle text-primary-text' : 'border-line text-ink-secondary hover:bg-subtle'"
                 :disabled="loading" @click="lang = 'en'">
                 English
               </button>
@@ -66,7 +66,7 @@ function submit() {
         </div>
       </div>
 
-      <div class="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+      <div class="flex justify-end gap-3 border-t border-line px-6 py-4">
         <Button variant="outline-secondary" :disabled="loading" @click="$emit('close')">
           Batal
         </Button>

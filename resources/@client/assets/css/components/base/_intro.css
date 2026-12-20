@@ -1,53 +1,62 @@
 * {
-    @for $i from 1 to 50 {
-        > .intro-x:nth-child($i) {
-            z-index: calc(50 - $i);
-            opacity: 0;
-            position: relative;
-            transform: translateX(50px);
-            animation: 0.4s intro-x-animation ease-in-out 0.33333s;
-            animation-fill-mode: forwards;
-            animation-delay: calc($i * 0.1s);
-        }
-        > .-intro-x:nth-child($i) {
-            z-index: calc(50 - $i);
-            opacity: 0;
-            position: relative;
-            transform: translateX(-50px);
-            animation: 0.4s intro-x-animation ease-in-out 0.33333s;
-            animation-fill-mode: forwards;
-            animation-delay: calc($i * 0.1s);
-        }
-        > .intro-y:nth-child($i) {
-            z-index: calc(50 - $i);
-            opacity: 0;
-            position: relative;
-            transform: translateY(50px);
-            animation: 0.4s intro-y-animation ease-in-out 0.33333s;
-            animation-fill-mode: forwards;
-            animation-delay: calc($i * 0.1s);
-        }
-        > .-intro-y:nth-child($i) {
-            z-index: calc(50 - $i);
-            opacity: 0;
-            position: relative;
-            transform: translateY(-50px);
-            animation: 0.4s intro-y-animation ease-in-out 0.33333s;
-            animation-fill-mode: forwards;
-            animation-delay: calc($i * 0.1s);
-        }
+  @for $i from 1 to 50 {
+    > .intro-x:nth-child($i) {
+      z-index: calc(50 - $i);
+      opacity: 0;
+      position: relative;
+      transform: translateX(14px);
+      animation: var(--motion-duration-moderate) intro-x-animation var(--motion-ease-out) forwards;
+      animation-delay: min(calc($i * 30ms), 240ms);
     }
+    > .-intro-x:nth-child($i) {
+      z-index: calc(50 - $i);
+      opacity: 0;
+      position: relative;
+      transform: translateX(-14px);
+      animation: var(--motion-duration-moderate) intro-x-animation var(--motion-ease-out) forwards;
+      animation-delay: min(calc($i * 30ms), 240ms);
+    }
+    > .intro-y:nth-child($i) {
+      z-index: calc(50 - $i);
+      opacity: 0;
+      position: relative;
+      transform: translateY(14px);
+      animation: var(--motion-duration-moderate) intro-y-animation var(--motion-ease-out) forwards;
+      animation-delay: min(calc($i * 30ms), 240ms);
+    }
+    > .-intro-y:nth-child($i) {
+      z-index: calc(50 - $i);
+      opacity: 0;
+      position: relative;
+      transform: translateY(-14px);
+      animation: var(--motion-duration-moderate) intro-y-animation var(--motion-ease-out) forwards;
+      animation-delay: min(calc($i * 30ms), 240ms);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    > .intro-x:nth-child(n),
+    > .-intro-x:nth-child(n),
+    > .intro-y:nth-child(n),
+    > .-intro-y:nth-child(n) {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+  }
 }
 
 @keyframes intro-x-animation {
-    100% {
-        opacity: 1;
-        transform: translateX(0px);
-    }
+  100% {
+    opacity: 1;
+    transform: translateX(0px);
+  }
 }
 @keyframes intro-y-animation {
-    100% {
-        opacity: 1;
-        transform: translateY(0px);
-    }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
 }

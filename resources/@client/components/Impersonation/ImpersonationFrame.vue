@@ -8,7 +8,7 @@
         :d="path"
         pathLength="1"
         fill="none"
-        class="stroke-amber-500"
+        class="stroke-warning"
         stroke-width="3"
         stroke-linecap="round"
       />

@@ -11,12 +11,12 @@ use App\Enums\QuotationBrand;
 use App\Enums\QuotationVerifierRole;
 use App\Http\Controllers\Traits\BuildsQuotationUrls;
 use App\Http\Requests\Quotation\RejectQuotationRequest as RejectRequest;
+use App\Http\Resources\QuotationIndexResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Quotation;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Validation\Rule;
 
 class QuotationVerificationController extends Controller
@@ -53,7 +53,7 @@ class QuotationVerificationController extends Controller
         );
 
         return ApiResponse::success(
-            JsonResource::collection($data),
+            QuotationIndexResource::collection($data),
             'Antrean verifikasi penawaran berhasil dimuat.'
         );
     }

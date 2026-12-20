@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, minValue, required } from "@vuelidate/validators";
 
+import { FormLabel, FormSwitch } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
-import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
-import { FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 
@@ -17,49 +17,31 @@ const volumeApi = createResourceApi("/volumes");
 const satuanApi = createResourceApi("/satuans");
 const { success, error } = useNotification();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: Volume | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: Volume | null }>(), { item: null });
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: Volume, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: Volume, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
 const satuans = ref<SatuanRef[]>([]);
 
-const form = reactive({
-  volume: 0,
-  id_satuan: "" as number | "",
-  is_active: true,
-});
+const form = reactive({ volume: 0, id_satuan: "" as number | "", is_active: true });
 
-const serverErrors = reactive({
-  volume: "",
-  id_satuan: "",
-  is_active: "",
-});
+const serverErrors = reactive({ volume: "", id_satuan: "", is_active: "" });
 
 const rules = {
   volume: {
     required: helpers.withMessage("Volume wajib diisi", required),
     minValue: helpers.withMessage("Volume wajib diisi", minValue(1)),
   },
-  id_satuan: {
-    required: helpers.withMessage("Satuan wajib dipilih", required),
-  },
+  id_satuan: { required: helpers.withMessage("Satuan wajib dipilih", required) },
 };
 
 const v$ = useVuelidate(rules, form);
+
+const satuanOptions = computed<SelectOption[]>(() =>
+  satuans.value.map((s) => ({ value: s.id_satuan, label: s.nama_satuan })),
+);
 
 watch(
   () => [props.open, props.mode, props.item],
@@ -110,18 +92,11 @@ function getFieldError(field: keyof typeof serverErrors) {
 }
 
 function buildPayload() {
-  return {
-    volume: Number(form.volume),
-    id_satuan: form.id_satuan,
-    is_active: form.is_active,
-  };
+  return { volume: Number(form.volume), id_satuan: form.id_satuan, is_active: form.is_active };
 }
 
 function attachSatuan(row: Omit<Volume, "satuan">): Volume {
-  return {
-    ...row,
-    satuan: satuans.value.find((s) => s.id_satuan === row.id_satuan) ?? null,
-  };
+  return { ...row, satuan: satuans.value.find((s) => s.id_satuan === row.id_satuan) ?? null };
 }
 
 function handleSubmitError(e: any) {
@@ -169,29 +144,39 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Volume' : 'Edit Volume'" :loading="loading"
-    :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" @close="$emit('close')" @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Volume' : 'Ubah Volume'"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
       <div>
-        <NumberField id="volume-volume" v-model="form.volume" label="Volume" required :decimals="0"
-          :error="getFieldError('volume')" />
+        <NumberField
+          id="volume-volume"
+          v-model="form.volume"
+          label="Volume"
+          required
+          :decimals="0"
+          :error="getFieldError('volume')"
+        />
       </div>
 
       <div>
-        <FormLabel htmlFor="volume-satuan">
-          Satuan
-          <RequiredAsterisk />
-        </FormLabel>
-        <FormSelect id="volume-satuan" v-model="form.id_satuan"
-          :class="getFieldError('id_satuan') ? 'border-rose-500' : ''">
-          <option disabled value="">-- Pilih Satuan --</option>
-          <option v-for="s in satuans" :key="s.id_satuan" :value="s.id_satuan">
-            {{ s.nama_satuan }}
-          </option>
-        </FormSelect>
-        <small v-if="getFieldError('id_satuan')" class="text-caption !text-rose-600">{{ getFieldError("id_satuan")
-          }}</small>
+        <Combobox
+          :model-value="form.id_satuan"
+          :options="satuanOptions"
+          label="Satuan"
+          required
+          placeholder="Pilih satuan"
+          :clearable="false"
+          :error="getFieldError('id_satuan')"
+          @update:model-value="(val) => (form.id_satuan = val == null || val === '' ? '' : Number(val))"
+        />
       </div>
 
       <div class="md:col-span-2">
@@ -200,7 +185,7 @@ async function submitForm() {
           <FormSwitch>
             <FormSwitch.Input v-model="form.is_active" type="checkbox" />
           </FormSwitch>
-          <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+          <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
         </div>
       </div>
     </div>

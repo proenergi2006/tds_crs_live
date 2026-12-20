@@ -14,12 +14,11 @@ import {
   isNodeCurrent,
   itemContainsCurrent,
   navItemKey,
+  useSlidingMenuIndicator,
   type RailEntry,
 } from "./side-menu";
 
-const props = defineProps<{
-  sections: VisibleNavSection[];
-}>();
+const props = defineProps<{ sections: VisibleNavSection[]; settled?: boolean }>();
 
 const route = useRoute();
 const router = useRouter();
@@ -36,6 +35,8 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null;
 let focusPending = false;
 
 const routeName = computed(() => String(route.name ?? ""));
+const railRef = ref<HTMLElement | null>(null);
+const { indicator } = useSlidingMenuIndicator(railRef, [() => route.name, () => props.sections]);
 const railEntries = computed(() => buildRailEntries(props.sections));
 const openEntry = computed<RailEntry | null>(
   () => railEntries.value.find((entry) => entryKey(entry) === openFlyoutKey.value) ?? null,
@@ -194,7 +195,18 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="side-nav__rail-wrap">
+  <div
+    ref="railRef"
+    class="side-nav__rail-wrap"
+    :class="settled && indicator.visible && 'side-nav__rail-wrap--sliding'"
+  >
+    <span
+      v-if="settled && indicator.visible"
+      aria-hidden="true"
+      class="side-nav__active-pill"
+      :class="indicator.animating && 'side-nav__active-pill--animate'"
+      :style="{ height: `${indicator.height}px`, transform: `translateY(${indicator.top}px)` }"
+    ></span>
     <ul class="side-nav__rail">
       <template v-for="(entry, index) in railEntries" :key="entryKey(entry)">
         <li v-if="startsNewSection(index)" class="side-nav__divider my-2" aria-hidden="true"></li>
@@ -243,61 +255,66 @@ onUnmounted(() => {
     </ul>
 
     <Teleport to="body">
-      <div
-        v-if="openEntry"
-        :id="flyoutId(entryKey(openEntry))"
-        ref="flyoutPanelEl"
-        class="side-nav-flyout z-[9999]"
-        :style="[floatingStyles, !isPositioned ? { visibility: 'hidden' } : {}]"
-        @pointerenter="cancelFlyoutClose"
-        @pointerleave="onFlyoutPointerLeave"
-        @focusout="onFlyoutFocusOut"
-      >
-        <div class="side-nav-flyout__context">{{ openEntry.sectionTitle }}</div>
-        <a
-          v-if="openEntry.item.pageName"
-          :href="resolveHref(openEntry.item.pageName)"
-          :class="['side-nav__collapsed-item', isEntryActive(openEntry) && 'side-nav__collapsed-item--active']"
-          @click.prevent="navigateFromFlyout(openEntry.item.pageName)"
+      <Transition name="side-nav-flyout">
+        <div
+          v-if="openEntry"
+          :id="flyoutId(entryKey(openEntry))"
+          ref="flyoutPanelEl"
+          class="side-nav-flyout z-[9999]"
+          :style="[floatingStyles, !isPositioned ? { visibility: 'hidden' } : {}]"
+          @pointerenter="cancelFlyoutClose"
+          @pointerleave="onFlyoutPointerLeave"
+          @focusout="onFlyoutFocusOut"
         >
-          <Lucide :icon="openEntry.item.icon" />
-          <span>{{ openEntry.item.title }}</span>
-          <span
-            v-if="entryBadge(openEntry) > 0"
-            class="ml-auto min-w-[18px] rounded-full bg-emerald-800 px-1.5 text-center text-[10px] font-semibold leading-5 text-white"
-          >
-            {{ entryBadge(openEntry) }}
-          </span>
-        </a>
-        <div v-else class="side-nav__collapsed-item side-nav__collapsed-item--static">
-          <Lucide :icon="openEntry.item.icon" />
-          <span>{{ openEntry.item.title }}</span>
-          <span
-            v-if="entryBadge(openEntry) > 0"
-            class="ml-auto min-w-[18px] rounded-full bg-emerald-800 px-1.5 text-center text-[10px] font-semibold leading-5 text-white"
-          >
-            {{ entryBadge(openEntry) }}
-          </span>
-        </div>
-        <div class="side-nav-flyout__children">
+          <div class="side-nav-flyout__context">{{ openEntry.sectionTitle }}</div>
           <a
-            v-for="child in openEntry.item.children"
-            :key="child.pageName"
-            :href="resolveHref(child.pageName)"
-            :class="['side-nav__collapsed-item', isNodeCurrent(child, routeName) && 'side-nav__collapsed-item--active']"
-            @click.prevent="navigateFromFlyout(child.pageName)"
+            v-if="openEntry.item.pageName"
+            :href="resolveHref(openEntry.item.pageName)"
+            :class="['side-nav__collapsed-item', isEntryActive(openEntry) && 'side-nav__collapsed-item--active']"
+            @click.prevent="navigateFromFlyout(openEntry.item.pageName)"
           >
-            <Lucide :icon="child.icon" />
-            <span>{{ child.title }}</span>
+            <Lucide :icon="openEntry.item.icon" />
+            <span>{{ openEntry.item.title }}</span>
             <span
-              v-if="getMenuBadge(child.badgeKey, badgeStore) > 0"
-              class="ml-auto min-w-[18px] rounded-full bg-emerald-800 px-1.5 text-center text-[10px] font-semibold leading-5 text-white"
+              v-if="entryBadge(openEntry) > 0"
+              class="ml-auto min-w-[18px] rounded-full bg-primary px-1.5 text-center num-micro font-semibold leading-5 !text-ink-on-solid"
             >
-              {{ getMenuBadge(child.badgeKey, badgeStore) }}
+              {{ entryBadge(openEntry) }}
             </span>
           </a>
+          <div v-else class="side-nav__collapsed-item side-nav__collapsed-item--static">
+            <Lucide :icon="openEntry.item.icon" />
+            <span>{{ openEntry.item.title }}</span>
+            <span
+              v-if="entryBadge(openEntry) > 0"
+              class="ml-auto min-w-[18px] rounded-full bg-primary px-1.5 text-center num-micro font-semibold leading-5 !text-ink-on-solid"
+            >
+              {{ entryBadge(openEntry) }}
+            </span>
+          </div>
+          <div class="side-nav-flyout__children">
+            <a
+              v-for="child in openEntry.item.children"
+              :key="child.pageName"
+              :href="resolveHref(child.pageName)"
+              :class="[
+                'side-nav__collapsed-item',
+                isNodeCurrent(child, routeName) && 'side-nav__collapsed-item--active',
+              ]"
+              @click.prevent="navigateFromFlyout(child.pageName)"
+            >
+              <Lucide :icon="child.icon" />
+              <span>{{ child.title }}</span>
+              <span
+                v-if="getMenuBadge(child.badgeKey, badgeStore) > 0"
+                class="ml-auto min-w-[18px] rounded-full bg-primary px-1.5 text-center num-micro font-semibold leading-5 !text-ink-on-solid"
+              >
+                {{ getMenuBadge(child.badgeKey, badgeStore) }}
+              </span>
+            </a>
+          </div>
         </div>
-      </div>
+      </Transition>
     </Teleport>
   </div>
 </template>

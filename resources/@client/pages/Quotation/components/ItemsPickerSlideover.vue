@@ -225,7 +225,7 @@ function save() {
             Cabang: {{ branchLabel }}<template v-if="periodLabel"> · Periode: {{ periodLabel }}</template>
           </p>
         </div>
-        <button type="button" class="hover:bg-slate-100 p-1 rounded-lg text-slate-400 hover:text-slate-600 transition"
+        <button type="button" class="hover:bg-muted p-1 rounded-lg text-ink-tertiary hover:text-ink-secondary transition"
           @click="emit('close')">
           <Lucide icon="X" class="w-5 h-5" />
         </button>
@@ -236,15 +236,15 @@ function save() {
           <SearchBox v-model="search" label="Cari Produk / Jenis" placeholder="Cari produk / jenis…" />
         </div>
 
-        <div v-if="loadingRows" class="inline-flex items-center gap-2 py-4 text-body !text-slate-500">
+        <div v-if="loadingRows" class="inline-flex items-center gap-2 py-4 text-body !text-ink-secondary">
           <Lucide icon="Loader2" class="w-4 h-4 animate-spin" /> Memuat harga…
         </div>
 
-        <div v-else class="border border-slate-200 rounded-xl overflow-hidden">
-          <ul class="divide-y divide-slate-200">
+        <div v-else class="border border-line rounded-xl overflow-hidden">
+          <ul class="divide-y divide-line">
             <li v-for="r in referenceRows" :key="r.key">
               <label class="flex items-center gap-3 px-4 py-3 transition"
-                :class="r.harga <= 0 && !selected.has(r.key) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-slate-50'">
+                :class="r.harga <= 0 && !selected.has(r.key) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-subtle'">
                 <FormCheck.Input type="checkbox" :checked="selected.has(r.key)"
                   :disabled="r.harga <= 0 && !selected.has(r.key)" @change="toggle(r)" />
                 <div class="flex-1 min-w-0">
@@ -253,11 +253,11 @@ function save() {
                 </div>
                 <div class="num-sm text-right shrink-0">
                   <span v-if="r.harga > 0">{{ formatCurrency(r.harga) }}</span>
-                  <span v-else class="text-form-label !text-amber-600">belum diisi</span>
+                  <span v-else class="text-form-label !text-warning-text">belum diisi</span>
                 </div>
               </label>
             </li>
-            <li v-if="referenceRows.length === 0" class="px-4 py-10 text-body !text-slate-500 text-center">
+            <li v-if="referenceRows.length === 0" class="px-4 py-10 text-body !text-ink-secondary text-center">
               Tidak ada harga untuk cabang / pencarian ini.
             </li>
           </ul>
@@ -267,7 +267,7 @@ function save() {
       <Slideover.Footer class="flex items-center gap-2 px-6 py-4">
         <div class="flex-1 min-w-0 text-left">
           <div class="text-body-strong">{{ selected.size }} produk dipilih</div>
-          <div v-if="removedWithVolume" class="text-caption !text-amber-600">
+          <div v-if="removedWithVolume" class="text-caption !text-warning-text">
             {{ removedWithVolume }} produk yang sudah berisi volume akan dihapus.
           </div>
         </div>

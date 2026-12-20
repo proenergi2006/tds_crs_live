@@ -3,10 +3,11 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, required } from "@vuelidate/validators";
 
+import { FormInput, FormLabel, FormSwitch } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
+import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
-import FileUploadField from "@/components/SystemDesign/Form/FileUploadField.vue";
-import { FormInput, FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 
@@ -23,21 +24,9 @@ const personnelApi = createResourceApi("/personnels");
 const transporterApi = createResourceApi("/transporters");
 const { success, error } = useNotification();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: Personnel | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: Personnel | null }>(), { item: null });
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: Personnel, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: Personnel, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
@@ -45,26 +34,13 @@ const transporters = ref<TransporterRef[]>([]);
 const photoFile = ref<File | null>(null);
 const stagedDocuments = ref<StagedDocument[]>([]);
 
-const form = reactive({
-  transporter_id: "" as number | "",
-  name: "",
-  is_active: true,
-});
+const form = reactive({ transporter_id: "" as number | "", name: "", is_active: true });
 
-const serverErrors = reactive({
-  transporter_id: "",
-  name: "",
-  photo: "",
-  is_active: "",
-});
+const serverErrors = reactive({ transporter_id: "", name: "", photo: "", is_active: "" });
 
 const rules = {
-  transporter_id: {
-    required: helpers.withMessage("Transporter wajib dipilih", required),
-  },
-  name: {
-    required: helpers.withMessage("Nama wajib diisi", required),
-  },
+  transporter_id: { required: helpers.withMessage("Transporter wajib dipilih", required) },
+  name: { required: helpers.withMessage("Nama wajib diisi", required) },
 };
 
 const v$ = useVuelidate(rules, form);
@@ -76,6 +52,10 @@ const existingPhoto = computed(() =>
 const cancelText = computed(() => (props.mode === "edit" ? "Selesai" : "Batal"));
 
 const documentParentId = computed(() => (props.mode === "edit" && props.item ? props.item.id : null));
+
+const transporterOptions = computed<SelectOption[]>(() =>
+  transporters.value.map((t) => ({ value: t.id, label: t.company_name })),
+);
 
 watch(
   () => [props.open, props.mode, props.item],
@@ -138,11 +118,7 @@ function buildMultipartPayload(): FormData {
 }
 
 function buildJsonPayload() {
-  return {
-    transporter_id: form.transporter_id,
-    name: form.name,
-    is_active: form.is_active,
-  };
+  return { transporter_id: form.transporter_id, name: form.name, is_active: form.is_active };
 }
 
 function buildFormData(): FormData {
@@ -202,7 +178,7 @@ async function submitForm() {
       response = await personnelApi.update(props.item!.id, buildJsonPayload());
     }
 
-    success("Berhasil", props.mode === "create" ? "Personnel berhasil ditambahkan" : "Personnel berhasil diperbarui");
+    success("Berhasil", props.mode === "create" ? "Personel berhasil ditambahkan" : "Personel berhasil diperbarui");
 
     if (props.mode === "create") stagedDocuments.value = [];
 
@@ -216,26 +192,33 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Personnel' : 'Edit Personnel'" size="xl"
-    :loading="loading" :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" :cancel-text="cancelText" @close="$emit('close')"
-    @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Personel' : 'Ubah Personel'"
+    size="xl"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    :cancel-text="cancelText"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="space-y-4">
-      <div class="p-4 border border-slate-200 rounded-lg">
+      <div class="p-4 border border-line rounded-lg">
         <h3 class="mb-3 text-overline">Identitas</h3>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
           <div>
-            <FormLabel htmlFor="personnel-transporter">
-              Transporter
-              <RequiredAsterisk />
-            </FormLabel>
-            <FormSelect id="personnel-transporter" v-model="form.transporter_id"
-              :class="getFieldError('transporter_id') ? 'border-rose-500' : ''">
-              <option disabled value="">-- Pilih Transporter --</option>
-              <option v-for="t in transporters" :key="t.id" :value="t.id">{{ t.company_name }}</option>
-            </FormSelect>
-            <small v-if="getFieldError('transporter_id')" class="text-caption !text-rose-600">{{
-              getFieldError("transporter_id") }}</small>
+            <Combobox
+              :model-value="form.transporter_id"
+              :options="transporterOptions"
+              label="Transporter"
+              required
+              placeholder="Pilih transporter"
+              :clearable="false"
+              :error="getFieldError('transporter_id')"
+              @update:model-value="(val) => (form.transporter_id = val == null || val === '' ? '' : Number(val))"
+            />
           </div>
 
           <div>
@@ -243,9 +226,15 @@ async function submitForm() {
               Nama
               <RequiredAsterisk />
             </FormLabel>
-            <FormInput id="personnel-name" v-model="form.name" placeholder="Nama"
-              :class="getFieldError('name') ? 'border-rose-500' : ''" />
-            <small v-if="getFieldError('name')" class="text-caption !text-rose-600">{{ getFieldError("name") }}</small>
+            <FormInput
+              id="personnel-name"
+              v-model="form.name"
+              placeholder="Nama"
+              :class="getFieldError('name') ? 'border-danger-border' : ''"
+            />
+            <small v-if="getFieldError('name')" class="text-caption !text-danger-text">{{
+              getFieldError("name")
+            }}</small>
           </div>
 
           <div>
@@ -254,20 +243,30 @@ async function submitForm() {
               <FormSwitch>
                 <FormSwitch.Input v-model="form.is_active" type="checkbox" />
               </FormSwitch>
-              <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+              <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
             </div>
           </div>
 
           <div class="md:col-span-2">
-            <FileUploadField v-model="photoFile" :existing-files="existingPhoto" label="Foto" accept=".jpg,.jpeg,.png"
-              :max-size-mb="2" :error="getFieldError('photo')"
-              hint="Pilih file baru untuk mengganti foto. Foto yang tersimpan tidak bisa dihapus dari form ini." />
+            <FileUploadField
+              v-model="photoFile"
+              :existing-files="existingPhoto"
+              label="Foto"
+              accept=".jpg,.jpeg,.png"
+              :max-size-mb="2"
+              :error="getFieldError('photo')"
+              hint="Pilih file baru untuk mengganti foto. Foto yang tersimpan tidak bisa dihapus dari form ini."
+            />
           </div>
         </div>
       </div>
 
-      <LogisticDocumentsSection parent-type="personnels" :parent-id="documentParentId"
-        :allowed-types="DOCUMENT_TYPE_OPTIONS" v-model="stagedDocuments" />
+      <LogisticDocumentsSection
+        parent-type="personnels"
+        :parent-id="documentParentId"
+        :allowed-types="DOCUMENT_TYPE_OPTIONS"
+        v-model="stagedDocuments"
+      />
     </div>
   </FormModal>
 </template>

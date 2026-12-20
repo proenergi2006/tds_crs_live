@@ -3,10 +3,11 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useVuelidate } from "@vuelidate/core";
 import { helpers, required } from "@vuelidate/validators";
 
+import { FormInput, FormLabel, FormSwitch } from "@/components/Base/Form";
+import Combobox, { type SelectOption } from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
-import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
-import { FormInput, FormLabel, FormSelect, FormSwitch } from "@/components/Base/Form";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
 
@@ -23,21 +24,9 @@ const vesselApi = createResourceApi("/vessels");
 const transporterApi = createResourceApi("/transporters");
 const { success, error } = useNotification();
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean;
-    mode: FormMode;
-    item?: Vessel | null;
-  }>(),
-  {
-    item: null,
-  },
-);
+const props = withDefaults(defineProps<{ open: boolean; mode: FormMode; item?: Vessel | null }>(), { item: null });
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "success", data: Vessel, mode: FormMode): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "success", data: Vessel, mode: FormMode): void }>();
 
 const loading = ref(false);
 const formError = ref<string | null>(null);
@@ -69,12 +58,8 @@ const serverErrors = reactive({
 });
 
 const rules = {
-  transporter_id: {
-    required: helpers.withMessage("Transporter wajib dipilih", required),
-  },
-  name: {
-    required: helpers.withMessage("Nama Kapal wajib diisi", required),
-  },
+  transporter_id: { required: helpers.withMessage("Transporter wajib dipilih", required) },
+  name: { required: helpers.withMessage("Nama Kapal wajib diisi", required) },
 };
 
 const v$ = useVuelidate(rules, form);
@@ -82,6 +67,10 @@ const v$ = useVuelidate(rules, form);
 const cancelText = computed(() => (props.mode === "edit" ? "Selesai" : "Batal"));
 
 const documentParentId = computed(() => (props.mode === "edit" && props.item ? props.item.id : null));
+
+const transporterOptions = computed<SelectOption[]>(() =>
+  transporters.value.map((t) => ({ value: t.id, label: t.company_name })),
+);
 
 watch(
   () => [props.open, props.mode, props.item],
@@ -224,7 +213,7 @@ async function submitForm() {
         ? await vesselApi.store(buildFormData())
         : await vesselApi.update(props.item!.id, buildPayload());
 
-    success("Berhasil", props.mode === "create" ? "Vessel berhasil ditambahkan" : "Vessel berhasil diperbarui");
+    success("Berhasil", props.mode === "create" ? "Kapal berhasil ditambahkan" : "Kapal berhasil diperbarui");
 
     if (props.mode === "create") stagedDocuments.value = [];
 
@@ -238,26 +227,33 @@ async function submitForm() {
 </script>
 
 <template>
-  <FormModal :open="open" :title="mode === 'create' ? 'Tambah Vessel' : 'Edit Vessel'" size="xl" :loading="loading"
-    :error="formError" :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
-    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'" :cancel-text="cancelText" @close="$emit('close')"
-    @submit="submitForm">
+  <FormModal
+    :open="open"
+    :title="mode === 'create' ? 'Tambah Kapal' : 'Ubah Kapal'"
+    size="xl"
+    :loading="loading"
+    :error="formError"
+    :submit-text="mode === 'create' ? 'Tambah' : 'Simpan'"
+    :submit-icon="mode === 'create' ? 'PlusCircle' : 'Save'"
+    :cancel-text="cancelText"
+    @close="$emit('close')"
+    @submit="submitForm"
+  >
     <div class="space-y-4">
-      <div class="p-4 border border-slate-200 rounded-lg">
+      <div class="p-4 border border-line rounded-lg">
         <h3 class="mb-3 text-overline">Identitas</h3>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
           <div>
-            <FormLabel htmlFor="vessel-transporter">
-              Transporter
-              <RequiredAsterisk />
-            </FormLabel>
-            <FormSelect id="vessel-transporter" v-model="form.transporter_id"
-              :class="getFieldError('transporter_id') ? 'border-rose-500' : ''">
-              <option disabled value="">-- Pilih Transporter --</option>
-              <option v-for="t in transporters" :key="t.id" :value="t.id">{{ t.company_name }}</option>
-            </FormSelect>
-            <small v-if="getFieldError('transporter_id')" class="text-caption !text-rose-600">{{
-              getFieldError("transporter_id") }}</small>
+            <Combobox
+              :model-value="form.transporter_id"
+              :options="transporterOptions"
+              label="Transporter"
+              required
+              placeholder="Pilih transporter"
+              :clearable="false"
+              :error="getFieldError('transporter_id')"
+              @update:model-value="(val) => (form.transporter_id = val == null || val === '' ? '' : Number(val))"
+            />
           </div>
 
           <div>
@@ -265,9 +261,15 @@ async function submitForm() {
               Nama Kapal
               <RequiredAsterisk />
             </FormLabel>
-            <FormInput id="vessel-name" v-model="form.name" placeholder="Nama Kapal"
-              :class="getFieldError('name') ? 'border-rose-500' : ''" />
-            <small v-if="getFieldError('name')" class="text-caption !text-rose-600">{{ getFieldError("name") }}</small>
+            <FormInput
+              id="vessel-name"
+              v-model="form.name"
+              placeholder="Nama Kapal"
+              :class="getFieldError('name') ? 'border-danger-border' : ''"
+            />
+            <small v-if="getFieldError('name')" class="text-caption !text-danger-text">{{
+              getFieldError("name")
+            }}</small>
           </div>
 
           <div>
@@ -286,17 +288,22 @@ async function submitForm() {
               <FormSwitch>
                 <FormSwitch.Input v-model="form.is_active" type="checkbox" />
               </FormSwitch>
-              <span class="text-body">{{ form.is_active ? "Active" : "Inactive" }}</span>
+              <span class="text-body">{{ form.is_active ? "Aktif" : "Nonaktif" }}</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="p-4 border border-slate-200 rounded-lg">
+      <div class="p-4 border border-line rounded-lg">
         <h3 class="mb-3 text-overline">Dimensi</h3>
         <div class="gap-4 grid grid-cols-1 md:grid-cols-2">
-          <NumberField id="vessel-max-capacity" v-model="form.max_capacity" label="Kapasitas Maks" suffix="m³"
-            :decimals="0" />
+          <NumberField
+            id="vessel-max-capacity"
+            v-model="form.max_capacity"
+            label="Kapasitas Maks"
+            suffix="m³"
+            :decimals="0"
+          />
           <NumberField id="vessel-length" v-model="form.length" label="Panjang" suffix="m" :decimals="2" />
           <NumberField id="vessel-width" v-model="form.width" label="Lebar" suffix="m" :decimals="2" />
 
@@ -307,8 +314,12 @@ async function submitForm() {
         </div>
       </div>
 
-      <LogisticDocumentsSection parent-type="vessels" :parent-id="documentParentId"
-        :allowed-types="DOCUMENT_TYPE_OPTIONS" v-model="stagedDocuments" />
+      <LogisticDocumentsSection
+        parent-type="vessels"
+        :parent-id="documentParentId"
+        :allowed-types="DOCUMENT_TYPE_OPTIONS"
+        v-model="stagedDocuments"
+      />
     </div>
   </FormModal>
 </template>

@@ -51,17 +51,14 @@
             disabled
           />
           <div v-else>
-            <TomSelect
+            <Combobox
               id="po-supplier-supplier"
               :model-value="String(form.supplier_id)"
-              :options="{ placeholder: 'Cari supplier...' }"
-              class="w-full"
-              :class="headerError('supplier_id') ? 'border-danger-border' : ''"
+              :options="supplierOptions"
+              placeholder="Cari supplier..."
+              :invalid="Boolean(headerError('supplier_id'))"
               @update:model-value="setIdField('supplier_id', $event)"
-            >
-              <option value="">-- Pilih Supplier --</option>
-              <option v-for="option in supplierOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
-            </TomSelect>
+            />
           </div>
           <small v-if="headerError('supplier_id')" class="!text-danger-text text-caption">{{
             headerError("supplier_id")
@@ -70,17 +67,15 @@
 
         <div>
           <FormLabel for="po-supplier-terminal">Terminal (opsional)</FormLabel>
-          <TomSelect
+          <Combobox
             id="po-supplier-terminal"
             :model-value="String(form.terminal_id)"
-            :options="{ placeholder: 'Cari terminal...' }"
-            class="w-full"
-            :class="headerError('terminal_id') ? 'border-danger-border' : ''"
+            :options="terminalOptions"
+            placeholder="Tanpa terminal"
+            clearable
+            :invalid="Boolean(headerError('terminal_id'))"
             @update:model-value="setIdField('terminal_id', $event)"
-          >
-            <option value="">-- Tanpa Terminal --</option>
-            <option v-for="option in terminalOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
-          </TomSelect>
+          />
           <small v-if="headerError('terminal_id')" class="!text-danger-text text-caption">{{
             headerError("terminal_id")
           }}</small>
@@ -146,19 +141,13 @@
 
         <tr v-for="(row, index) in rows" :key="row.key" class="align-top">
           <td>
-            <TomSelect
+            <Combobox
               :model-value="String(row.product_id)"
-              :options="{ placeholder: 'Cari produk...', dropdownParent: 'body' }"
-              class="w-full"
-              aria-label="Produk"
-              :class="rowError(index, 'product_id') ? 'border-danger-border' : ''"
+              :options="productComboboxOptionsFor(row)"
+              placeholder="Cari produk..."
+              :invalid="Boolean(rowError(index, 'product_id'))"
               @update:model-value="setRowProduct(row, $event)"
-            >
-              <option value="">-- Pilih Produk --</option>
-              <option v-for="product in productOptionsFor(row)" :key="product.id_produk" :value="product.id_produk">
-                {{ productLabel(product) }}
-              </option>
-            </TomSelect>
+            />
             <small v-if="rowError(index, 'product_id')" class="block !text-danger-text text-caption">{{
               rowError(index, "product_id")
             }}</small>
@@ -294,8 +283,8 @@ import axios from "axios";
 import Button from "@/components/Base/Button";
 import { FormInput, FormLabel, FormSelect, FormTextarea } from "@/components/Base/Form";
 import Lucide from "@/components/Base/Lucide";
-import TomSelect from "@/components/Base/TomSelect";
 import SimpleTable from "@/components/SystemDesign/Data/SimpleTable.vue";
+import Combobox, { type SelectOption, type SelectOptionValue } from "@/components/SystemDesign/Form/Combobox.vue";
 import DateField from "@/components/SystemDesign/Form/DateField.vue";
 import DocumentNumberField from "@/components/SystemDesign/Form/DocumentNumberField.vue";
 import FormPage from "@/components/SystemDesign/Form/FormPage.vue";
@@ -333,11 +322,6 @@ interface PoSupplierFormRow {
   volume: number | null;
   unit_price: number | null;
   tax_code: PoSupplierTaxCode | "";
-}
-
-interface SelectOption {
-  id: number;
-  label: string;
 }
 
 const route = useRoute();
@@ -404,17 +388,25 @@ const activeProducts = computed<SupplyProductOption[]>(() =>
 );
 
 const supplierOptions = computed<SelectOption[]>(() => {
-  const options = suppliers.value.map((supplier) => ({ id: supplier.id, label: supplier.name }));
+  const options: SelectOption[] = suppliers.value.map((supplier) => ({
+    value: String(supplier.id),
+    label: supplier.name,
+  }));
   const saved = poSupplier.value?.supplier;
-  if (saved && !options.some((option) => option.id === saved.id)) options.push({ id: saved.id, label: saved.name });
+  if (saved && !options.some((option) => option.value === String(saved.id))) {
+    options.push({ value: String(saved.id), label: saved.name });
+  }
   return options;
 });
 
 const terminalOptions = computed<SelectOption[]>(() => {
-  const options = terminals.value.map((terminal) => ({ id: terminal.id_terminal, label: terminal.nama_terminal }));
+  const options: SelectOption[] = terminals.value.map((terminal) => ({
+    value: String(terminal.id_terminal),
+    label: terminal.nama_terminal,
+  }));
   const saved = poSupplier.value?.terminal;
-  if (saved && !options.some((option) => option.id === saved.id_terminal)) {
-    options.push({ id: saved.id_terminal, label: saved.nama_terminal });
+  if (saved && !options.some((option) => option.value === String(saved.id_terminal))) {
+    options.push({ value: String(saved.id_terminal), label: saved.nama_terminal });
   }
   return options;
 });
@@ -673,12 +665,16 @@ function productOptionsFor(row: PoSupplierFormRow): SupplyProductOption[] {
   ];
 }
 
-function setIdField(field: "supplier_id" | "terminal_id", value: string | string[]): void {
+function productComboboxOptionsFor(row: PoSupplierFormRow): SelectOption[] {
+  return productOptionsFor(row).map((product) => ({ value: String(product.id_produk), label: productLabel(product) }));
+}
+
+function setIdField(field: "supplier_id" | "terminal_id", value: SelectOptionValue | SelectOptionValue[] | null): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   form[field] = Number.isInteger(id) && id > 0 ? id : "";
 }
 
-function setRowProduct(row: PoSupplierFormRow, value: string | string[]): void {
+function setRowProduct(row: PoSupplierFormRow, value: SelectOptionValue | SelectOptionValue[] | null): void {
   const id = Number(Array.isArray(value) ? value[0] : value);
   row.product_id = Number.isInteger(id) && id > 0 ? id : "";
 }

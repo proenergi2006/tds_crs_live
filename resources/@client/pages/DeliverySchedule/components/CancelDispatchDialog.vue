@@ -16,7 +16,7 @@
     <div class="flex flex-col gap-4">
       <div
         v-if="row"
-        class="flex justify-between items-center gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-lg"
+        class="flex justify-between items-center gap-3 bg-subtle px-4 py-3 border border-line rounded-lg"
       >
         <div>
           <div class="text-overline">Delivery Order</div>
@@ -33,12 +33,12 @@
           v-model="reason"
           rows="3"
           :maxlength="REASON_MAX_LENGTH"
-          :class="inlineReasonError ? 'border-rose-500' : ''"
+          :class="inlineReasonError ? 'border-danger-border' : ''"
           @blur="touched = true"
           @update:model-value="reasonError = ''"
         />
         <div class="flex justify-between items-start gap-3">
-          <small v-if="inlineReasonError" class="text-caption !text-rose-600 whitespace-pre-line">
+          <small v-if="inlineReasonError" class="text-caption !text-danger-text whitespace-pre-line">
             {{ inlineReasonError }}
           </small>
           <span v-else></span>

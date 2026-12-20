@@ -36,7 +36,7 @@ const computedClass = computed(() =>
 
 const triggerElRef = inject(MenuTriggerKey);
 const panelElRef = ref<HTMLElement | null>(null);
-const { floatingStyles, isPositioned } = useFloatingPanel(
+const { floatingStyles, isPositioned, transformOrigin } = useFloatingPanel(
   triggerElRef ?? ref(null),
   panelElRef,
   computed(() => placement),
@@ -47,14 +47,18 @@ const { floatingStyles, isPositioned } = useFloatingPanel(
   <Teleport to="body">
     <TransitionRoot
       as="template"
-      enter="transition ease-linear duration-150"
-      enterFrom="opacity-0 scale-95"
-      enterTo="opacity-100 scale-100"
-      leave="transition ease-linear duration-150"
+      enter="transition-[opacity,transform,filter] duration-motion-normal ease-motion-popover motion-reduce:transition-none motion-reduce:duration-0"
+      enterFrom="opacity-0 scale-95 blur-[2px]"
+      enterTo="opacity-100 scale-100 blur-0"
+      leave="transition-[opacity,transform] duration-motion-fast ease-motion-in motion-reduce:transition-none motion-reduce:duration-0"
       leaveFrom="opacity-100 scale-100"
-      leaveTo="opacity-0 scale-95"
+      leaveTo="opacity-0 scale-[.98]"
     >
-      <div ref="panelElRef" class="z-[9999]" :style="[floatingStyles, !isPositioned ? { visibility: 'hidden' } : {}]">
+      <div
+        ref="panelElRef"
+        class="z-[9999]"
+        :style="[floatingStyles, { transformOrigin }, !isPositioned ? { visibility: 'hidden' } : {}]"
+      >
         <HeadlessMenuItems as="template">
           <component :is="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">
             <slot></slot>

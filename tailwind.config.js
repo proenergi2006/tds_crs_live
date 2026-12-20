@@ -127,6 +127,7 @@ module.exports = {
         "row-lg": "var(--row-lg)",
       },
       size: {
+        "icon-xs": "var(--icon-xs)",
         "icon-sm": "var(--icon-sm)",
         "icon-md": "var(--icon-md)",
         "icon-lg": "var(--icon-lg)",

@@ -4,7 +4,7 @@
     <dl class="flex flex-col gap-2 mt-2">
       <div v-for="(line, index) in lines" :key="index" class="flex justify-between items-start gap-3">
         <dt class="min-w-0">
-          <span class="block" :class="compact ? 'text-caption !text-slate-700' : 'text-slate-600 text-body'">
+          <span class="block" :class="compact ? 'text-caption !text-ink-secondary' : 'text-ink-secondary text-body'">
             {{ line.product_name }}
           </span>
           <span class="block text-caption">
@@ -14,7 +14,7 @@
         </dt>
         <dd class="text-right whitespace-nowrap num-sm">{{ formatCurrency(line.refund_total) }}</dd>
       </div>
-      <div class="flex justify-between items-baseline gap-3 pt-2 border-slate-200 border-t">
+      <div class="flex justify-between items-baseline gap-3 pt-2 border-line border-t">
         <dt class="text-body-strong">{{ totalLabel }}</dt>
         <dd class="text-right whitespace-nowrap" :class="compact ? 'num-sm' : 'num-md'">
           <span :key="animateTotal ? total : 'static'" class="inline-block" :class="{ 'refund-total-pop': animateTotal }">

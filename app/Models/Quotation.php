@@ -360,6 +360,22 @@ class Quotation extends Model implements ActivitySubject
             ->whereDoesntHave('poCustomers');
     }
 
+    public function scopeActiveDraftOn(Builder $query, Carbon $today): Builder
+    {
+        return $query->where('status', QuotationStatus::Draft)->validOn($today);
+    }
+
+    public function scopeActiveRejectedOn(Builder $query, Carbon $today): Builder
+    {
+        return $query->where('status', QuotationStatus::Rejected)->validOn($today);
+    }
+
+    public function scopeExpiringSoon(Builder $query, Carbon $today, int $days): Builder
+    {
+        return $query->readyForPoCustomer($today)
+            ->whereDate('sampai_dengan', '<=', $today->copy()->addDays($days)->toDateString());
+    }
+
     public function isValidOn(Carbon|string $date): bool
     {
         if (! $this->masa_berlaku || ! $this->sampai_dengan) {

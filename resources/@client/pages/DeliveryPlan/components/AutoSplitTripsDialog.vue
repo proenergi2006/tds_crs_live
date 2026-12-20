@@ -4,7 +4,7 @@
     confirm-text="Tambah trip" :confirm-disabled="!canConfirm" @close="emit('close')" @confirm="confirm">
     <div class="flex flex-col gap-4">
       <div class="space-y-2">
-        <div class="gap-2 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_40px] text-form-label">
+        <div class="gap-2 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_44px] lg:grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_40px] text-form-label">
           <span>Jumlah trip</span>
           <span></span>
           <span>Volume per trip</span>
@@ -12,41 +12,43 @@
         </div>
 
         <div v-for="(group, index) in groups" :key="group.id"
-          class="items-stretch gap-2 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_40px]">
+          class="items-stretch gap-2 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_44px] lg:grid-cols-[minmax(0,1fr)_16px_minmax(0,1.4fr)_40px]">
           <NumberField v-model="group.count" nullable :decimals="0" :min="0" suffix="trip" placeholder="Jumlah"
-            :aria-label="`Jumlah trip baris ${index + 1}`" />
-          <span class="self-center text-center text-slate-400">×</span>
+            class="max-lg:[&_input]:!min-h-11" :aria-label="`Jumlah trip baris ${index + 1}`" />
+          <span class="self-center text-center text-ink-tertiary">×</span>
           <NumberField v-model="group.volume" nullable :decimals="2" :min="0" :suffix="VOLUME_UNIT" placeholder="Volume"
-            :aria-label="`Volume per trip baris ${index + 1}`" />
-          <Button type="button" variant="soft-secondary" class="!shadow-none !p-0 !w-10 !h-auto"
+            class="max-lg:[&_input]:!min-h-11" :aria-label="`Volume per trip baris ${index + 1}`" />
+          <Button type="button" variant="soft-secondary"
+            class="!shadow-none !p-0 !w-11 !min-h-11 lg:!w-10 lg:!min-h-0 lg:!h-auto"
             :disabled="groups.length === 1" title="Hapus baris" :aria-label="`Hapus baris ${index + 1}`"
             @click="removeGroup(group.id)">
             <Lucide icon="X" class="w-4 h-4" />
           </Button>
         </div>
 
-        <Button type="button" variant="outline-secondary" size="sm" class="inline-flex items-center gap-1.5 !border-dashed"
+        <Button type="button" variant="outline-secondary" size="sm"
+          class="inline-flex items-center gap-1.5 !border-dashed max-lg:!min-h-11 max-lg:px-3"
           @click="addGroup">
           <Lucide icon="Plus" class="w-3.5 h-3.5" />
           Tambah volume lain
         </Button>
       </div>
 
-      <div class="flex justify-between items-baseline gap-3 bg-slate-50 px-3 py-3 border border-slate-200 rounded-lg"
+      <div class="flex justify-between items-baseline gap-3 bg-subtle px-3 py-3 border border-line rounded-lg"
         aria-live="polite">
         <span class="text-body">Total volume</span>
-        <span class="text-body-strong" :class="overRemaining ? '!text-rose-600' : ''">
+        <span class="text-body-strong" :class="overRemaining ? '!text-danger-text' : ''">
           {{ formatVolume(totalCents / 100) }}
         </span>
       </div>
 
-      <p v-if="overRemaining" class="text-caption !text-rose-600">
+      <p v-if="overRemaining" class="text-caption !text-danger-text">
         Total melebihi sisa volume {{ formatVolume(remainingCents / 100) }}.
       </p>
-      <p v-if="overLimit" class="text-caption !text-rose-600">
+      <p v-if="overLimit" class="text-caption !text-danger-text">
         Total Delivery Order melebihi batas {{ formatNumber(maxTrips) }} per produk.
       </p>
-      <p v-if="overCapacity" class="text-caption !text-amber-700">
+      <p v-if="overCapacity" class="text-caption !text-warning-text">
         Ada trip yang melebihi kapasitas truk maks. {{ formatVolume(capacityMax ?? 0) }}.
       </p>
     </div>

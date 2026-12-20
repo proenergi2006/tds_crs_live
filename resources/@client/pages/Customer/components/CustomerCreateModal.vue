@@ -19,21 +19,22 @@
           id="company_name"
           :value="form.company_name"
           placeholder="cth. PT Sinar Jaya Abadi"
-          :class="getFieldError('company_name') ? 'border-rose-500' : ''"
-          @input="onCompanyNameInput"
+          :class="getFieldError('company_name') ? 'input-error' : ''"
+          @input="updateCompanyNameWithCaret"
           @blur="v$.company_name.$touch()"
         />
-        <small v-if="getFieldError('company_name')" class="mt-1 text-caption text-rose-600">
+        <small v-if="getFieldError('company_name')" class="block input-error-text">
           {{ getFieldError("company_name") }}
         </small>
-        <div v-else-if="nameCheckStatus === 'available'" class="mt-1 text-caption !text-emerald-600">
+        <div v-else-if="nameCheckStatus === 'available'" class="mt-1 text-caption !text-success-text">
           Nama tersedia
         </div>
-        <div v-else-if="nameCheckStatus === 'taken'" class="flex items-center gap-2 mt-1 text-caption !text-amber-600">
+        <div
+          v-else-if="nameCheckStatus === 'taken'"
+          class="flex items-center gap-2 mt-1 text-caption !text-warning-text"
+        >
           <span>Sudah terdaftar, {{ nameMatches.length }} kecocokan ditemukan</span>
-          <button type="button" class="text-link" @click="showDuplicatePopup = true">
-            Lihat daftar
-          </button>
+          <button type="button" class="text-link" @click="showDuplicatePopup = true">Lihat daftar</button>
         </div>
       </div>
 
@@ -56,7 +57,7 @@
             @update:model-value="v$.customer_type.$touch()"
           />
         </div>
-        <small v-if="getFieldError('customer_type')" class="text-caption text-rose-600">
+        <small v-if="getFieldError('customer_type')" class="block input-error-text">
           {{ getFieldError("customer_type") }}
         </small>
       </div>
@@ -87,10 +88,10 @@
           v-model="form.company_address"
           placeholder="cth. Jl. Gatot Subroto No. 12, RT 004/RW 007, Gedung ABC Lt. 5"
           :rows="3"
-          :class="getFieldError('company_address') ? 'border-rose-500' : ''"
+          :class="getFieldError('company_address') ? 'input-error' : ''"
           @blur="v$.company_address.$touch()"
         />
-        <small v-if="getFieldError('company_address')" class="text-caption text-rose-600">
+        <small v-if="getFieldError('company_address')" class="block input-error-text">
           {{ getFieldError("company_address") }}
         </small>
       </div>
@@ -100,20 +101,21 @@
           Provinsi
           <RequiredAsterisk />
         </FormLabel>
-        <TomSelect
+        <Combobox
           id="province_id"
-          v-model="form.province_id"
-          class="w-full"
-          :options="regionSelectOptions"
-          :class="getFieldError('province_id') ? 'border-rose-500' : ''"
-          @change="v$.province_id.$touch()"
-        >
-          <option value="">Cari Provinsi</option>
-          <option v-for="p in region.provinces.value" :key="p.id" :value="p.id">
-            {{ p.name }}
-          </option>
-        </TomSelect>
-        <small v-if="getFieldError('province_id')" class="text-caption text-rose-600">
+          :model-value="form.province_id"
+          :options="region.provinceOptions.value"
+          placeholder="Cari Provinsi"
+          :loading="region.loadingProvinces.value"
+          :invalid="Boolean(getFieldError('province_id'))"
+          @update:model-value="
+            (val) => {
+              form.province_id = String(val ?? '');
+              v$.province_id.$touch();
+            }
+          "
+        />
+        <small v-if="getFieldError('province_id')" class="block input-error-text">
           {{ getFieldError("province_id") }}
         </small>
       </div>
@@ -123,23 +125,22 @@
           Kabupaten/Kota
           <RequiredAsterisk />
         </FormLabel>
-        <TomSelect
-          :key="String(!!form.province_id)"
+        <Combobox
           id="regency_id"
-          v-model="form.regency_id"
-          class="w-full"
-          :options="regionSelectOptions"
-          :class="getFieldError('regency_id') ? 'border-rose-500' : ''"
-          @change="v$.regency_id.$touch()"
-        >
-          <option value="">
-            {{ form.province_id ? "Cari Kabupaten/Kota" : "-- Pilih Provinsi dulu --" }}
-          </option>
-          <option v-for="k in region.regencies.value" :key="k.id" :value="k.id">
-            {{ k.name }}
-          </option>
-        </TomSelect>
-        <small v-if="getFieldError('regency_id')" class="text-caption text-rose-600">
+          :model-value="form.regency_id"
+          :options="region.regencyOptions.value"
+          :placeholder="form.province_id ? 'Cari Kabupaten/Kota' : '-- Pilih Provinsi dulu --'"
+          :disabled="!form.province_id"
+          :loading="region.loadingRegencies.value"
+          :invalid="Boolean(getFieldError('regency_id'))"
+          @update:model-value="
+            (val) => {
+              form.regency_id = String(val ?? '');
+              v$.regency_id.$touch();
+            }
+          "
+        />
+        <small v-if="getFieldError('regency_id')" class="block input-error-text">
           {{ getFieldError("regency_id") }}
         </small>
       </div>
@@ -149,23 +150,22 @@
           Kecamatan
           <RequiredAsterisk />
         </FormLabel>
-        <TomSelect
-          :key="String(!!form.regency_id)"
+        <Combobox
           id="district_id"
-          v-model="form.district_id"
-          class="w-full"
-          :options="regionSelectOptions"
-          :class="getFieldError('district_id') ? 'border-rose-500' : ''"
-          @change="v$.district_id.$touch()"
-        >
-          <option value="">
-            {{ form.regency_id ? "Cari Kecamatan" : "-- Pilih Kabupaten/Kota dulu --" }}
-          </option>
-          <option v-for="d in region.districts.value" :key="d.id" :value="d.id">
-            {{ d.name }}
-          </option>
-        </TomSelect>
-        <small v-if="getFieldError('district_id')" class="text-caption text-rose-600">
+          :model-value="form.district_id"
+          :options="region.districtOptions.value"
+          :placeholder="form.regency_id ? 'Cari Kecamatan' : '-- Pilih Kabupaten/Kota dulu --'"
+          :disabled="!form.regency_id"
+          :loading="region.loadingDistricts.value"
+          :invalid="Boolean(getFieldError('district_id'))"
+          @update:model-value="
+            (val) => {
+              form.district_id = String(val ?? '');
+              v$.district_id.$touch();
+            }
+          "
+        />
+        <small v-if="getFieldError('district_id')" class="block input-error-text">
           {{ getFieldError("district_id") }}
         </small>
       </div>
@@ -175,23 +175,22 @@
           Kelurahan/Desa
           <RequiredAsterisk />
         </FormLabel>
-        <TomSelect
-          :key="String(!!form.district_id)"
+        <Combobox
           id="village_id"
-          v-model="form.village_id"
-          class="w-full"
-          :options="regionSelectOptions"
-          :class="getFieldError('village_id') ? 'border-rose-500' : ''"
-          @change="v$.village_id.$touch()"
-        >
-          <option value="">
-            {{ form.district_id ? "Cari Kelurahan/Desa" : "-- Pilih Kecamatan dulu --" }}
-          </option>
-          <option v-for="v in region.villages.value" :key="v.id" :value="v.id">
-            {{ v.name }}
-          </option>
-        </TomSelect>
-        <small v-if="getFieldError('village_id')" class="text-caption text-rose-600">
+          :model-value="form.village_id"
+          :options="region.villageOptions.value"
+          :placeholder="form.district_id ? 'Cari Kelurahan/Desa' : '-- Pilih Kecamatan dulu --'"
+          :disabled="!form.district_id"
+          :loading="region.loadingVillages.value"
+          :invalid="Boolean(getFieldError('village_id'))"
+          @update:model-value="
+            (val) => {
+              form.village_id = String(val ?? '');
+              v$.village_id.$touch();
+            }
+          "
+        />
+        <small v-if="getFieldError('village_id')" class="block input-error-text">
           {{ getFieldError("village_id") }}
         </small>
       </div>
@@ -205,10 +204,10 @@
           id="postal_code"
           v-model="form.postal_code"
           placeholder="Kode Pos"
-          :class="getFieldError('postal_code') ? 'border-rose-500' : ''"
+          :class="getFieldError('postal_code') ? 'input-error' : ''"
           @blur="v$.postal_code.$touch()"
         />
-        <small v-if="getFieldError('postal_code')" class="text-caption text-rose-600">
+        <small v-if="getFieldError('postal_code')" class="block input-error-text">
           {{ getFieldError("postal_code") }}
         </small>
       </div>
@@ -217,21 +216,17 @@
     <Dialog :open="showDuplicatePopup" size="lg" @close="showDuplicatePopup = false">
       <Dialog.Panel>
         <div class="p-6">
-          <div class="pb-4 border-slate-200 border-b">
+          <div class="pb-4 border-line border-b">
             <h3 class="text-section-title">Nama Perusahaan Sudah Terdaftar</h3>
-            <p class="mt-1 text-caption text-slate-500">
+            <p class="mt-1 text-caption text-ink-tertiary">
               {{ nameMatches.length }} customer lain memakai nama yang sama/mirip
             </p>
           </div>
 
           <div class="space-y-3 mt-4">
-            <div
-              v-for="match in nameMatches"
-              :key="match.id_customer"
-              class="px-4 py-3 border border-slate-200 rounded-md"
-            >
+            <div v-for="match in nameMatches" :key="match.id_customer" class="px-4 py-3 border border-line rounded-md">
               <p class="text-body-strong">{{ match.company_name }}</p>
-              <p class="mt-0.5 text-caption text-slate-500">Marketing: {{ match.marketing?.name || "-" }}</p>
+              <p class="mt-0.5 text-caption text-ink-tertiary">Marketing: {{ match.marketing?.name || "-" }}</p>
             </div>
           </div>
 
@@ -240,7 +235,7 @@
           </Alert>
         </div>
 
-        <div class="flex justify-end gap-3 px-6 py-4 border-slate-200 border-t">
+        <div class="flex justify-end gap-3 px-6 py-4 border-line border-t">
           <Button variant="outline-secondary" @click="showDuplicatePopup = false">Tutup</Button>
         </div>
       </Dialog.Panel>
@@ -257,9 +252,9 @@ import axios from "axios";
 
 import Alert from "@/components/Base/Alert";
 import Button from "@/components/Base/Button";
-import TomSelect from "@/components/Base/TomSelect";
-import { Dialog } from "@/components/Base/Headless";
 import { FormInput, FormLabel, FormTextarea } from "@/components/Base/Form";
+import { Dialog } from "@/components/Base/Headless";
+import Combobox from "@/components/SystemDesign/Form/Combobox.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import RadioCard from "@/components/SystemDesign/Form/RadioCard.vue";
 import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
@@ -268,23 +263,19 @@ import { useRegionCascade } from "@/composables/useRegionCascade";
 import { createResourceApi } from "@/utils/resourceApi.js";
 import type { ApiResponse, CustomerCompanyNameCheck, CustomerCompanyNameMatch } from "@/types";
 
-const props = defineProps<{
-  open: boolean;
-}>();
+const props = defineProps<{ open: boolean }>();
 
-const emit = defineEmits<{
-  (e: "close"): void;
-  (e: "saved"): void;
-}>();
+const emit = defineEmits<{ (e: "close"): void; (e: "saved"): void }>();
 
 const { success, error: notifyError } = useNotification();
 const customerApi = createResourceApi("/customers");
 const region = useRegionCascade();
 
-const regionSelectOptions = { dropdownParent: "body" as const };
-
 const loading = ref(false);
 const formError = ref<string | null>(null);
+const nameCheckStatus = ref<"idle" | "checking" | "available" | "taken">("idle");
+const nameMatches = ref<CustomerCompanyNameMatch[]>([]);
+const showDuplicatePopup = ref(false);
 
 const form = reactive({
   email: "",
@@ -298,10 +289,6 @@ const form = reactive({
   postal_code: "",
   phone: "",
 });
-
-const nameCheckStatus = ref<"idle" | "checking" | "available" | "taken">("idle");
-const nameMatches = ref<CustomerCompanyNameMatch[]>([]);
-const showDuplicatePopup = ref(false);
 
 const rules = {
   company_name: { required: helpers.withMessage("Nama perusahaan wajib diisi", required) },
@@ -390,7 +377,9 @@ async function checkCompanyName() {
 
   nameCheckStatus.value = "checking";
   try {
-    const { data } = await axios.get<ApiResponse<CustomerCompanyNameCheck>>("/api/customers/check-company-name", { params: { company_name: companyName } });
+    const { data } = await axios.get<ApiResponse<CustomerCompanyNameCheck>>("/api/customers/check-company-name", {
+      params: { company_name: companyName },
+    });
     nameMatches.value = data.data.matches || [];
     nameCheckStatus.value = data.data.available ? "available" : "taken";
   } catch {
@@ -399,8 +388,7 @@ async function checkCompanyName() {
   }
 }
 
-// binding manual (bukan v-model) biar cursor gak lompat ke akhir pas uppercase transform
-function onCompanyNameInput(event: Event) {
+function updateCompanyNameWithCaret(event: Event) {
   const target = event.target as HTMLInputElement;
   const cursorPos = target.selectionStart;
   form.company_name = target.value.toUpperCase();
@@ -417,7 +405,7 @@ async function submit() {
   formError.value = null;
   const isValid = await v$.value.$validate();
   if (!isValid) {
-    notifyError("Gagal", "Periksa kembali data yang wajib diisi");
+    notifyError("Gagal", "Harap periksa isian Anda.");
     return;
   }
 

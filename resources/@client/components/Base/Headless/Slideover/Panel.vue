@@ -20,7 +20,7 @@ const slideover = inject<ProvideSlideover>("slideover");
 const attrs = useAttrs();
 const computedClass = computed(() =>
   twMerge([
-    "w-[90%] ml-auto h-screen flex flex-col bg-raised relative shadow-md transition-transform",
+    "w-[90%] ml-auto h-full flex flex-col bg-raised relative rounded-lg shadow-md transition-transform",
     slideover?.size == "md" && "sm:w-[460px]",
     slideover?.size == "sm" && "sm:w-[300px]",
     slideover?.size == "lg" && "sm:w-[600px]",
@@ -34,10 +34,10 @@ const computedClass = computed(() =>
 <template>
   <TransitionChild
     as="div"
-    enter="ease-in-out duration-500"
+    enter="transition-opacity ease-motion-out duration-motion-slow motion-reduce:transition-none motion-reduce:duration-0"
     enterFrom="opacity-0"
     enterTo="opacity-100"
-    leave="ease-in-out duration-[400ms]"
+    leave="transition-opacity ease-motion-out duration-motion-slideover-leave motion-reduce:transition-none motion-reduce:duration-0"
     leaveFrom="opacity-100"
     leaveTo="opacity-0"
     class="fixed inset-0 bg-overlay backdrop-blur-sm"
@@ -45,13 +45,13 @@ const computedClass = computed(() =>
   />
   <TransitionChild
     as="div"
-    enter="ease-in-out duration-500"
-    enterFrom="opacity-0 -mr-[100%]"
-    enterTo="opacity-100 mr-0"
-    leave="ease-in-out duration-[400ms]"
-    leaveFrom="opacity-100 mr-0"
-    leaveTo="opacity-0 -mr-[100%]"
-    class="fixed inset-y-0 right-0"
+    enter="transition-[transform,opacity,filter] ease-motion-out duration-motion-slow will-change-[transform,opacity,filter] motion-reduce:transition-none motion-reduce:duration-0"
+    enterFrom="opacity-0 translate-x-8 blur-[2px]"
+    enterTo="opacity-100 translate-x-0 blur-0"
+    leave="transition-[transform,opacity,filter] ease-motion-out duration-motion-slideover-leave will-change-[transform,opacity,filter] motion-reduce:transition-none motion-reduce:duration-0"
+    leaveFrom="opacity-100 translate-x-0 blur-0"
+    leaveTo="opacity-0 translate-x-8 blur-[2px]"
+    class="fixed inset-y-0 right-0 p-2"
   >
     <HeadlessDialogPanel as="template">
       <component :is="as" :class="computedClass" v-bind="_.omit(attrs, 'class')">

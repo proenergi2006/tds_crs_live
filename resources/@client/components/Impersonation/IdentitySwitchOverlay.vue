@@ -5,7 +5,7 @@
     <div
       v-show="flyingAvatar"
       ref="flyingAvatarRef"
-      class="pointer-events-none fixed z-[100000] flex origin-top-left items-center justify-center rounded-full bg-amber-500 text-body-strong !text-white shadow-lg"
+      class="pointer-events-none fixed z-[100000] flex origin-top-left items-center justify-center rounded-full bg-warning text-body-strong !text-ink-on-warning shadow-lg"
       :style="flyingAvatar?.style"
       aria-hidden="true"
     >
@@ -15,7 +15,7 @@
     <div
       v-show="rippleStyle"
       ref="rippleRef"
-      class="pointer-events-none fixed z-[100000] rounded-full border-2 border-amber-500"
+      class="pointer-events-none fixed z-[100000] rounded-full border-2 border-warning"
       :style="rippleStyle ?? undefined"
       aria-hidden="true"
     ></div>

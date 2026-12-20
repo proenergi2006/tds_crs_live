@@ -1,197 +1,388 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-
-import axios from 'axios'
-
-import Lucide, { type Icon } from '@/components/Base/Lucide/Lucide.vue'
-import PageHeader from '@/components/SystemDesign/Page/PageHeader.vue'
-import CardSection from '@/components/SystemDesign/Page/CardSection.vue'
-import { useNotification } from '@/components/SystemDesign/Notification/useNotification'
-
-interface QuickAction {
-  label: string
-  description: string
-  icon: Icon
-  iconClass: string
-  routeName: string
-}
-
-interface RecentActivityApi {
-  type: string
-  label: string
-  occurred_at: string
-}
-
-interface MarketingSummary {
-  customers: { total: number; verified: number; unverified: number }
-  quotations: { total: number; approved: number; unapproved: number }
-  recent_activities: RecentActivityApi[]
-}
-
-const router = useRouter()
-const { error } = useNotification()
-
-const summary = ref<MarketingSummary | null>(null)
-const loading = ref(false)
-
-const quickActions: QuickAction[] = [
-  {
-    label: 'Customer',
-    description: 'Tambah customer baru',
-    icon: 'UserPlus',
-    iconClass: 'bg-primary/10 text-primary',
-    routeName: 'customers-create',
-  },
-  {
-    label: 'Buat Quotation',
-    description: 'Ajukan penawaran baru',
-    icon: 'FilePlus',
-    iconClass: 'bg-emerald-100 text-emerald-600',
-    routeName: 'quotations.create',
-  },
-]
-
-const recentActivities = computed(() => summary.value?.recent_activities ?? [])
-
-function activityIcon(type: string): { icon: Icon; iconClass: string } {
-  switch (type) {
-    case 'customer_created':
-      return { icon: 'UserPlus', iconClass: 'bg-primary/10 text-primary' }
-    case 'customer_link_generated':
-      return { icon: 'Link2', iconClass: 'bg-sky-100 text-sky-600' }
-    case 'penawaran_created':
-      return { icon: 'FilePlus', iconClass: 'bg-emerald-100 text-emerald-600' }
-    case 'penawaran_status_changed':
-      return { icon: 'BadgeCheck', iconClass: 'bg-amber-100 text-amber-600' }
-    default:
-      return { icon: 'History', iconClass: 'bg-slate-100 text-slate-600' }
-  }
-}
-
-function formatRelativeTime(iso: string): string {
-  const occurredAt = new Date(iso)
-  const diffMs = Date.now() - occurredAt.getTime()
-  const diffMinutes = Math.floor(diffMs / 60000)
-
-  if (diffMinutes < 1) return 'Baru saja'
-  if (diffMinutes < 60) return `${diffMinutes} menit lalu`
-
-  const diffHours = Math.floor(diffMinutes / 60)
-  if (diffHours < 24) return `${diffHours} jam lalu`
-
-  const diffDays = Math.floor(diffHours / 24)
-  if (diffDays < 30) return `${diffDays} hari lalu`
-
-  return occurredAt.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-function goToQuickAction(routeName: string) {
-  router.push({ name: routeName })
-}
-
-onMounted(async () => {
-  loading.value = true
-  try {
-    const { data } = await axios.get('/api/dashboard/marketing-summary')
-    summary.value = data
-  } catch (e: any) {
-    error('Gagal', e.response?.data?.message ?? 'Gagal memuat ringkasan dashboard.')
-  } finally {
-    loading.value = false
-  }
-})
-</script>
-
 <template>
-  <div class="intro-y flex flex-col gap-4">
-    <PageHeader title="Dashboard Marketing" description="Ringkasan aktivitas customer dan quotation kamu" />
+  <div class="flex flex-col gap-5 intro-y">
+    <PageHeader
+      variant="index"
+      :title="pageTitle"
+      description="Pantau penawaran, realisasi PO, dan customer Anda hari ini"
+    >
+      <template #action>
+        <Button
+          type="button"
+          variant="outline-secondary"
+          class="inline-flex items-center gap-2 max-md:min-h-11"
+          @click="goToRoute('customers-create')"
+        >
+          <Lucide icon="UserPlus" class="h-4 w-4" aria-hidden="true" />
+          Tambah Customer
+        </Button>
 
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <CardSection title="Ringkasan Customer">
-        <template #meta>
-          <span class="text-caption">Customer yang kamu kelola</span>
-        </template>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <div class="text-form-label">Total</div>
-            <div class="num-display mt-1">{{ loading || !summary ? '-' : summary.customers.total }}</div>
-          </div>
-          <div>
-            <div class="text-form-label">Verified</div>
-            <div class="num-display mt-1 !text-emerald-600">{{ loading || !summary ? '-' :
-              summary.customers.verified }}</div>
-          </div>
-          <div>
-            <div class="text-form-label">Unverified</div>
-            <div class="num-display mt-1 !text-amber-600">{{ loading || !summary ? '-' :
-              summary.customers.unverified }}</div>
-          </div>
-        </div>
-      </CardSection>
+        <Button
+          type="button"
+          variant="primary"
+          class="inline-flex items-center gap-2 max-md:min-h-11"
+          @click="goToRoute('quotations.create')"
+        >
+          <Lucide icon="FilePlus" class="h-4 w-4" aria-hidden="true" />
+          Tambah Penawaran
+        </Button>
+      </template>
+    </PageHeader>
 
-      <CardSection title="Ringkasan Penawaran">
-        <template #meta>
-          <span class="text-caption">Status approval penawaran kamu</span>
-        </template>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <div class="text-form-label">Total</div>
-            <div class="num-display mt-1">{{ loading || !summary ? '-' : summary.quotations.total }}</div>
-          </div>
-          <div>
-            <div class="text-form-label">Approved</div>
-            <div class="num-display mt-1 !text-emerald-600">{{ loading || !summary ? '-' :
-              summary.quotations.approved }}</div>
-          </div>
-          <div>
-            <div class="text-form-label">Unapproved</div>
-            <div class="num-display mt-1 !text-amber-600">{{ loading || !summary ? '-' :
-              summary.quotations.unapproved }}</div>
-          </div>
-        </div>
-      </CardSection>
+    <SummaryStrip v-if="showStrip" :items="stripItems" :loading="summary === null && loading" :loading-cells="4" />
 
-      <CardSection title="Quick Actions">
-        <template #meta>
-          <span class="text-caption">Akses cepat ke aktivitas harian kamu</span>
-        </template>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button v-for="action in quickActions" :key="action.routeName" type="button"
-            class="box flex items-center gap-3 p-4 text-left transition hover:shadow-md"
-            @click="goToQuickAction(action.routeName)">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full" :class="action.iconClass">
-              <Lucide :icon="action.icon" class="h-5 w-5" />
-            </div>
-            <div>
-              <div class="text-body-strong">{{ action.label }}</div>
-              <div class="text-caption mt-0.5">{{ action.description }}</div>
-            </div>
-          </button>
-        </div>
-      </CardSection>
+    <div
+      v-if="loadError && !loading && !summary"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-4"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <Lucide icon="AlertCircle" class="h-5 w-5 shrink-0 text-danger-text" aria-hidden="true" />
+        <span class="text-body !text-danger-text">{{ loadError }}</span>
+      </div>
+
+      <Button type="button" variant="outline-danger" size="sm" class="max-md:min-h-11" @click="fetchSummary">
+        Muat ulang
+      </Button>
     </div>
 
-    <CardSection title="Aktivitas Terbaru">
-      <template #meta>
-        <span class="text-caption">Aktivitas customer & quotation terakhir</span>
-      </template>
-      <div v-if="!loading && !recentActivities.length" class="py-3 text-center">
-        <div class="text-caption">Belum ada aktivitas terbaru.</div>
+    <div v-else-if="loading && !summary" class="flex flex-col gap-5">
+      <div class="h-56 animate-pulse rounded-lg border border-line bg-surface"></div>
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div class="h-48 animate-pulse rounded-lg border border-line bg-surface lg:col-span-5"></div>
+        <div class="h-48 animate-pulse rounded-lg border border-line bg-surface lg:col-span-7"></div>
       </div>
-      <div v-else class="divide-y divide-slate-100">
-        <div v-for="(activity, idx) in recentActivities" :key="idx"
-          class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-            :class="activityIcon(activity.type).iconClass">
-            <Lucide :icon="activityIcon(activity.type).icon" class="h-4 w-4" />
+    </div>
+
+    <template v-else-if="summary">
+      <MarketingActionItemsCard v-if="actionItems.length > 0" :items="actionItems" />
+
+      <QuotationPipelineCard :quotations="summary.quotations" />
+
+      <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <CardSection title="Customer saya" class="lg:col-span-5">
+          <template #action>
+            <RouterLink
+              :to="{ name: 'customers-list' }"
+              class="inline-flex items-center gap-1 text-caption font-semibold text-primary-text hover:underline underline-offset-2 max-md:min-h-11"
+            >
+              Lihat semua
+              <Lucide icon="ArrowRight" class="h-3.5 w-3.5" aria-hidden="true" />
+            </RouterLink>
+          </template>
+
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="flex items-baseline gap-2">
+              <span class="num-display">{{ formatNumber(summary.customers.total) }}</span>
+              <span class="text-caption">total customer</span>
+            </div>
+
+            <Badge variant="soft-primary" size="sm">{{ verifiedCustomerPercent }}% terverifikasi</Badge>
           </div>
-          <div class="flex-1">
-            <div class="text-body">{{ activity.label }}</div>
+
+          <StackedBar class="mt-3" size="md" :total="summary.customers.total" :segments="customerBarSegments" />
+
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-md border border-line bg-subtle p-3">
+              <div class="text-caption">Terverifikasi</div>
+              <div class="num-lg mt-1 !text-success-text">{{ formatNumber(summary.customers.verified) }}</div>
+            </div>
+
+            <div class="rounded-md border border-line bg-subtle p-3">
+              <div class="text-caption">Belum terverifikasi</div>
+              <div class="num-lg mt-1 !text-warning-text">{{ formatNumber(summary.customers.unverified) }}</div>
+            </div>
           </div>
-          <div class="text-caption shrink-0">{{ formatRelativeTime(activity.occurred_at) }}</div>
-        </div>
+        </CardSection>
+
+        <CardSection v-model:open="isActivityOpen" title="Aktivitas terbaru" collapsible flush class="lg:col-span-7">
+          <template #action>
+            <Badge v-if="recentActivities.length > 0" variant="soft-dark" size="sm">
+              {{ recentActivities.length }}
+            </Badge>
+          </template>
+
+          <div v-if="!recentActivities.length" class="px-4 py-6 text-center text-caption">
+            Belum ada aktivitas terbaru.
+          </div>
+
+          <div v-else class="divide-y divide-line">
+            <RouterLink
+              v-for="activity in recentActivityItems"
+              :key="activity.key"
+              :to="activity.to"
+              class="flex min-h-row-lg items-center gap-3 px-4 py-3 transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
+            >
+              <span
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                :class="activity.iconClass"
+                aria-hidden="true"
+              >
+                <Lucide :icon="activity.icon" class="h-4 w-4" />
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <div class="line-clamp-2 text-body">
+                  {{ activity.prefix
+                  }}<span class="text-body-strong" :class="activity.isMono ? 'font-mono' : ''">{{
+                    activity.subject
+                  }}</span
+                  >{{ activity.suffix }}
+                </div>
+                <div class="text-caption mt-0.5">{{ activity.timeText }}</div>
+              </div>
+
+              <Lucide icon="ChevronRight" class="h-4 w-4 shrink-0 text-ink-tertiary" aria-hidden="true" />
+            </RouterLink>
+          </div>
+        </CardSection>
       </div>
-    </CardSection>
+    </template>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from "vue";
+import { RouterLink, useRouter, type RouteLocationRaw } from "vue-router";
+
+import axios from "axios";
+
+import Button from "@/components/Base/Button";
+import Lucide, { type Icon } from "@/components/Base/Lucide/Lucide.vue";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import StackedBar from "@/components/SystemDesign/Data/StackedBar.vue";
+import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
+import SummaryStrip, { type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
+import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
+import { useViewport } from "@/composables/useViewport";
+import { useAuthStore } from "@/stores/auth";
+import { formatNumber } from "@/utils/format";
+import type { MarketingActivity, MarketingDashboardSummary } from "@/types";
+import { QUOTATION_STATUS, quotationStatusLabel } from "../Quotation/status";
+import MarketingActionItemsCard from "./components/MarketingActionItemsCard.vue";
+import QuotationPipelineCard from "./components/QuotationPipelineCard.vue";
+import { formatRelativeTime } from "./relativeTime";
+
+interface ActivityPresentation {
+  icon: Icon;
+  iconClass: string;
+  prefix: string;
+  subject: string;
+  isMono: boolean;
+  suffix: string;
+}
+
+const MARKETING_SUMMARY_ENDPOINT = "/api/dashboard/marketing-summary";
+const MAX_RECENT_ACTIVITIES = 5;
+
+const router = useRouter();
+const auth = useAuthStore();
+const { error: notifyError } = useNotification();
+const { isPhone } = useViewport();
+
+const summary = ref<MarketingDashboardSummary | null>(null);
+const loading = ref(false);
+const loadError = ref<string | null>(null);
+const isActivityOpen = ref(!isPhone.value);
+
+const userName = computed(() => auth.user?.name?.trim() || "Marketing");
+
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  if (hour < 11) return "Selamat pagi";
+  if (hour < 15) return "Selamat siang";
+  if (hour < 18) return "Selamat sore";
+  return "Selamat malam";
+});
+
+const pageTitle = computed(() => `${greeting.value}, ${userName.value}`);
+
+const stripItems = computed<SummaryStripItem[]>(() => {
+  if (!summary.value) return [];
+
+  const { quotations, customers } = summary.value;
+  const needsActionCount = quotations.my_draft_active + quotations.my_rejected;
+
+  return [
+    {
+      key: "needs-action",
+      label: "Perlu tindakan",
+      value: needsActionCount,
+      tone: "warning",
+      segments: [
+        { label: "draft perlu diajukan", value: quotations.my_draft_active, tone: "warning" },
+        { label: "ditolak perlu revisi", value: quotations.my_rejected, tone: "danger" },
+      ],
+      visible: needsActionCount > 0,
+    },
+    {
+      key: "expiring-soon",
+      label: `Kedaluwarsa ≤ ${quotations.expiring_soon_days} hari`,
+      value: quotations.expiring_soon,
+      tone: "danger",
+      caption: `dari ${formatNumber(quotations.ready_for_po_customer)} siap jadi PO`,
+      visible: quotations.expiring_soon > 0,
+    },
+    {
+      key: "ready-for-po",
+      label: "Siap jadi PO",
+      value: quotations.ready_for_po_customer,
+      tone: "primary",
+      caption: "penawaran",
+      to: { name: "po-customers.create" },
+      visible: quotations.ready_for_po_customer > 0,
+    },
+    {
+      key: "unverified-customers",
+      label: "Belum terverifikasi",
+      value: customers.unverified,
+      tone: "neutral",
+      caption: `dari ${formatNumber(customers.total)} customer Anda`,
+      visible: customers.unverified > 0,
+    },
+  ];
+});
+
+const showStrip = computed(
+  () => (summary.value === null && loading.value) || stripItems.value.some((item) => item.visible !== false),
+);
+
+const verifiedCustomerPercent = computed(() => {
+  const customers = summary.value?.customers;
+  if (!customers || customers.total <= 0) return 0;
+  return Math.min(Math.round((customers.verified / customers.total) * 100), 100);
+});
+
+const customerBarSegments = computed(() => {
+  const customers = summary.value?.customers;
+  if (!customers) return [];
+  return [
+    { id: "verified", value: customers.verified, class: "bg-primary" },
+    { id: "unverified", value: customers.unverified, class: "bg-warning" },
+  ];
+});
+
+const actionItems = computed(() => summary.value?.action_items ?? []);
+
+const recentActivities = computed(() => (summary.value?.recent_activities ?? []).slice(0, MAX_RECENT_ACTIVITIES));
+
+const recentActivityItems = computed(() =>
+  recentActivities.value.map((activity, index) => ({
+    key: `${activity.type}-${activity.subject_type}-${activity.subject_id}-${activity.occurred_at}-${index}`,
+    to: activityRoute(activity),
+    timeText: formatRelativeTime(activity.occurred_at),
+    ...describeActivity(activity),
+  })),
+);
+
+watch(isPhone, (phone) => {
+  isActivityOpen.value = !phone;
+});
+
+onMounted(() => {
+  fetchSummary();
+});
+
+async function fetchSummary() {
+  loading.value = true;
+  loadError.value = null;
+  try {
+    const { data } = await axios.get<MarketingDashboardSummary>(MARKETING_SUMMARY_ENDPOINT);
+    summary.value = data;
+  } catch (err: any) {
+    const message = err?.response?.data?.message ?? "Gagal memuat ringkasan dashboard.";
+    loadError.value = message;
+    notifyError("Gagal", message);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function goToRoute(routeName: string) {
+  router.push({ name: routeName });
+}
+
+function activityRoute(activity: MarketingActivity): RouteLocationRaw {
+  if (activity.subject_type === "customer") {
+    return { name: "customer-detail", params: { id: activity.subject_id } };
+  }
+  return { name: "quotations.show", params: { id: activity.subject_id } };
+}
+
+function describeActivity(activity: MarketingActivity): ActivityPresentation {
+  const subject =
+    activity.subject_label ||
+    (activity.subject_type === "customer" ? `Customer #${activity.subject_id}` : `#${activity.subject_id}`);
+
+  if (activity.type === "customer_created") {
+    return {
+      icon: "UserPlus",
+      iconClass: "bg-primary-subtle text-primary-text",
+      prefix: "Customer ",
+      subject,
+      isMono: false,
+      suffix: " ditambahkan",
+    };
+  }
+
+  if (activity.type === "penawaran_created") {
+    return {
+      icon: "FilePlus",
+      iconClass: "bg-success-subtle text-success-text",
+      prefix: "Penawaran ",
+      subject,
+      isMono: true,
+      suffix: " dibuat",
+    };
+  }
+
+  if (activity.type === "penawaran_status_changed") {
+    return { ...describeQuotationStatus(activity.status), prefix: "Penawaran ", subject, isMono: true };
+  }
+
+  return {
+    icon: "History",
+    iconClass: "bg-muted text-ink-secondary",
+    prefix: "",
+    subject,
+    isMono: activity.subject_type === "quotation",
+    suffix: " diperbarui",
+  };
+}
+
+function describeQuotationStatus(status: string | null): Pick<ActivityPresentation, "icon" | "iconClass" | "suffix"> {
+  switch (status) {
+    case QUOTATION_STATUS.Approved:
+      return {
+        icon: "BadgeCheck",
+        iconClass: "bg-success-subtle text-success-text",
+        suffix: ` ${quotationStatusLabel(QUOTATION_STATUS.Approved).toLowerCase()}`,
+      };
+    case QUOTATION_STATUS.Rejected:
+      return {
+        icon: "XCircle",
+        iconClass: "bg-danger-subtle text-danger-text",
+        suffix: ` ${quotationStatusLabel(QUOTATION_STATUS.Rejected).toLowerCase()}`,
+      };
+    case QUOTATION_STATUS.WaitingVerification:
+      return {
+        icon: "Clock",
+        iconClass: "bg-warning-subtle text-warning-text",
+        suffix: ` diajukan untuk ${quotationStatusLabel(QUOTATION_STATUS.WaitingVerification).toLowerCase()}`,
+      };
+    case QUOTATION_STATUS.Draft:
+      return {
+        icon: "RotateCcw",
+        iconClass: "bg-muted text-ink-secondary",
+        suffix: ` dikembalikan ke ${quotationStatusLabel(QUOTATION_STATUS.Draft).toLowerCase()}`,
+      };
+    default: {
+      const label = quotationStatusLabel(status);
+      return {
+        icon: "History",
+        iconClass: "bg-muted text-ink-secondary",
+        suffix: label !== "-" ? ` berstatus ${label.toLowerCase()}` : " diperbarui",
+      };
+    }
+  }
+}
+</script>

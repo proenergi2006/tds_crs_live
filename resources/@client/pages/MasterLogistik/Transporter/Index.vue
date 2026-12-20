@@ -11,27 +11,52 @@
       </PageHeader>
 
       <div>
-        <DataTable min-width="1040px" v-model:search="table.searchQuery.value" v-model:per-page="table.perPage.value"
-          :loading="table.loading.value" :empty="paginatedRows.length === 0" numbered :colspan="7" :show-footer="true"
-          :show-toolbar="true" :total="totalRecords" :current-page="table.currentPage.value" :total-pages="totalPages"
-          :active-filter-count="activeFilterCount" search-placeholder="Cari transporter..."
-          loading-text="Memuat data transporter..." empty-description="Belum ada transporter untuk ditampilkan."
-          @page-change="goToPage">
-          <template #filters>
+        <DataTable
+          min-width="1040px"
+          v-model:search="table.searchQuery.value"
+          v-model:per-page="table.perPage.value"
+          :loading="table.loading.value"
+          :empty="paginatedRows.length === 0"
+          numbered
+          :colspan="7"
+          :show-footer="true"
+          :show-toolbar="true"
+          :total="totalRecords"
+          :current-page="table.currentPage.value"
+          :total-pages="totalPages"
+          :active-filter-count="activeFilterCount"
+          search-placeholder="Cari transporter..."
+          loading-text="Memuat data transporter..."
+          empty-description="Belum ada transporter untuk ditampilkan."
+          @page-change="goToPage"
+        >
+          <template #filters="{ close }">
             <div class="space-y-4 p-1">
               <div>
                 <div class="px-3 pt-1 pb-2 text-overline">Status</div>
-                <FormSelect v-model="filters.isActive.value">
-                  <option value="">Semua</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </FormSelect>
+                <Listbox
+                  :model-value="filters.isActive.value"
+                  :options="statusOptions"
+                  placeholder="Semua status"
+                  clearable
+                  @update:model-value="
+                    (val) => {
+                      filters.isActive.value = (val as 'active' | 'inactive' | null) ?? '';
+                      close();
+                    }
+                  "
+                />
               </div>
 
               <div class="pt-3 border-line border-t">
-                <Button type="button" variant="outline-secondary" class="w-full" :disabled="activeFilterCount === 0"
-                  @click="resetFilters">
-                  Clear Filter
+                <Button
+                  type="button"
+                  variant="outline-secondary"
+                  class="w-full"
+                  :disabled="activeFilterCount === 0"
+                  @click="resetFilters"
+                >
+                  Reset filter
                 </Button>
               </div>
             </div>
@@ -43,17 +68,24 @@
             <Table.Th class="w-48">Kemampuan Angkut</Table.Th>
             <Table.Th class="w-36">Kepemilikan</Table.Th>
             <Table.Th class="w-28 text-center">Status</Table.Th>
-            <Table.Th class="w-36 text-center">Aksi</Table.Th>
+            <Table.Th class="w-36 text-center right-0 z-10 sticky bg-subtle table-frozen-edge">Aksi</Table.Th>
           </template>
 
           <template #body>
-            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="hover:bg-subtle transition">
+            <Table.Tr v-for="(item, idx) in paginatedRows" :key="item.id" class="group hover:bg-subtle transition">
               <DataTableNumberCell :index="idx" />
-              <Table.Td><span class="line-clamp-2" :title="item.company_name">{{ item.company_name }}</span></Table.Td>
-              <Table.Td><span class="line-clamp-2" :title="item.short_name ?? ''">{{ item.short_name ?? "-" }}</span></Table.Td>
+              <Table.Td
+                ><span class="line-clamp-2" :title="item.company_name">{{ item.company_name }}</span></Table.Td
+              >
+              <Table.Td
+                ><span class="line-clamp-2" :title="item.short_name ?? ''">{{ item.short_name ?? "-" }}</span></Table.Td
+              >
               <Table.Td>
-                <Badge v-if="item.transport_capability" size="sm"
-                  :variant="capabilityBadgeVariant(item.transport_capability.value)">
+                <Badge
+                  v-if="item.transport_capability"
+                  size="sm"
+                  :variant="capabilityBadgeVariant(item.transport_capability.value)"
+                >
                   {{ item.transport_capability.label }}
                 </Badge>
                 <span v-else>-</span>
@@ -64,28 +96,45 @@
               </Table.Td>
               <Table.Td class="text-center">
                 <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
-                  {{ item.is_active ? "Active" : "Inactive" }}
+                  {{ item.is_active ? "Aktif" : "Nonaktif" }}
                 </Badge>
               </Table.Td>
-              <Table.Td class="text-center">
+              <Table.Td class="text-center right-0 z-10 sticky bg-surface table-frozen-edge">
                 <RowActions
-                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
-                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                  :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[
+                    {
+                      key: 'delete',
+                      label: 'Hapus',
+                      icon: 'Trash2',
+                      danger: true,
+                      onClick: () => confirmDelete(item.id),
+                    },
+                  ]"
+                />
               </Table.Td>
             </Table.Tr>
           </template>
 
           <template #cards>
-            <DataCard v-for="item in paginatedRows" :key="item.id" :title="item.company_name"
-              :subtitle="item.short_name ?? undefined">
+            <DataCard
+              v-for="item in paginatedRows"
+              :key="item.id"
+              :title="item.company_name"
+              :subtitle="item.short_name ?? undefined"
+            >
               <template #status>
                 <Badge size="sm" :variant="item.is_active ? 'soft-success' : 'soft-secondary'">
-                  {{ item.is_active ? "Active" : "Inactive" }}
+                  {{ item.is_active ? "Aktif" : "Nonaktif" }}
                 </Badge>
               </template>
 
               <div class="flex flex-wrap gap-2">
-                <Badge v-if="item.transport_capability" size="sm" :variant="capabilityBadgeVariant(item.transport_capability.value)">
+                <Badge
+                  v-if="item.transport_capability"
+                  size="sm"
+                  :variant="capabilityBadgeVariant(item.transport_capability.value)"
+                >
                   {{ item.transport_capability.label }}
                 </Badge>
                 <Badge v-if="item.ownership" size="sm">{{ item.ownership.label }}</Badge>
@@ -93,28 +142,46 @@
 
               <template #actions>
                 <RowActions
-                  :primary="{ label: 'Edit', icon: 'Edit', onClick: () => openEdit(item) }"
-                  :actions="[{ key: 'delete', label: 'Hapus', icon: 'Trash2', danger: true, onClick: () => confirmDelete(item.id) }]" />
+                  :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEdit(item) }"
+                  :actions="[
+                    {
+                      key: 'delete',
+                      label: 'Hapus',
+                      icon: 'Trash2',
+                      danger: true,
+                      onClick: () => confirmDelete(item.id),
+                    },
+                  ]"
+                />
               </template>
             </DataCard>
           </template>
         </DataTable>
       </div>
 
-      <TransporterFormModal :open="formModal.isOpen.value" :mode="formModal.mode.value"
-        :item="formModal.selectedItem.value" @close="formModal.isOpen.value = false" @success="handleFormSuccess" />
+      <TransporterFormModal
+        :open="formModal.isOpen.value"
+        :mode="formModal.mode.value"
+        :item="formModal.selectedItem.value"
+        @close="formModal.isOpen.value = false"
+        @success="handleFormSuccess"
+      />
 
-      <DeleteRecordDialog :open="deleteDialog.isOpen.value"
+      <DeleteRecordDialog
+        :open="deleteDialog.isOpen.value"
         :title="deleteDialog.conflict.value ? 'Transporter Tidak Dapat Dihapus' : 'Hapus Transporter'"
-        :loading="deleteDialog.isLoading.value" :show-confirm="!deleteDialog.conflict.value"
-        :cancel-text="deleteDialog.conflict.value ? 'Tutup' : 'Batal'" @close="closeDeleteDialog"
-        @confirm="submitDelete">
+        :loading="deleteDialog.isLoading.value"
+        :show-confirm="!deleteDialog.conflict.value"
+        :cancel-text="deleteDialog.conflict.value ? 'Tutup' : 'Batal'"
+        @close="closeDeleteDialog"
+        @confirm="submitDelete"
+      >
         <template v-if="deleteDialog.conflict.value">
           <p class="mt-2 text-body">{{ deleteDialog.conflict.value.message }}</p>
           <ul v-if="deleteDialog.conflict.value.dependents" class="mt-2 pl-5 text-body list-disc">
-            <li>Personnel: {{ deleteDialog.conflict.value.dependents.personnels }}</li>
-            <li>Vessel: {{ deleteDialog.conflict.value.dependents.vessels }}</li>
-            <li>Truck: {{ deleteDialog.conflict.value.dependents.trucks }}</li>
+            <li>Personel: {{ deleteDialog.conflict.value.dependents.personnels }}</li>
+            <li>Kapal: {{ deleteDialog.conflict.value.dependents.vessels }}</li>
+            <li>Truk: {{ deleteDialog.conflict.value.dependents.trucks }}</li>
           </ul>
           <p class="mt-2 text-body">Hapus atau pindahkan data tersebut terlebih dahulu.</p>
         </template>
@@ -130,13 +197,13 @@ import { debounce } from "lodash";
 import Button from "@/components/Base/Button";
 import Table from "@/components/Base/Table";
 import Lucide from "@/components/Base/Lucide";
-import { FormSelect } from "@/components/Base/Form";
 import Badge from "@/components/SystemDesign/Data/Badge.vue";
 import DataCard from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
 import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
 import DeleteRecordDialog from "@/components/SystemDesign/Dialog/DeleteRecordDialog.vue";
+import Listbox, { type SelectOption } from "@/components/SystemDesign/Form/Listbox.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { createResourceApi } from "@/utils/resourceApi";
@@ -156,15 +223,9 @@ const table = {
   loading: ref(false),
 };
 
-const filters = {
-  isActive: ref<"" | "active" | "inactive">(""),
-};
+const filters = { isActive: ref<"" | "active" | "inactive">("") };
 
-const formModal = {
-  isOpen: ref(false),
-  mode: ref<FormMode>("create"),
-  selectedItem: ref<Transporter | null>(null),
-};
+const formModal = { isOpen: ref(false), mode: ref<FormMode>("create"), selectedItem: ref<Transporter | null>(null) };
 
 const deleteDialog = {
   isOpen: ref(false),
@@ -174,6 +235,11 @@ const deleteDialog = {
 };
 
 const activeFilterCount = computed(() => (filters.isActive.value ? 1 : 0));
+
+const statusOptions: SelectOption[] = [
+  { value: "active", label: "Aktif" },
+  { value: "inactive", label: "Nonaktif" },
+];
 
 const CAPABILITY_BADGE_VARIANTS: Record<string, "soft-info" | "dark" | "soft-primary"> = {
   VESSEL: "soft-info",
@@ -192,7 +258,12 @@ const filteredRows = computed(() => {
     const matchesStatus =
       !filters.isActive.value || (filters.isActive.value === "active" ? item.is_active : !item.is_active);
     const matchesSearch =
-      !query || [item.company_name, item.short_name].some((value) => String(value ?? "").toLowerCase().includes(query));
+      !query ||
+      [item.company_name, item.short_name].some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
+      );
 
     return matchesStatus && matchesSearch;
   });

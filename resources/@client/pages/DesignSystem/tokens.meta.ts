@@ -291,6 +291,7 @@ export const shapeGroups: ShapeGroupMeta[] = [
     title: "Ukuran ikon",
     description: "Sisi ikon.",
     tokens: [
+      { name: "size-icon-xs", cssVar: "--icon-xs", usage: "Ikon penanda di samping teks caption." },
       { name: "size-icon-sm", cssVar: "--icon-sm", usage: "Ikon di tombol aksi." },
       { name: "size-icon-md", cssVar: "--icon-md", usage: "Ikon di header." },
       { name: "size-icon-lg", cssVar: "--icon-lg", usage: "Ikon penekanan." },
