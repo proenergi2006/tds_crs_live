@@ -7,10 +7,15 @@ use App\Enums\PoCustomerScProcessState;
 use App\Exceptions\BusinessRuleException;
 use App\Models\PoCustomer;
 use App\Models\User;
+use App\Queries\CustomerReceivableQuery;
 use Illuminate\Support\Facades\DB;
 
 class ProcessSalesConfirmationGateAction
 {
+    public function __construct(private readonly CustomerReceivableQuery $receivables)
+    {
+    }
+
     public function execute(PoCustomer $poCustomer, User $user): array
     {
         return DB::transaction(function () use ($poCustomer, $user) {
@@ -18,7 +23,7 @@ class ProcessSalesConfirmationGateAction
 
             $this->assertProcessable($locked);
 
-            $position = $locked->creditPosition();
+            $position = $locked->creditPosition($this->receivables);
 
             if ($locked->payment_type !== PoCustomerPaymentType::Credit) {
                 $creditLimit = null;

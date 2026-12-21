@@ -1,6 +1,7 @@
 import type { ApiPaginatedResponse, ApiPaginationLinks, ApiPaginationMeta, ApiResponse } from './api'
 import type { PoCustomerDeliveryProgress } from './commercial'
 import type { components } from './generated/delivery-plan-allocation-submission'
+import type { paths as InvoiceTouchpointPaths } from './generated/invoice-touchpoints'
 
 type GeneratedSchemas = components['schemas']
 
@@ -238,6 +239,13 @@ export type DeliveryScheduleColumnKey =
   | 'received_at'
   | 'received_volume'
   | 'shrinkage'
+  | 'invoice'
+
+export type DeliveryScheduleRowInvoice = NonNullable<
+  NonNullable<
+    InvoiceTouchpointPaths['/api/delivery-plans/{deliveryPlan}/schedule']['get']['responses'][200]['content']['application/json']['data']['rows']
+  >[number]['invoice']
+>
 
 export type DeliveryTransportType = 'truck' | 'vessel'
 
@@ -323,6 +331,7 @@ export interface DeliveryScheduleRow {
   loading: { loaded_at: string | null; loaded_volume: number | null }
   pod: DeliveryScheduleRowPod
   abilities: DeliveryScheduleRowAbilities
+  invoice?: DeliveryScheduleRowInvoice | null
 }
 
 export type DeliveryScheduleTab = 'ready' | 'in_transit' | 'done' | 'all'

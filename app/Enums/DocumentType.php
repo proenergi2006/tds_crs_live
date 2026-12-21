@@ -12,6 +12,7 @@ enum DocumentType: string
     case DeliveryNote = 'sj';
     case PoSupplier = 'po';
     case GoodsReceipt = 'gr';
+    case Invoice = 'inv';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum DocumentType: string
             self::DeliveryNote => 'Surat Jalan',
             self::PoSupplier => 'PO Supplier',
             self::GoodsReceipt => 'Goods Receipt',
+            self::Invoice => 'Invoice',
         };
     }
 }

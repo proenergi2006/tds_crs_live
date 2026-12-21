@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\ActivitySubject;
 use App\Enums\DeliveryOrderStatus;
 use App\Enums\DeliveryResult;
+use App\Enums\InvoiceStatus;
 use App\Enums\PoTransporterStatus;
 use App\Enums\TransportType;
 use App\Models\Traits\RecordsCrudActivity;
@@ -28,6 +29,7 @@ class DeliveryOrder extends Model implements ActivitySubject
         'deliveryPlanItem.deliveryPlan.activeStockAllocation.supplier',
         'poTransporterLine.poTransporter',
         'proofOfDelivery',
+        'activeInvoice',
         'truck',
         'vessel',
     ];
@@ -241,6 +243,16 @@ class DeliveryOrder extends Model implements ActivitySubject
     public function proofOfDelivery(): HasOne
     {
         return $this->hasOne(ProofOfDelivery::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function activeInvoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class)->where('status', InvoiceStatus::Issued);
     }
 
     public function dispatcher(): BelongsTo

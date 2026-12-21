@@ -17,6 +17,9 @@ use App\Models\CustomerVerification;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryPlan;
 use App\Models\GoodsReceipt;
+use App\Models\Invoice;
+use App\Models\InvoiceGroup;
+use App\Models\InvoicePayment;
 use App\Models\JenisProduk;
 use App\Models\Personnel;
 use App\Models\PoCustomer;
@@ -87,6 +90,10 @@ enum ActivitySubjectType: string
     case DeliveryOrder     = 'delivery_order';
     case PoTransporter     = 'po_transporter';
 
+    case InvoiceGroup   = 'invoice_group';
+    case Invoice        = 'invoice';
+    case InvoicePayment = 'invoice_payment';
+
     public function modelClass(): string
     {
         return match ($this) {
@@ -131,6 +138,10 @@ enum ActivitySubjectType: string
             self::DeliveryPlan      => DeliveryPlan::class,
             self::DeliveryOrder     => DeliveryOrder::class,
             self::PoTransporter     => PoTransporter::class,
+
+            self::InvoiceGroup   => InvoiceGroup::class,
+            self::Invoice        => Invoice::class,
+            self::InvoicePayment => InvoicePayment::class,
         };
     }
 
@@ -178,6 +189,10 @@ enum ActivitySubjectType: string
             self::DeliveryPlan      => 'Delivery Plan',
             self::DeliveryOrder     => 'Delivery Order',
             self::PoTransporter     => 'PO Transporter',
+
+            self::InvoiceGroup   => 'Kelompok Invoice',
+            self::Invoice        => 'Invoice',
+            self::InvoicePayment => 'Pembayaran Invoice',
         };
     }
 

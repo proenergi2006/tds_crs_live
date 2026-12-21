@@ -48,7 +48,24 @@ trait PresentsDeliveryScheduleRow
             'transport'             => $this->transportBlock($order),
             'loading'               => $this->loadingBlock($order),
             'pod'                   => $this->podBlock($order),
+            'invoice'               => $this->invoiceBlock($order),
             'abilities'             => $this->orderAbilities($request, $order, $poCustomer),
+        ];
+    }
+
+    private function invoiceBlock(DeliveryOrder $order): ?array
+    {
+        $invoice = $order->activeInvoice;
+
+        if ($invoice === null) {
+            return null;
+        }
+
+        return [
+            'id'             => $invoice->id,
+            'number'         => $invoice->number,
+            'payment_status' => $invoice->paymentStatus()->value,
+            'is_overdue'     => $invoice->isOverdue(),
         ];
     }
 

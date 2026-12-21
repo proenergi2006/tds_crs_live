@@ -31,7 +31,7 @@ class CabangController extends Controller
             }
 
             return ApiResponse::success(
-                $query->select('id_cabang', 'nama_cabang', 'is_active')
+                $query->select('id_cabang', 'nama_cabang', 'inisial_cabang', 'is_active')
                     ->orderBy('nama_cabang')
                     ->get(),
                 'Daftar pilihan cabang berhasil dimuat.'

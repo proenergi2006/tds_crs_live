@@ -10,5 +10,6 @@ return [
         'sj' => ['pattern' => '{BRANCH_CODE}-{SEQ:4}/{YYYY}', 'reset' => 'yearly'],
         'po' => ['pattern' => 'PO-{SUPPLIER_CODE}/{BRANCH_CODE}/{ROMAN_MONTH}/{YYYY}/{SEQ:3}', 'reset' => 'yearly'],
         'gr' => ['pattern' => 'GR/{BRANCH_CODE}/{ROMAN_MONTH}/{YYYY}/{SEQ:5}', 'reset' => 'yearly'],
+        'inv' => ['pattern' => 'INV/{BRANCH_CODE}/{ROMAN_MONTH}/{YYYY}/{SEQ:5}', 'reset' => 'yearly'],
     ],
 ];

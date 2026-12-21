@@ -9,6 +9,8 @@ use App\Models\PoCustomer;
 use App\Models\PoCustomerItem;
 use App\Models\User;
 use App\Queries\DeliveryPlanStatusQuery;
+use App\Queries\CustomerReceivableQuery;
+use App\Queries\PoCustomerBillingQuery;
 use App\Queries\PoCustomerProgressQuery;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -19,7 +21,9 @@ class PreparePoCustomerDetailAction
     public function __construct(
         private readonly BuildPoCustomerInsightsAction $insights,
         private readonly DeliveryPlanStatusQuery $statusQuery,
-        private readonly PoCustomerProgressQuery $progressQuery
+        private readonly PoCustomerProgressQuery $progressQuery,
+        private readonly PoCustomerBillingQuery $billingQuery,
+        private readonly CustomerReceivableQuery $receivables
     ) {
     }
 
@@ -31,6 +35,7 @@ class PreparePoCustomerDetailAction
             ...$this->insights->execute($poCustomer, $user),
             'progress'        => $this->progressQuery->forPoCustomer($poCustomer),
             'credit_position' => $this->creditPosition($poCustomer, $user),
+            'billing'         => $this->billingQuery->forPoCustomer($poCustomer),
         ];
     }
 
@@ -73,6 +78,6 @@ class PreparePoCustomerDetailAction
             return null;
         }
 
-        return array_intersect_key($poCustomer->creditPosition(), array_flip(self::CREDIT_POSITION_KEYS));
+        return array_intersect_key($poCustomer->creditPosition($this->receivables), array_flip(self::CREDIT_POSITION_KEYS));
     }
 }

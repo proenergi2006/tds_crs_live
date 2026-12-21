@@ -263,6 +263,18 @@ class PermissionSeeder extends Seeder
             'roles'       => [9],
         ],
         [
+            'name'        => 'invoice.view',
+            'module'      => 'invoice',
+            'description' => 'Lihat invoice, kelompok invoice, dan pembayarannya (Admin Finance, CEO, BM)',
+            'roles'       => [9, 2, 8],
+        ],
+        [
+            'name'        => 'invoice.manage',
+            'module'      => 'invoice',
+            'description' => 'Terbitkan dan batalkan invoice, catat dan batalkan pembayaran invoice (Admin Finance)',
+            'roles'       => [9],
+        ],
+        [
             'name'        => 'sales-confirmation.view',
             'module'      => 'sales-confirmation',
             'description' => 'Lihat daftar & detail Sales Confirmation tanpa aksi (CEO)',

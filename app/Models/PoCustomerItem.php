@@ -61,9 +61,11 @@ class PoCustomerItem extends Model
         return max(round((float) $this->volume - $this->closedVolume(), 2), 0.0);
     }
 
-    public function openLineTotal(): float
+    public function openLineTotal(float $billedVolume = 0.0): float
     {
-        return round($this->openVolume() * $this->finalPrice(), 2);
+        $unbilledOpenVolume = max(round($this->openVolume() - $billedVolume, 2), 0.0);
+
+        return round($unbilledOpenVolume * $this->finalPrice(), 2);
     }
 
     public function remainingToPlanVolume(): float

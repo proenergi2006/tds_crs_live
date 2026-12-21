@@ -1,74 +1,223 @@
 <template>
-  <ConfirmDialog
-    :open="open"
-    :variant="returnsEverything ? 'danger' : 'primary'"
-    :icon="returnsEverything ? 'Undo2' : 'Send'"
-    :icon-class="returnsEverything ? 'bg-danger/10 text-danger' : 'bg-primary/10 text-primary'"
-    :title="returnsEverything ? 'Kembalikan seluruh volume' : 'Ajukan alokasi stok'"
-    :description="schedule?.header.number ?? ''"
-    :confirm-text="confirmText"
-    :loading="submitting"
-    :confirm-disabled="submitting"
-    @close="close"
-    @confirm="submit"
-  >
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-col gap-2 bg-subtle p-3 border border-line rounded-lg">
-        <div v-if="!returnsEverything" class="flex justify-between items-baseline gap-3">
-          <span class="text-body">Diajukan</span>
-          <span class="num-sm">{{ formatVolume(splitCents / 100) }} · {{ tripsCount }} DO</span>
+  <Dialog :open="open" size="lg" position="center" :staticBackdrop="submitting" @close="close">
+    <Dialog.Panel :class="['overflow-hidden p-0 sm:w-[540px]', PHONE_FULL_PANEL]">
+      <Dialog.Title
+        class="flex items-start justify-between gap-4 border-b border-line px-6 py-4"
+        :class="PHONE_FULL_HEADER"
+      >
+        <div class="flex min-w-0 items-start gap-3">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+            :class="returnsEverything ? 'bg-danger-subtle text-danger-text' : 'bg-primary-subtle text-primary-text'"
+          >
+            <Lucide :icon="returnsEverything ? 'Undo2' : 'Send'" class="h-5 w-5" />
+          </div>
+
+          <div class="min-w-0">
+            <h2 class="text-section-title leading-tight">{{ dialogTitle }}</h2>
+            <p v-if="schedule?.header.number" class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption">
+              <span class="font-mono text-ink-secondary">{{ schedule.header.number }}</span>
+              <template v-if="schedule.header.customer?.company_name">
+                <span aria-hidden="true">·</span>
+                <span class="truncate">{{ schedule.header.customer.company_name }}</span>
+              </template>
+            </p>
+          </div>
         </div>
 
-        <template v-if="hasRemainder">
-          <div class="flex justify-between items-baseline gap-3">
-            <span class="text-body">Dikembalikan</span>
-            <span class="num-sm text-right">{{ formatVolume(remainderCents / 100) }} ke sisa PO Customer</span>
-          </div>
-          <div v-for="item in remainders" :key="item.id" class="flex justify-between items-baseline gap-3 pl-3">
-            <span class="text-caption break-words">{{ item.label }}</span>
-            <span class="num-sm whitespace-nowrap">{{ formatVolume(item.cents / 100) }}</span>
-          </div>
-        </template>
-      </div>
-
-      <template v-if="hasRemainder">
-        <Listbox
-          :model-value="form.reasonCode"
-          :options="[...DELIVERY_PLAN_RETURN_REASON_OPTIONS]"
-          label="Alasan"
-          required
-          placeholder="Pilih alasan"
+        <button
+          type="button"
+          aria-label="Tutup"
+          class="rounded-lg p-1 text-ink-tertiary transition-colors duration-motion-fast ease-motion-out hover:bg-muted hover:text-ink-secondary disabled:opacity-50"
+          :class="PHONE_CLOSE_BUTTON"
           :disabled="submitting"
-          :error="reasonError"
-          @update:model-value="
-            (val) => {
-              form.reasonCode = (val as DeliveryPlanVolumeReturnReason | null) ?? '';
-              serverErrors.reason_code = '';
-            }
-          "
-        />
+          @click="close"
+        >
+          <Lucide icon="X" class="h-5 w-5" />
+        </button>
+      </Dialog.Title>
 
-        <div class="flex flex-col gap-1.5">
-          <FormLabel for="allocation-return-notes">{{ notesRequired ? "Catatan *" : "Catatan" }}</FormLabel>
-          <FormTextarea
-            id="allocation-return-notes"
-            v-model="form.notes"
-            rows="3"
-            :maxlength="NOTES_MAX_LENGTH"
+      <Dialog.Description class="max-h-[75vh] space-y-4 overflow-y-auto px-6 py-5" :class="PHONE_FULL_BODY">
+        <!-- Ringkasan Plan & Pembagian -->
+        <section class="overflow-hidden rounded-xl border border-line bg-surface">
+          <div class="border-b border-line bg-subtle px-4 py-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <div class="min-w-0">
+                <span class="text-overline">Plan Kirim Marketing</span>
+                <span v-if="singleProductLabel" class="ml-1.5 text-caption text-ink-secondary">
+                  · {{ singleProductLabel }}
+                </span>
+              </div>
+              <span class="num-md shrink-0 whitespace-nowrap !text-ink">
+                {{ formatVolume(plannedCents / 100) }}
+              </span>
+            </div>
+
+            <StackedBar
+              v-if="plannedCents > 0"
+              class="mt-2.5"
+              size="sm"
+              segmented
+              :total="plannedCents"
+              :segments="progressSegments"
+            />
+          </div>
+
+          <div class="divide-y divide-line">
+            <div v-if="!returnsEverything" class="flex items-start gap-3 px-4 py-3">
+              <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-body-strong">Diakomodasi Logistik</span>
+                  <Badge variant="soft-primary" size="sm">{{ tripsCount }} DO</Badge>
+                </div>
+                <p class="mt-0.5 text-caption">
+                  {{
+                    hasRemainder
+                      ? "Diajukan ke Procurement untuk proses alokasi stok."
+                      : "Seluruh volume plan diajukan ke Procurement untuk proses alokasi stok."
+                  }}
+                </p>
+              </div>
+
+              <span class="num-md shrink-0 whitespace-nowrap !text-primary-text">
+                {{ formatVolume(splitCents / 100) }}
+              </span>
+            </div>
+
+            <div v-if="hasRemainder" class="flex items-start gap-3 px-4 py-3">
+              <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-body-strong">Dikembalikan ke Marketing</span>
+                  <Badge variant="soft-warning" size="sm">Sisa PO Customer</Badge>
+                </div>
+                <p class="mt-0.5 text-caption">
+                  {{
+                    returnsEverything
+                      ? "Seluruh volume kembali ke sisa PO Customer untuk diproses di plan lain."
+                      : "Sisa volume tidak terakomodasi kembali ke sisa PO Customer untuk diproses di plan lain."
+                  }}
+                </p>
+              </div>
+
+              <span class="num-md shrink-0 whitespace-nowrap !text-warning-text">
+                {{ formatVolume(remainderCents / 100) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Rincian per produk hanya bila lebih dari 1 produk -->
+          <div v-if="itemBreakdown.length > 1" class="border-t border-line bg-subtle/60 px-4 py-2.5">
+            <div class="text-overline mb-1.5">Rincian Produk</div>
+            <div class="divide-y divide-line">
+              <div
+                v-for="item in itemBreakdown"
+                :key="item.id"
+                class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5 text-caption"
+              >
+                <span class="text-body-medium text-ink">{{ item.label }}</span>
+                <div class="flex items-center gap-3 whitespace-nowrap">
+                  <span>Plan {{ formatVolume(item.plannedCents / 100) }}</span>
+                  <span class="!text-primary-text">DO {{ formatVolume(item.splitCents / 100) }}</span>
+                  <span v-if="hasRemainder" :class="item.remainderCents > 0 ? '!text-warning-text' : ''">
+                    Kembali {{ formatVolume(item.remainderCents / 100) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Alasan & Catatan Pengembalian -->
+        <section v-if="hasRemainder" class="space-y-3.5">
+          <Listbox
+            :model-value="form.reasonCode"
+            :options="[...DELIVERY_PLAN_RETURN_REASON_OPTIONS]"
+            label="Alasan pengembalian"
+            required
+            placeholder="Pilih alasan pengembalian"
             :disabled="submitting"
-            :class="notesError ? 'border-danger-border' : ''"
-            @update:model-value="serverErrors.notes = ''"
+            :error="reasonError"
+            @update:model-value="
+              (val) => {
+                form.reasonCode = (val as DeliveryPlanVolumeReturnReason | null) ?? '';
+                serverErrors.reason_code = '';
+              }
+            "
           />
-          <small v-if="notesError" class="text-caption !text-danger-text">{{ notesError }}</small>
-        </div>
-      </template>
 
-      <Alert v-if="errorMessage" variant="soft-danger" class="flex items-start gap-2">
-        <Lucide icon="AlertTriangle" class="mt-0.5 w-4 h-4 shrink-0" />
-        <span class="whitespace-pre-line">{{ errorMessage }}</span>
-      </Alert>
-    </div>
-  </ConfirmDialog>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <FormLabel for="allocation-return-notes" class="mb-0">
+                Catatan untuk Marketing
+                <RequiredAsterisk v-if="notesRequired" />
+              </FormLabel>
+              <span class="num-micro text-ink-tertiary">
+                {{ form.notes.length }}/{{ NOTES_MAX_LENGTH.toLocaleString("id-ID") }}
+              </span>
+            </div>
+
+            <FormTextarea
+              id="allocation-return-notes"
+              v-model="form.notes"
+              rows="3"
+              :maxlength="NOTES_MAX_LENGTH"
+              :disabled="submitting"
+              placeholder="Tulis keterangan kendala atau catatan penjadwalan ulang untuk dibaca di layar Marketing..."
+              :class="notesError ? 'border-danger-border' : ''"
+              @update:model-value="serverErrors.notes = ''"
+            />
+
+            <small v-if="notesError" class="text-caption !text-danger-text">{{ notesError }}</small>
+            <small v-else class="text-caption text-ink-tertiary">
+              {{
+                notesRequired
+                  ? "Wajib diisi untuk alasan Lainnya. Alasan dan catatan ini akan tampil di layar Marketing."
+                  : "Alasan dan catatan ini akan tampil di layar Marketing sebagai info pengembalian sisa volume."
+              }}
+            </small>
+          </div>
+        </section>
+
+        <Alert v-if="errorMessage" variant="soft-danger" class="flex items-start gap-2">
+          <Lucide icon="AlertTriangle" class="mt-0.5 h-4 w-4 shrink-0" />
+          <span class="whitespace-pre-line">{{ errorMessage }}</span>
+        </Alert>
+      </Dialog.Description>
+
+      <Dialog.Footer
+        class="flex items-center justify-end gap-2.5 border-t border-line px-6 py-4 max-md:flex-col-reverse"
+        :class="PHONE_FULL_FOOTER"
+      >
+        <Button
+          type="button"
+          variant="outline-secondary"
+          class="max-md:w-full"
+          :class="PHONE_TOUCH_BUTTON"
+          :disabled="submitting"
+          @click="close"
+        >
+          Batal
+        </Button>
+
+        <Button
+          type="button"
+          :variant="returnsEverything ? 'danger' : 'primary'"
+          class="inline-flex items-center justify-center gap-2 max-md:w-full"
+          :class="PHONE_TOUCH_BUTTON"
+          :disabled="submitting"
+          @click="submit"
+        >
+          <Lucide v-if="submitting" icon="Loader2" class="h-4 w-4 animate-spin" />
+          <Lucide v-else :icon="returnsEverything ? 'Undo2' : 'Send'" class="h-4 w-4" />
+          {{ confirmText }}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Panel>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
@@ -78,15 +227,27 @@ import { helpers, maxLength } from "@vuelidate/validators";
 import axios from "axios";
 
 import Alert from "@/components/Base/Alert";
+import Button from "@/components/Base/Button";
 import { FormLabel, FormTextarea } from "@/components/Base/Form";
+import { Dialog } from "@/components/Base/Headless";
 import Lucide from "@/components/Base/Lucide";
-import ConfirmDialog from "@/components/SystemDesign/Dialog/ConfirmDialog.vue";
+import Badge from "@/components/SystemDesign/Data/Badge.vue";
+import StackedBar from "@/components/SystemDesign/Data/StackedBar.vue";
+import {
+  PHONE_CLOSE_BUTTON,
+  PHONE_FULL_BODY,
+  PHONE_FULL_FOOTER,
+  PHONE_FULL_HEADER,
+  PHONE_FULL_PANEL,
+  PHONE_TOUCH_BUTTON,
+} from "@/components/SystemDesign/Dialog/phoneFullScreen";
 import Listbox from "@/components/SystemDesign/Form/Listbox.vue";
+import RequiredAsterisk from "@/components/SystemDesign/Form/RequiredAsterisk.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { deliveryProductLabel } from "@/utils/delivery-product";
 import { formatVolume, toCents } from "@/utils/format";
 import { actionErrorMessage } from "@/utils/http-error-route";
-import type { ApiResponse, DeliveryPlanVolumeReturnReason, DeliverySchedule } from "@/types";
+import type { ApiResponse, DeliveryPlanVolumeReturnReason, DeliverySchedule, ProgressBarSegment } from "@/types";
 
 import { DELIVERY_PLAN_RETURN_REASON_OPTIONS } from "../status";
 
@@ -109,30 +270,66 @@ const serverErrors = reactive({ reason_code: "", notes: "" });
 
 const items = computed(() => props.schedule?.header.items ?? []);
 
-const tripsCount = computed(() => props.schedule?.rows.length ?? 0);
+const rows = computed(() => props.schedule?.rows ?? []);
 
-const splitCents = computed(() => items.value.reduce((sum, item) => sum + toCents(item.split_volume), 0));
+const tripsCount = computed(() => rows.value.length);
 
-const remainders = computed(() =>
-  items.value
-    .filter((item) => toCents(item.remaining) > 0)
-    .map((item) => ({
-      id: item.delivery_plan_item_id,
-      label: deliveryProductLabel(item.product),
-      cents: toCents(item.remaining),
-    })),
+const itemBreakdown = computed(() =>
+  items.value.map((item) => ({
+    id: item.delivery_plan_item_id,
+    label: deliveryProductLabel(item.product),
+    plannedCents: toCents(item.volume),
+    splitCents: toCents(item.split_volume),
+    remainderCents: toCents(item.remaining),
+  })),
 );
 
-const remainderCents = computed(() => remainders.value.reduce((sum, item) => sum + item.cents, 0));
+const singleProductLabel = computed(() => (itemBreakdown.value.length === 1 ? itemBreakdown.value[0].label : null));
+
+const plannedCents = computed(() => itemBreakdown.value.reduce((sum, item) => sum + item.plannedCents, 0));
+
+const splitCents = computed(() => itemBreakdown.value.reduce((sum, item) => sum + item.splitCents, 0));
+
+const remainderCents = computed(() => itemBreakdown.value.reduce((sum, item) => sum + item.remainderCents, 0));
 
 const hasRemainder = computed(() => remainderCents.value > 0);
 
 const returnsEverything = computed(() => hasRemainder.value && splitCents.value === 0);
 
-const confirmText = computed(() => {
-  if (returnsEverything.value) return "Kembalikan";
+const progressSegments = computed<ProgressBarSegment[]>(() => {
+  const segments: ProgressBarSegment[] = [];
 
-  return hasRemainder.value ? "Ajukan & kembalikan" : "Ajukan";
+  if (splitCents.value > 0) {
+    segments.push({
+      id: "split",
+      value: splitCents.value,
+      class: "bg-primary",
+      title: `Diakomodasi Logistik: ${formatVolume(splitCents.value / 100)}`,
+    });
+  }
+
+  if (remainderCents.value > 0) {
+    segments.push({
+      id: "remainder",
+      value: remainderCents.value,
+      class: "bg-warning",
+      title: `Dikembalikan ke Marketing: ${formatVolume(remainderCents.value / 100)}`,
+    });
+  }
+
+  return segments;
+});
+
+const dialogTitle = computed(() => {
+  if (returnsEverything.value) return "Kembalikan Seluruh Volume";
+
+  return hasRemainder.value ? "Ajukan Alokasi & Kembalikan Sisa" : "Ajukan Alokasi Stok";
+});
+
+const confirmText = computed(() => {
+  if (returnsEverything.value) return "Kembalikan seluruh volume";
+
+  return hasRemainder.value ? "Ajukan & kembalikan sisa" : "Ajukan alokasi stok";
 });
 
 const notesRequired = computed(() => form.reasonCode === "other");

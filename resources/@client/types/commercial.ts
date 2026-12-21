@@ -1,3 +1,5 @@
+import type { components as InvoiceTouchpointComponents } from './generated/invoice-touchpoints'
+
 export type QuotationBrand = 'tds' | 'proenergi'
 
 export type QuotationPriceTier = 'tier_1' | 'tier_2' | 'tier_3'
@@ -409,6 +411,8 @@ export interface PoCustomerClosure {
   }
 }
 
+export type PoCustomerBilling = InvoiceTouchpointComponents['schemas']['PoCustomerBilling']
+
 export interface PoCustomerDetail {
   id: number
   customer_id: number
@@ -467,6 +471,7 @@ export interface PoCustomerDetail {
   progress: PoCustomerProgress
   next_action: PoCustomerNextAction | null
   credit_position: PoCustomerCreditPosition | null
+  billing?: PoCustomerBilling
 }
 
 export type SalesConfirmationQueueTab = "needs_action" | "all";

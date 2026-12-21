@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Contracts\ActivitySubject;
 use App\Enums\DocumentApprovalStatus;
+use App\Enums\InvoiceStatus;
 use App\Enums\PoCustomerClosureStatus;
 use App\Enums\PoCustomerDisplayStatus;
 use App\Enums\PoCustomerPaymentType;
@@ -11,6 +12,7 @@ use App\Enums\PoCustomerScProcessState;
 use App\Enums\QuotationBrand;
 use App\Enums\SalesConfirmationStatus;
 use App\Models\Traits\RecordsCrudActivity;
+use App\Queries\CustomerReceivableQuery;
 use App\Support\Tax;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +68,11 @@ class PoCustomer extends Model implements ActivitySubject
     public function items(): HasMany
     {
         return $this->hasMany(PoCustomerItem::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
     }
 
     public function salesConfirmation(): HasOne
@@ -356,9 +363,24 @@ class PoCustomer extends Model implements ActivitySubject
     {
         $this->loadMissing('items');
 
-        $open = round((float) $this->items->sum(fn (PoCustomerItem $item) => $item->openLineTotal()), 2);
+        $billedVolumes = $this->billedVolumeByItem();
+        $open = round((float) $this->items->sum(fn (PoCustomerItem $item) => $item->openLineTotal($billedVolumes[$item->id] ?? 0.0)), 2);
 
         return round($open + round($open * (float) $this->ppn_rate, 2), 2);
+    }
+
+    private function billedVolumeByItem(): array
+    {
+        return DB::table('invoices')
+            ->join('delivery_orders', 'delivery_orders.id', '=', 'invoices.delivery_order_id')
+            ->join('delivery_plan_items', 'delivery_plan_items.id', '=', 'delivery_orders.delivery_plan_item_id')
+            ->where('invoices.po_customer_id', $this->id)
+            ->where('invoices.status', InvoiceStatus::Issued->value)
+            ->groupBy('delivery_plan_items.po_customer_item_id')
+            ->selectRaw('delivery_plan_items.po_customer_item_id AS item_id, SUM(invoices.volume) AS billed_volume')
+            ->pluck('billed_volume', 'item_id')
+            ->map(fn ($volume) => (float) $volume)
+            ->all();
     }
 
     public function orderTotals(): array
@@ -407,12 +429,16 @@ class PoCustomer extends Model implements ActivitySubject
         ];
     }
 
-    public function creditPosition(): array
+    public function creditPosition(CustomerReceivableQuery $receivables): array
     {
         $this->loadMissing(['customer.latestApprovedVerification', 'customer.adminArnya', 'items']);
 
+        $combined      = $receivables->combine(
+            $this->customer?->adminArnya,
+            $receivables->forCustomer((int) $this->customer_id)['invoice_buckets']
+        );
         $limit         = (float) ($this->customer?->current_credit_limit ?? 0);
-        $arOutstanding = (float) ($this->customer?->adminArnya?->total_ar ?? 0);
+        $arOutstanding = $combined['total']['total'];
         $orderValue    = $this->openOrderValueWithPpn();
         $headroom      = round($limit - $arOutstanding, 2);
         $remaining     = round($headroom - $orderValue, 2);

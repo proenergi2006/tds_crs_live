@@ -8,6 +8,7 @@ use App\Http\Requests\PoCustomer\StorePoCustomerUnblockRequestRequest as StoreRe
 use App\Http\Responses\ApiResponse;
 use App\Models\PoCustomer;
 use App\Models\PoCustomerUnblockRequest;
+use App\Queries\CustomerReceivableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,6 +18,10 @@ class PoCustomerUnblockRequestController extends Controller
         'requestedBy:id,name,primary_role_id',
         'requestedBy.primaryRole:id,name',
     ];
+
+    public function __construct(private readonly CustomerReceivableQuery $receivables)
+    {
+    }
 
     public function store(
         StoreRequest $request,
@@ -97,7 +102,7 @@ class PoCustomerUnblockRequestController extends Controller
 
     private function formatPoCustomerSummary(PoCustomer $poCustomer): array
     {
-        $position = $poCustomer->creditPosition();
+        $position = $poCustomer->creditPosition($this->receivables);
 
         return [
             'id'                 => $poCustomer->id,

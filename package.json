@@ -8,7 +8,8 @@
         "dev": "vite",
         "build": "vite build",
         "type-check": "vue-tsc --build",
-        "types:003": "openapi-typescript specs/003-pengembalian-volume-dp-tinjauan/contracts/delivery-plan-allocation-submission.yaml -o resources/@client/types/generated/delivery-plan-allocation-submission.ts"
+        "types:003": "openapi-typescript specs/003-pengembalian-volume-dp-tinjauan/contracts/delivery-plan-allocation-submission.yaml -o resources/@client/types/generated/delivery-plan-allocation-submission.ts",
+        "types:013": "openapi-typescript specs/013-invoice-customer/contracts/invoice.yaml -o resources/@client/types/generated/invoice.ts && openapi-typescript specs/013-invoice-customer/contracts/invoice-touchpoints.yaml -o resources/@client/types/generated/invoice-touchpoints.ts"
     },
     "dependencies": {
         "@floating-ui/vue": "^2.0.1",

@@ -6,9 +6,14 @@ use App\Enums\DocumentApprovalStatus;
 use App\Enums\PoCustomerPaymentType;
 use App\Models\PoCustomer;
 use App\Models\PoCustomerItem;
+use App\Queries\CustomerReceivableQuery;
 
 class BuildSalesConfirmationDetailAction
 {
+    public function __construct(private readonly CustomerReceivableQuery $receivables)
+    {
+    }
+
     public function execute(PoCustomer $poCustomer): array
     {
         $poCustomer->loadMissing([
@@ -23,7 +28,7 @@ class BuildSalesConfirmationDetailAction
             ...array_map(fn (string $relation) => "items.{$relation}", PoCustomerItem::PRODUCT_RELATIONS),
         ]);
 
-        $position = $poCustomer->creditPosition();
+        $position = $poCustomer->creditPosition($this->receivables);
 
         return [
             'po_customer' => [

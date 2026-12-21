@@ -66,6 +66,8 @@
               />
             </PoCustomerReferenceCard>
 
+            <PoCustomerBillingCard v-if="billing" :billing="billing" :customer-id="poCustomer.customer_id" />
+
             <DeliveryPlanSection
               v-if="isSalesConfirmed"
               ref="deliveryPlanSection"
@@ -196,6 +198,7 @@ import ClosureHistoryList from "./components/ClosureHistoryList.vue";
 import ClosurePendingPanel from "./components/ClosurePendingPanel.vue";
 import ClosureSubmitModal from "./components/ClosureSubmitModal.vue";
 import DeliveryPlanSection from "./components/DeliveryPlanSection.vue";
+import PoCustomerBillingCard from "./components/PoCustomerBillingCard.vue";
 import PoCustomerDetailHeader from "./components/PoCustomerDetailHeader.vue";
 import PoCustomerHistorySheet from "./components/PoCustomerHistorySheet.vue";
 import PoCustomerItemsTable from "./components/PoCustomerItemsTable.vue";
@@ -229,6 +232,11 @@ const closureModal = { isOpen: ref(false) };
 const isBelowDesktop = computed<boolean>(() => isPhone.value || isTabletPortrait.value);
 
 const isSalesConfirmed = computed<boolean>(() => ["approved", "closed"].includes(poCustomer.value?.status_key ?? ""));
+const billing = computed(() => {
+  const data = poCustomer.value?.billing;
+
+  return data && data.delivered_volume > 0 ? data : null;
+});
 
 const returnedNote = computed<string | null>(() =>
   poCustomer.value?.status_key === "draft" ? poCustomer.value.returned_note : null,

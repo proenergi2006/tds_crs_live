@@ -29,8 +29,8 @@
       >
         <template #head-group>
           <Table.Th rowspan="2" class="align-middle">Customer</Table.Th>
-          <Table.Th rowspan="2" class="w-36 text-right align-middle">Total AR</Table.Th>
           <Table.Th colspan="5" class="col-secondary w-[640px] text-center">Umur Piutang</Table.Th>
+          <Table.Th rowspan="2" class="w-44 text-right align-middle">Total piutang</Table.Th>
           <Table.Th rowspan="2" class="w-40 align-middle">Terakhir Diubah</Table.Th>
           <Table.Th rowspan="2" class="table-frozen-edge right-0 z-10 sticky bg-subtle w-28 text-center align-middle">
             Aksi
@@ -56,17 +56,20 @@
               </div>
             </Table.Td>
 
-            <Table.Td class="num-sm text-right whitespace-nowrap">
-              {{ formatCurrency(row.total_ar) }}
-            </Table.Td>
-
             <Table.Td
               v-for="bucket in AR_BUCKETS"
               :key="bucket.key"
               class="col-secondary text-right whitespace-nowrap num-sm"
             >
-              <span v-if="!Number(row[bucket.key])" class="text-body !text-ink-tertiary">–</span>
-              <span v-else class="text-body" :class="bucket.tone">{{ formatCurrency(row[bucket.key]) }}</span>
+              <span v-if="!Number(row.total[bucket.combinedKey])" class="text-body !text-ink-tertiary">–</span>
+              <span v-else class="text-body" :class="bucket.tone">{{ formatCurrency(row.total[bucket.combinedKey]) }}</span>
+            </Table.Td>
+
+            <Table.Td class="text-right whitespace-nowrap">
+              <div class="num-sm text-body-strong">{{ formatCurrency(row.total.total) }}</div>
+              <div class="text-caption">
+                lama {{ formatNumber(row.legacy.total) }} · invoice {{ formatNumber(row.invoice_buckets.total) }}
+              </div>
             </Table.Td>
 
             <Table.Td>
@@ -75,7 +78,7 @@
             </Table.Td>
 
             <Table.Td class="table-frozen-edge right-0 z-10 sticky bg-surface w-28 text-center">
-              <RowActions :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEditModal(row) }" />
+              <RowActions :actions="rowActions(row)" />
             </Table.Td>
           </Table.Tr>
         </template>
@@ -93,15 +96,15 @@
               <dl class="gap-x-4 gap-y-2 grid grid-cols-2">
                 <div v-for="bucket in AR_BUCKETS" :key="bucket.key" class="min-w-0">
                   <dt class="text-caption">{{ bucket.label }}</dt>
-                  <dd class="text-body num-sm break-words" :class="Number(row[bucket.key]) ? bucket.tone : ''">
-                    {{ Number(row[bucket.key]) ? formatCurrency(row[bucket.key]) : "–" }}
+                  <dd class="text-body num-sm break-words" :class="Number(row.total[bucket.combinedKey]) ? bucket.tone : ''">
+                    {{ Number(row.total[bucket.combinedKey]) ? formatCurrency(row.total[bucket.combinedKey]) : "–" }}
                   </dd>
                 </div>
               </dl>
             </div>
 
             <template #actions>
-              <RowActions :primary="{ label: 'Ubah', icon: 'Edit', onClick: () => openEditModal(row) }" />
+              <RowActions :actions="rowActions(row)" />
             </template>
           </DataCard>
         </template>
@@ -109,7 +112,8 @@
 
       <FormModal
         :open="editModal.open.value"
-        :title="`Ubah umur piutang — ${editModal.row.value?.company_name ?? ''}`"
+        :title="`Ubah piutang lama (di luar sistem) — ${editModal.row.value?.company_name ?? ''}`"
+        description="Invoice dari sistem tidak dimasukkan di sini."
         :loading="editModal.submitting.value"
         :error="editModal.error.value"
         size="lg"
@@ -146,17 +150,22 @@ import Table from "@/components/Base/Table";
 import DataCard, { type DataCardField } from "@/components/SystemDesign/Data/DataCard.vue";
 import DataTable from "@/components/SystemDesign/Data/DataTable.vue";
 import DataTableNumberCell from "@/components/SystemDesign/Data/DataTableNumberCell.vue";
-import RowActions from "@/components/SystemDesign/Data/RowActions.vue";
+import RowActions, { type RowAction } from "@/components/SystemDesign/Data/RowActions.vue";
 import PageHeader from "@/components/SystemDesign/Page/PageHeader.vue";
 import SummaryStrip, { ratioSegments, type SummaryStripItem } from "@/components/SystemDesign/Page/SummaryStrip.vue";
 import FormModal from "@/components/SystemDesign/Form/FormModal.vue";
 import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
 import { useNotification } from "@/components/SystemDesign/Notification/useNotification";
 import { useViewport } from "@/composables/useViewport";
-import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
+import { formatCurrency, formatDate, formatDateTime, formatNumber } from "@/utils/format";
+import { useAuthStore } from "@/stores/auth";
+import type { components } from "@/types/generated/invoice-touchpoints";
 import type { ApiPaginatedSummaryResponse, ArAgingIndexSummary, ArBucketKey } from "@/types";
 
-type ArAgingRow = {
+type CombinedReceivable = components["schemas"]["CombinedReceivable"];
+type CombinedBucketKey = keyof components["schemas"]["Buckets"];
+
+type ArAgingRow = CombinedReceivable & {
   id_customer: number;
   customer_code: string | null;
   company_name: string | null;
@@ -165,24 +174,24 @@ type ArAgingRow = {
   overdue_31_60: number;
   overdue_61_90: number;
   overdue_90_plus: number;
-  total_ar: number;
   updated_by: { id: number; name: string } | null;
   updated_at: string | null;
 };
 
-const TABLE_MIN_WIDTH = "1400px";
+const TABLE_MIN_WIDTH = "1416px";
 const COLUMNS_DESKTOP = 10;
 const COLUMNS_TABLET_PORTRAIT = 5;
 
 const { success, error: notifyError } = useNotification();
 const { isTabletPortrait } = useViewport();
+const auth = useAuthStore();
 
-const AR_BUCKETS: { key: ArBucketKey; label: string; tone?: string }[] = [
-  { key: "outstanding_current", label: "Belum jatuh tempo" },
-  { key: "overdue_1_30", label: "1–30 hari", tone: "!text-warning-text" },
-  { key: "overdue_31_60", label: "31–60 hari", tone: "!text-warning-text font-semibold" },
-  { key: "overdue_61_90", label: "61–90 hari", tone: "!text-danger-text" },
-  { key: "overdue_90_plus", label: "> 90 hari", tone: "!text-danger-text font-semibold" },
+const AR_BUCKETS: { key: ArBucketKey; combinedKey: CombinedBucketKey; label: string; tone?: string }[] = [
+  { key: "outstanding_current", combinedKey: "current", label: "Belum jatuh tempo" },
+  { key: "overdue_1_30", combinedKey: "d1_30", label: "1–30 hari", tone: "!text-warning-text" },
+  { key: "overdue_31_60", combinedKey: "d31_60", label: "31–60 hari", tone: "!text-warning-text font-semibold" },
+  { key: "overdue_61_90", combinedKey: "d61_90", label: "61–90 hari", tone: "!text-danger-text" },
+  { key: "overdue_90_plus", combinedKey: "d90_plus", label: "> 90 hari", tone: "!text-danger-text font-semibold" },
 ];
 
 const rows = ref<ArAgingRow[]>([]);
@@ -288,9 +297,23 @@ async function fetchData(page = 1, withSummary = false): Promise<void> {
 
 function cardFields(row: ArAgingRow): DataCardField[] {
   return [
-    { label: "Total AR", value: formatCurrency(row.total_ar), wide: true },
+    { label: "Total piutang", value: formatCurrency(row.total.total), wide: true },
     { label: "Diubah oleh", value: row.updated_by?.name ?? "-" },
     { label: "Terakhir diubah", value: formatDateTime(row.updated_at) ?? "-" },
+  ];
+}
+
+
+function rowActions(row: ArAgingRow): RowAction[] {
+  return [
+    { key: "edit", label: "Ubah piutang lama", icon: "Edit", onClick: () => openEditModal(row) },
+    {
+      key: "invoices",
+      label: "Lihat invoice",
+      icon: "FileText",
+      to: { name: "invoices.index", query: { customer_id: row.customer_id } },
+      visible: auth.can("invoice.view"),
+    },
   ];
 }
 
@@ -302,11 +325,11 @@ function goToPage(page: number): void {
 function openEditModal(row: ArAgingRow): void {
   editModal.row.value = row;
   editModal.form.value = {
-    outstanding_current: Number(row.outstanding_current ?? 0),
-    overdue_1_30: Number(row.overdue_1_30 ?? 0),
-    overdue_31_60: Number(row.overdue_31_60 ?? 0),
-    overdue_61_90: Number(row.overdue_61_90 ?? 0),
-    overdue_90_plus: Number(row.overdue_90_plus ?? 0),
+    outstanding_current: Number(row.legacy.current ?? 0),
+    overdue_1_30: Number(row.legacy.d1_30 ?? 0),
+    overdue_31_60: Number(row.legacy.d31_60 ?? 0),
+    overdue_61_90: Number(row.legacy.d61_90 ?? 0),
+    overdue_90_plus: Number(row.legacy.d90_plus ?? 0),
   };
   editModal.error.value = null;
   editModal.open.value = true;

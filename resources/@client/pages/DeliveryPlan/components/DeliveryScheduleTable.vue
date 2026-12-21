@@ -450,6 +450,24 @@
                     </div>
                   </div>
 
+                  <div v-else-if="column.key === 'invoice' && row.saved?.invoice" class="flex items-center gap-2">
+                    <RouterLink
+                      v-if="canViewInvoice"
+                      :to="{ name: 'invoices.show', params: { id: row.saved.invoice.id } }"
+                      class="!text-primary text-caption font-mono hover:underline"
+                    >
+                      {{ row.saved.invoice.number }}
+                    </RouterLink>
+                    <span v-else class="font-mono text-caption">{{ row.saved.invoice.number }}</span>
+                    <InvoiceStatusBadge
+                      :row="{
+                        status: 'issued',
+                        payment_status: row.saved.invoice.payment_status,
+                        is_overdue: row.saved.invoice.is_overdue,
+                      }"
+                    />
+                  </div>
+
                   <span v-else-if="showsDash(column, row)" class="text-ink-disabled">—</span>
 
                   <span
@@ -506,6 +524,7 @@ import type { BadgeVariant } from "@/components/SystemDesign/Data/badge";
 import DateBlock from "@/components/SystemDesign/Data/DateBlock.vue";
 import NumberField from "@/components/SystemDesign/Form/NumberField.vue";
 import CardSection from "@/components/SystemDesign/Page/CardSection.vue";
+import InvoiceStatusBadge from "@/pages/Invoice/components/InvoiceStatusBadge.vue";
 import { useAuthStore } from "@/stores/auth";
 import { deliveryProductLabel } from "@/utils/delivery-product";
 import { formatCurrency, formatDateTime, formatNumber, formatVolume, toCents, VOLUME_UNIT } from "@/utils/format";
@@ -627,6 +646,7 @@ const COLUMNS: ScheduleColumn[] = [
   { key: "received_at", group: "POD", label: "Tgl terima", owner: 5 },
   { key: "received_volume", group: "POD", label: "Volume terima", owner: 5 },
   { key: "shrinkage", group: "POD", label: "Susut", owner: 5 },
+  { key: "invoice", group: "Invoice", label: "Invoice", owner: 5 },
 ];
 
 const STRONG_COLUMNS: ColumnKey[] = ["no", "po"];
@@ -657,6 +677,8 @@ const visibleColumns = computed(() => {
     return [{ ...column, collapsed: true }];
   });
 });
+
+const canViewInvoice = computed(() => auth.can("invoice.view"));
 
 const linksStockAllocation = computed(() => props.stage !== "allocation" && auth.can("stock-allocation.view"));
 
@@ -897,6 +919,8 @@ function textOf(row: DisplayRow, key: ColumnKey): string | null {
       return saved?.pod.received_volume != null ? formatVolume(saved.pod.received_volume) : null;
     case "shrinkage":
       return saved?.pod.shrinkage_volume != null ? formatVolume(saved.pod.shrinkage_volume) : null;
+    case "invoice":
+      return saved?.invoice?.number ?? (saved?.status === "delivered" ? "Belum ditagih" : null);
     default:
       return null;
   }

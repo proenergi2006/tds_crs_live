@@ -520,6 +520,30 @@ const routes = [
         component: () => import("@/pages/CustomerArAging/Index.vue"),
         meta: { permission: "ar-aging.manage", breadcrumbTitle: "AR Aging Customer" },
       },
+      {
+        path: "/billing-queue",
+        name: "billing-queue.index",
+        component: () => import("@/pages/Invoice/BillingQueue.vue"),
+        meta: { permission: "invoice.manage", breadcrumbTitle: "Siap Ditagih" },
+      },
+      {
+        path: "/invoices",
+        name: "invoices.index",
+        component: () => import("@/pages/Invoice/Index.vue"),
+        meta: { permission: "invoice.view", breadcrumbTitle: "Invoice" },
+      },
+      {
+        path: "/invoices/:id",
+        name: "invoices.show",
+        component: () => import("@/pages/Invoice/Detail.vue"),
+        meta: { permission: "invoice.view" },
+      },
+      {
+        path: "/invoice-groups/:id",
+        name: "invoice-groups.show",
+        component: () => import("@/pages/Invoice/GroupDetail.vue"),
+        meta: { permission: "invoice.view" },
+      },
 
       {
         path: "/monitoring/activity-logs",

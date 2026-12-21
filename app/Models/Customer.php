@@ -74,6 +74,11 @@ class Customer extends Model implements ActivitySubject
         return $this->hasMany(\App\Models\CustomerLcr::class, 'id_customer', 'id_customer');
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'customer_id', 'id_customer');
+    }
+
     public function quotations(): HasMany
     {
         return $this->hasMany(Quotation::class, 'customer_id', 'id_customer');

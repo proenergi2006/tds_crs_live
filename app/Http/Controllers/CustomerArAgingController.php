@@ -6,13 +6,14 @@ use App\Http\Requests\Customer\UpsertCustomerArAgingRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Customer;
 use App\Models\CustomerAdminArnya;
+use App\Queries\CustomerReceivableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class CustomerArAgingController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, CustomerReceivableQuery $receivables): JsonResponse
     {
         if (! $this->canManageArAging($request)) {
             return response()->json(['message' => 'Forbidden'], 403);
@@ -31,9 +32,12 @@ class CustomerArAgingController extends Controller
         }
 
         $paginated = $query->orderBy('company_name')->paginate($perPage);
-        $paginated->getCollection()->transform(fn (Customer $customer) => $this->formatAging($customer));
+        $receivableByCustomer = $receivables->forCustomers($paginated->getCollection()->pluck('id_customer')->all());
+        $paginated->getCollection()->transform(
+            fn (Customer $customer) => $this->formatAging($customer, $receivables, $receivableByCustomer[$customer->id_customer])
+        );
 
-        $meta = $request->boolean('with_summary') ? ['summary' => $this->arSummary()] : [];
+        $meta = $request->boolean('with_summary') ? ['summary' => $this->arSummary($receivables)] : [];
 
         return ApiResponse::success(
             JsonResource::collection($paginated),
@@ -42,7 +46,7 @@ class CustomerArAgingController extends Controller
         );
     }
 
-    public function show(Request $request, Customer $customer): JsonResponse
+    public function show(Request $request, Customer $customer, CustomerReceivableQuery $receivables): JsonResponse
     {
         if (! $this->canManageArAging($request)) {
             return response()->json(['message' => 'Forbidden'], 403);
@@ -50,10 +54,10 @@ class CustomerArAgingController extends Controller
 
         $customer->load('adminArnya.updatedBy');
 
-        return response()->json($this->formatAging($customer));
+        return response()->json($this->formatAging($customer, $receivables, $receivables->forCustomer($customer->id_customer)));
     }
 
-    public function upsert(UpsertCustomerArAgingRequest $request, Customer $customer): JsonResponse
+    public function upsert(UpsertCustomerArAgingRequest $request, Customer $customer, CustomerReceivableQuery $receivables): JsonResponse
     {
         if (! $this->canManageArAging($request)) {
             return response()->json(['message' => 'Forbidden'], 403);
@@ -68,17 +72,28 @@ class CustomerArAgingController extends Controller
 
         $customer->load('adminArnya.updatedBy');
 
-        return response()->json($this->formatAging($customer));
+        return response()->json($this->formatAging($customer, $receivables, $receivables->forCustomer($customer->id_customer)));
     }
 
-    private function arSummary(): array
+    private function arSummary(CustomerReceivableQuery $receivables): array
     {
         $basis = CustomerAdminArnya::query()->whereHas('customer');
 
         $totals = (clone $basis)
-            ->selectRaw('COALESCE(SUM(COALESCE(overdue_90_plus, 0)), 0) AS overdue_90_plus_total, COALESCE(SUM(COALESCE(outstanding_current, 0) + COALESCE(overdue_1_30, 0) + COALESCE(overdue_31_60, 0) + COALESCE(overdue_61_90, 0) + COALESCE(overdue_90_plus, 0)), 0) AS ar_total, COALESCE(SUM(COALESCE(overdue_1_30, 0) + COALESCE(overdue_31_60, 0) + COALESCE(overdue_61_90, 0) + COALESCE(overdue_90_plus, 0)), 0) AS overdue_total, COUNT(CASE WHEN COALESCE(overdue_90_plus, 0) > 0 THEN 1 END) AS overdue_customers_90_plus')
+            ->selectRaw('COALESCE(SUM(COALESCE(overdue_90_plus, 0)), 0) AS overdue_90_plus_total, COALESCE(SUM(COALESCE(outstanding_current, 0) + COALESCE(overdue_1_30, 0) + COALESCE(overdue_31_60, 0) + COALESCE(overdue_61_90, 0) + COALESCE(overdue_90_plus, 0)), 0) AS ar_total, COALESCE(SUM(COALESCE(overdue_1_30, 0) + COALESCE(overdue_31_60, 0) + COALESCE(overdue_61_90, 0) + COALESCE(overdue_90_plus, 0)), 0) AS overdue_total')
             ->toBase()
             ->first();
+
+        $invoices = $receivables->summary();
+        $invoiceBuckets = $invoices['buckets'];
+        $invoiceOverdue = $invoiceBuckets['total'] - $invoiceBuckets['current'];
+
+        $legacyNinetyPlusCustomerIds = (clone $basis)
+            ->where('overdue_90_plus', '>', 0)
+            ->pluck('id_customer')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $ninetyPlusCustomers = count(array_unique([...$legacyNinetyPlusCustomerIds, ...$invoices['ninety_plus_customer_ids']]));
 
         $latest = (clone $basis)
             ->whereNotNull('updated_at')
@@ -88,10 +103,10 @@ class CustomerArAgingController extends Controller
             ->first();
 
         return [
-            'overdue_90_plus_total' => (float) $totals->overdue_90_plus_total,
-            'ar_total'              => (float) $totals->ar_total,
-            'overdue_total'         => (float) $totals->overdue_total,
-            'overdue_customers_90_plus' => (int) $totals->overdue_customers_90_plus,
+            'overdue_90_plus_total' => round((float) $totals->overdue_90_plus_total + $invoiceBuckets['d90_plus'], 2),
+            'ar_total'              => round((float) $totals->ar_total + $invoiceBuckets['total'], 2),
+            'overdue_total'         => round((float) $totals->overdue_total + $invoiceOverdue, 2),
+            'overdue_customers_90_plus' => $ninetyPlusCustomers,
             'last_updated_at'       => $latest?->updated_at?->toISOString(),
             'last_updated_by'       => $latest?->updatedBy?->name,
         ];
@@ -102,7 +117,7 @@ class CustomerArAgingController extends Controller
         return $request->user()->can('ar-aging.manage');
     }
 
-    private function formatAging(Customer $customer): array
+    private function formatAging(Customer $customer, CustomerReceivableQuery $receivables, array $receivable): array
     {
         $arnya = $customer->adminArnya;
 
@@ -120,6 +135,8 @@ class CustomerArAgingController extends Controller
                 ? ['id' => $arnya->updatedBy->id, 'name' => $arnya->updatedBy->name]
                 : null,
             'updated_at'         => optional($arnya?->updated_at)->toISOString(),
+            'customer_id'        => $customer->id_customer,
+            ...$receivables->combine($arnya, $receivable['invoice_buckets']),
         ];
     }
 }

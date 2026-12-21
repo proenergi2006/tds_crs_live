@@ -41,8 +41,7 @@
         :style="index === shownItems.length - 1 ? lastCellSpanStyle : undefined"
       >
         <div class="flex items-center gap-2 min-w-0">
-          <span class="rounded-full w-2 h-2 shrink-0" :class="toneBg(item)" aria-hidden="true" />
-          <span class="flex-1 min-w-0 text-overline truncate">{{ item.label }}</span>
+          <span class="flex-1 min-w-0 text-overline truncate before:content-['—'] before:mr-1.5">{{ item.label }}</span>
           <Lucide v-if="item.to" icon="ArrowUpRight" class="w-4 h-4 text-ink-tertiary shrink-0" aria-hidden="true" />
         </div>
 
@@ -214,9 +213,5 @@ function segmentRadius(index: number, count: number): string {
   const left = index === 0 ? OUTER_RADIUS : INNER_RADIUS;
   const right = index === count - 1 ? OUTER_RADIUS : INNER_RADIUS;
   return `${left} ${right} ${right} ${left}`;
-}
-
-function toneBg(item: SummaryStripItem): string {
-  return TONE_BG_CLASS[item.tone ?? "neutral"];
 }
 </script>
